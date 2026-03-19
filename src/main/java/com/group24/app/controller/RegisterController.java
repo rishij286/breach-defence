@@ -14,11 +14,23 @@ import com.group24.app.view.RegisterView;
 
 import javafx.application.Platform;
 
+/**
+ * Controller for the Registration view.
+ * <p>
+ * Manages user registration, including input validation (username, email, password) and communication with the backend registration endpoint.
+ * Handles both synchronous validation and asynchronous HTTP requests in a non-blocking manner.
+ * </p>
+ *
+ * @version 1.0
+ */
 public class RegisterController {
 
+    /** Endpoint URL for the registration API */
     private static final String REGISTER_ENDPOINT = "http://localhost:8080/api/auth/register";
+    /** Regex pattern for validating email addresses */
     private static final Pattern EMAIL_PATTERN =
         Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$");
+    /** Regex pattern for enforcing strong password requirements: uppercase, lowercase, digits, special chars, 8-128 length */
     private static final Pattern PASSWORD_PATTERN =
         Pattern.compile("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z\\d]).{8,128}$");
 
@@ -26,6 +38,12 @@ public class RegisterController {
     private final SceneNavigator navigator;
     private final HttpClient httpClient;
 
+    /**
+     * Creates a new RegisterController and binds view actions.
+     *
+     * @param view the Registration view to control
+     * @param navigator the scene navigator for handling transitions
+     */
     public RegisterController(RegisterView view, SceneNavigator navigator) {
         this.view = view;
         this.navigator = navigator;
@@ -33,11 +51,24 @@ public class RegisterController {
         bindActions();
     }
 
+    /**
+     * Binds button actions in the registration view.
+     * <p>
+     * Associates the register button with the handleRegister method and the back button with navigation to the login scene.
+     * </p>
+     */
     private void bindActions() {
         view.getRegisterButton().setOnAction(event -> handleRegister());
         view.getBackToLoginButton().setOnAction(event -> navigator.goTo(SceneType.LOGIN));
     }
 
+    /**
+     * Handles registration button action.
+     * <p>
+     * Validates all input fields (username, email, password confirmation, password strength), displays error messages if validation fails,
+     * and sends a registration request to the backend if all validations pass.
+     * </p>
+     */
     private void handleRegister() {
         view.clearStatus();
 
@@ -71,6 +102,17 @@ public class RegisterController {
         sendRegisterRequest(username, email, password);
     }
 
+    /**
+     * Sends an HTTP POST request to register a new user.
+     * <p>
+     * Executes the request asynchronously to avoid blocking the JavaFX UI thread.
+     * On completion or error, uses Platform.runLater to update the UI safely.
+     * </p>
+     *
+     * @param username the username for the new account
+     * @param email the email address for the new account
+     * @param password the password for the new account
+     */
     private void sendRegisterRequest(String username, String email, String password) {
         String jsonBody = toJson(username, email, password);
 
@@ -92,6 +134,13 @@ public class RegisterController {
             });
     }
 
+    /**
+     * Performs the actual HTTP registration call.
+     *
+     * @param request the HttpRequest to send
+     * @return the HttpResponse containing the server's response
+     * @throws IllegalStateException if the request is interrupted or fails
+     */
     private HttpResponse<String> doRegisterCall(HttpRequest request) {
         try {
             return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -103,6 +152,15 @@ public class RegisterController {
         }
     }
 
+    /**
+     * Handles the server response from a registration request.
+     * <p>
+     * Processes different HTTP status codes (201, 409, 400) and displays appropriate messages to the user.
+     * Re-enables the register button after handling the response.
+     * </p>
+     *
+     * @param response the HttpResponse from the registration endpoint
+     */
     private void handleRegisterResponse(HttpResponse<String> response) {
         view.getRegisterButton().setDisable(false);
 
@@ -132,6 +190,14 @@ public class RegisterController {
         );
     }
 
+    /**
+     * Converts registration data to JSON format.
+     *
+     * @param username the username
+     * @param email the email address
+     * @param password the password
+     * @return a JSON string containing the registration data
+     */
     private String toJson(String username, String email, String password) {
         return "{"
             + "\"username\":\"" + escapeJson(username) + "\","
@@ -140,10 +206,22 @@ public class RegisterController {
             + "}";
     }
 
+    /**
+     * Escapes special characters in JSON strings.
+     *
+     * @param value the string to escape
+     * @return the properly escaped JSON string
+     */
     private String escapeJson(String value) {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
+    /**
+     * Extracts the 'message' field from a JSON response.
+     *
+     * @param body the JSON response body
+     * @return the extracted message, or an empty string if not found
+     */
     private String extractMessage(String body) {
         if (body == null || body.isBlank()) {
             return "";
