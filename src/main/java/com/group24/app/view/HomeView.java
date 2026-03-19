@@ -9,9 +9,20 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
+/**
+ * The Home view of the Breach Defense application.
+ * <p>
+ * Displays the main application interface after login, with navigation to the
+ * Settings scene.
+ * </p>
+ *
+ * @version 1.0
+ */
 public class HomeView extends VBox {
+
     /**
-     * Creates a new HomeView
+     * Creates a new HomeView with the given navigator.
+     *
      * @param navigator the scene navigator for handling scene transitions
      */
     public HomeView(SceneNavigator navigator) {
