@@ -66,7 +66,7 @@ public class LoginController {
         }
 
         if (!authService.validateUser(usernameOrEmail, password)) {
-            view.showError("Invalid credentials. User must be registered in users.csv.");
+            view.showError("User is not registered.");
             return;
         }
 
