@@ -43,21 +43,33 @@ import javafx.util.Duration;
  */
 public class LoginView extends StackPane {
 
-    // ── Colours ────────────────────────────────────────────────────────────────
+    /** Background color for the view. */
     private static final String BG          = "#050A0F";
+    /** Panel/card background color. */
     private static final String PANEL       = "#0A1220";
+    /** Accent color (cyan). */
     private static final String CYAN        = "#00FFD1";
+    /** Error/highlight color (red). */
     private static final String RED         = "#FF2D55";
+    /** Dimmed text color. */
     private static final String TEXT_DIM    = "#4A7A8A";
+    /** Mid-tone text color. */
     private static final String TEXT_MID    = "#8AB8C8";
 
-    // ── Public API (unchanged) ─────────────────────────────────────────────────
+    /** Username or email input field. */
     private final TextField      usernameOrEmailField;
+    /** Password input field. */
     private final PasswordField  passwordField;
+    /** Status/error message label. */
     private final Label          statusLabel;
+    /** Login action button. */
     private final Button         loginButton;
+    /** Button to navigate to registration. */
     private final Button         createAccountButton;
 
+    /**
+     * Creates a new LoginView with cyberpunk-styled layout and animated effects.
+     */
     public LoginView() {
         // ── Root background ────────────────────────────────────────────────────
         setStyle("-fx-background-color: " + BG + ";");
@@ -235,6 +247,7 @@ public class LoginView extends StackPane {
         return bar;
     }
 
+    /** Builds the title block with shield icon and branding. */
     private VBox buildTitleBlock() {
         VBox block = new VBox(10);
         block.setAlignment(Pos.CENTER);
@@ -275,6 +288,7 @@ public class LoginView extends StackPane {
         return row;
     }
 
+    /** Builds the footer with version and branding text. */
     private HBox buildFooter() {
         HBox footer = new HBox();
         footer.setAlignment(Pos.CENTER);
@@ -314,6 +328,7 @@ public class LoginView extends StackPane {
         return pane;
     }
 
+    /** Creates a labeled field group with the given label and control. */
     private VBox fieldGroup(String labelText, javafx.scene.control.Control field) {
         Label lbl = new Label("▸ " + labelText);
         lbl.setStyle(
@@ -332,6 +347,7 @@ public class LoginView extends StackPane {
         return f;
     }
 
+    /** Creates a styled password field with the given prompt. */
     private PasswordField styledPasswordField(String prompt) {
         PasswordField f = new PasswordField();
         f.setPromptText(prompt);
@@ -363,6 +379,7 @@ public class LoginView extends StackPane {
         f.focusedProperty().addListener((obs, wasF, isF) -> f.setStyle(isF ? focused : base));
     }
 
+    /** Creates a cyberpunk-styled button (primary or secondary). */
     private Button cyberButton(String text, boolean primary) {
         Button btn = new Button(text);
         btn.setMaxWidth(Double.MAX_VALUE);
@@ -411,6 +428,7 @@ public class LoginView extends StackPane {
 
     // ── Hex-grid background ────────────────────────────────────────────────────
 
+    /** Builds the hex grid overlay for the background. */
     private Pane buildHexGrid(double w, double h) {
         Pane pane = new Pane();
         pane.setMouseTransparent(true);
@@ -432,6 +450,7 @@ public class LoginView extends StackPane {
         return pane;
     }
 
+    /** Creates a hexagon polygon centered at (cx, cy) with radius r. */
     private Polygon hexagon(double cx, double cy, double r) {
         double[] pts = new double[12];
         for (int i = 0; i < 6; i++) {
@@ -457,6 +476,7 @@ public class LoginView extends StackPane {
         return pane;
     }
 
+    /** Adds a corner bracket at the given position with rotation. */
     private void addCorner(Pane p, double x, double y, double len, double sw, Color c, double rot) {
         Line h = new Line(0, 0, len, 0); h.setStroke(c); h.setStrokeWidth(sw);
         Line v = new Line(0, 0, 0, len); v.setStroke(c); v.setStrokeWidth(sw);
@@ -468,6 +488,7 @@ public class LoginView extends StackPane {
 
     // ── Scanline animation ─────────────────────────────────────────────────────
 
+    /** Starts the animated scanline effect on the given canvas. */
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         double w = canvas.getWidth(), h = canvas.getHeight();

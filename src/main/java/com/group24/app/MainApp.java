@@ -3,6 +3,7 @@ import com.group24.app.controller.LoginController;
 import com.group24.app.controller.RegisterController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.CsvAuthService;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
 import com.group24.app.view.RegisterView;
@@ -24,8 +25,11 @@ public class MainApp extends Application {
     /**
      * Starts the JavaFX application and initializes all scenes and controllers.
      * <p>
-     * Creates a SceneNavigator to manage scene transitions, instantiates all views (Login, Register, Home, Settings, About),
-     * binds their respective controllers, and displays the Login scene as the entry point.
+     * Creates a SceneNavigator to manage scene transitions, instantiates a CsvAuthService for
+     * CSV-based authentication (team account and registered users), ensures the users.csv file
+     * exists with the team account, instantiates all views (Login, Register, Home, Settings, About),
+     * binds their respective controllers with the auth service, and displays the Login scene as
+     * the entry point.
      * </p>
      *
      * @param stage the primary Stage provided by the Java FX runtime
@@ -33,11 +37,13 @@ public class MainApp extends Application {
     @Override
     public void start(Stage stage) {
         SceneNavigator navigator = new SceneNavigator(stage);
+        CsvAuthService authService = new CsvAuthService();
+        authService.ensureFileExists();
 
         LoginView loginView = new LoginView();
         RegisterView registerView = new RegisterView();
-        new LoginController(loginView, navigator);
-        new RegisterController(registerView, navigator);
+        new LoginController(loginView, navigator, authService);
+        new RegisterController(registerView, navigator, authService);
 
         navigator.register(SceneType.LOGIN, loginView, "Login", 900, 600);
         navigator.register(SceneType.REGISTER, registerView, "Register", 900, 600);

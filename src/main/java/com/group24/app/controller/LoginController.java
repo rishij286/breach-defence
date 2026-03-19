@@ -2,13 +2,14 @@ package com.group24.app.controller;
 
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.CsvAuthService;
 import com.group24.app.view.LoginView;
 
 /**
  * Controller for the Login view.
  * <p>
  * Manages user interactions in the login scene, including input validation and navigation.
- * Currently provides temporary UI-flow behavior; full backend authentication integration pending.
+ * Validates credentials against the CSV auth service.
  * </p>
  *
  * @version 1.0
@@ -17,16 +18,20 @@ public class LoginController {
 
     private final LoginView view;
     private final SceneNavigator navigator;
+    /** CSV-based auth service for validating credentials. */
+    private final CsvAuthService authService;
 
     /**
      * Creates a new LoginController and binds view actions.
      *
      * @param view the Login view to control
      * @param navigator the scene navigator for handling transitions
+     * @param authService the CSV auth service for credential validation
      */
-    public LoginController(LoginView view, SceneNavigator navigator) {
+    public LoginController(LoginView view, SceneNavigator navigator, CsvAuthService authService) {
         this.view = view;
         this.navigator = navigator;
+        this.authService = authService;
         bindActions();
     }
 
@@ -44,8 +49,9 @@ public class LoginController {
     /**
      * Handles login button action.
      * <p>
-     * Validates username/email and password input fields and navigates to the home scene if valid.
-     * Shows an error message if validation fails.
+     * Validates that username/email and password are non-empty, then delegates to
+     * {@link CsvAuthService#validateUser(String, String)} to check against users in the CSV file.
+     * On success, navigates to the home scene; otherwise displays "Invalid credentials."
      * </p>
      */
     private void handleLogin() {
@@ -59,7 +65,10 @@ public class LoginController {
             return;
         }
 
-        // Temporary UI-flow behavior until ApiClient login integration is added.
-        navigator.goTo(SceneType.HOME);
+        if (authService.validateUser(usernameOrEmail, password)) {
+            navigator.goTo(SceneType.HOME);
+        } else {
+            view.showError("Invalid credentials.");
+        }
     }
 }
