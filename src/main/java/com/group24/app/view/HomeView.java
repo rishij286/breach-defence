@@ -2,6 +2,7 @@ package com.group24.app.view;
 
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -9,6 +10,10 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
 public class HomeView extends VBox {
+    /**
+     * Creates a new HomeView
+     * @param navigator the scene navigator for handling scene transitions
+     */
     public HomeView(SceneNavigator navigator) {
         setSpacing(16);
         setPadding(new Insets(24));
@@ -23,9 +28,7 @@ public class HomeView extends VBox {
         Button goToSettings = new Button("Go to Settings");
         goToSettings.setOnAction(event -> navigator.goTo(SceneType.SETTINGS));
 
-        Button goToAbout = new Button("Go to About");
-        goToAbout.setOnAction(event -> navigator.goTo(SceneType.ABOUT));
 
-        getChildren().addAll(title, subtitle, goToSettings, goToAbout);
+        getChildren().addAll(title, subtitle, goToSettings);
     }
 }

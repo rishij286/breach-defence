@@ -33,6 +33,14 @@ import javafx.scene.shape.Line;
 import javafx.scene.shape.Polygon;
 import javafx.util.Duration;
 
+/**
+ * The Login view for the Breach Defense application.
+ * <p>
+ * Provides a cyberpunk-styled login interface with animated background effects (scanlines, hex grid, corner brackets).
+ * Includes input fields for username/email and password, status display, and action buttons.
+ * </p>
+ * @version 1.0
+ */
 public class LoginView extends StackPane {
 
     // ── Colours ────────────────────────────────────────────────────────────────
@@ -135,11 +143,36 @@ public class LoginView extends StackPane {
 
     // ── Public API ─────────────────────────────────────────────────────────────
 
+    /**
+     * Gets the username or email input field.
+     *
+     * @return the text from the username/email field
+     */
     public String getUsernameOrEmail() { return usernameOrEmailField.getText(); }
+    /**
+     * Gets the password input field.
+     *
+     * @return the text from the password field
+     */
     public String getPassword()        { return passwordField.getText(); }
+    /**
+     * Gets the login button.
+     *
+     * @return the login button
+     */
     public Button getLoginButton()     { return loginButton; }
+    /**
+     * Gets the create account button.
+     *
+     * @return the button for navigating to registration
+     */
     public Button getCreateAccountButton() { return createAccountButton; }
 
+    /**
+     * Displays an error message in the status label.
+     *
+     * @param message the error message to display
+     */
     public void showError(String message) {
         statusLabel.setText("⚠  " + message);
         statusLabel.setStyle(
@@ -148,6 +181,11 @@ public class LoginView extends StackPane {
         );
     }
 
+    /**
+     * Displays an informational message in the status label.
+     *
+     * @param message the information message to display
+     */
     public void showInfo(String message) {
         statusLabel.setText("●  " + message);
         statusLabel.setStyle(
@@ -156,6 +194,9 @@ public class LoginView extends StackPane {
         );
     }
 
+    /**
+     * Clears the status label.
+     */
     public void clearStatus() {
         statusLabel.setText("");
     }

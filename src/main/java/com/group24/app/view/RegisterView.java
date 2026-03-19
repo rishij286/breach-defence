@@ -1,6 +1,14 @@
 package com.group24.app.view;
 
-import javafx.animation.*;
+import javafx.animation.Animation;
+import javafx.animation.AnimationTimer;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.ParallelTransition;
+import javafx.animation.Timeline;
+import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -10,11 +18,29 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.layout.*;
-import javafx.scene.paint.*;
-import javafx.scene.shape.*;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Line;
+import javafx.scene.shape.Polygon;
 import javafx.util.Duration;
 
+/**
+ * The Registration view for the Breach Defense application.
+ * <p>
+ * Provides a cyberpunk-styled registration interface with animated background effects and input fields
+ * for username, email, password, and password confirmation. Includes status display and action buttons.
+ * </p>
+ * @version 1.0
+ */
 public class RegisterView extends StackPane {
 
     // ── Colours ────────────────────────────────────────────────────────────────
@@ -113,13 +139,48 @@ public class RegisterView extends StackPane {
 
     // ── Public API ─────────────────────────────────────────────────────────────
 
+    /**
+     * Gets the username input field.
+     *
+     * @return the text from the username field
+     */
     public String getUsername()        { return usernameField.getText(); }
+    /**
+     * Gets the email input field.
+     *
+     * @return the text from the email field
+     */
     public String getEmail()           { return emailField.getText(); }
+    /**
+     * Gets the password input field.
+     *
+     * @return the text from the password field
+     */
     public String getPassword()        { return passwordField.getText(); }
+    /**
+     * Gets the confirm password input field.
+     *
+     * @return the text from the confirm password field
+     */
     public String getConfirmPassword() { return confirmPasswordField.getText(); }
+    /**
+     * Gets the register button.
+     *
+     * @return the register button
+     */
     public Button getRegisterButton()  { return registerButton; }
+    /**
+     * Gets the back to login button.
+     *
+     * @return the button for navigating back to login
+     */
     public Button getBackToLoginButton() { return backToLoginButton; }
 
+    /**
+     * Displays an error message in the status label.
+     *
+     * @param message the error message to display
+     */
     public void showError(String message) {
         statusLabel.setText("⚠  " + message);
         statusLabel.setStyle(
@@ -128,6 +189,11 @@ public class RegisterView extends StackPane {
         );
     }
 
+    /**
+     * Displays an informational message in the status label.
+     *
+     * @param message the information message to display
+     */
     public void showInfo(String message) {
         statusLabel.setText("●  " + message);
         statusLabel.setStyle(
@@ -136,6 +202,9 @@ public class RegisterView extends StackPane {
         );
     }
 
+    /**
+     * Clears the status label.
+     */
     public void clearStatus() { statusLabel.setText(""); }
 
     // ── Private builders ───────────────────────────────────────────────────────
