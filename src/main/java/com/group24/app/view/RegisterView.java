@@ -43,23 +43,37 @@ import javafx.util.Duration;
  */
 public class RegisterView extends StackPane {
 
-    // ── Colours ────────────────────────────────────────────────────────────────
+    /** Background color for the view. */
     private static final String BG       = "#050A0F";
+    /** Panel/card background color. */
     private static final String PANEL    = "#0A1220";
+    /** Accent color (cyan). */
     private static final String CYAN     = "#00FFD1";
+    /** Error/highlight color (red). */
     private static final String RED      = "#FF2D55";
+    /** Dimmed text color. */
     private static final String TEXT_DIM = "#4A7A8A";
+    /** Mid-tone text color. */
     private static final String TEXT_MID = "#8AB8C8";
 
-    // ── Public API (unchanged) ─────────────────────────────────────────────────
+    /** Username input field. */
     private final TextField     usernameField;
+    /** Email input field. */
     private final TextField     emailField;
+    /** Password input field. */
     private final PasswordField passwordField;
+    /** Password confirmation input field. */
     private final PasswordField confirmPasswordField;
+    /** Status/error message label. */
     private final Label         statusLabel;
+    /** Register action button. */
     private final Button        registerButton;
+    /** Button to navigate back to login. */
     private final Button        backToLoginButton;
 
+    /**
+     * Creates a new RegisterView with cyberpunk-styled layout and animated effects.
+     */
     public RegisterView() {
         // ── Root ───────────────────────────────────────────────────────────────
         setStyle("-fx-background-color: " + BG + ";");
@@ -238,6 +252,7 @@ public class RegisterView extends StackPane {
         return bar;
     }
 
+    /** Builds the title block with shield icon and branding. */
     private VBox buildTitleBlock() {
         VBox block = new VBox(10);
         block.setAlignment(Pos.CENTER);
@@ -273,6 +288,7 @@ public class RegisterView extends StackPane {
         return row;
     }
 
+    /** Builds the footer with version and branding text. */
     private HBox buildFooter() {
         HBox footer = new HBox();
         footer.setAlignment(Pos.CENTER);
@@ -288,6 +304,7 @@ public class RegisterView extends StackPane {
         return footer;
     }
 
+    /** Builds the shield icon graphic. */
     private Pane buildShield() {
         Pane pane = new Pane();
         pane.setPrefSize(56, 62);
@@ -317,6 +334,7 @@ public class RegisterView extends StackPane {
         return new VBox(5, lbl, field);
     }
 
+    /** Creates a styled text field with the given prompt. */
     private TextField styledTextField(String prompt) {
         TextField f = new TextField();
         f.setPromptText(prompt);
@@ -333,6 +351,7 @@ public class RegisterView extends StackPane {
         return f;
     }
 
+    /** Applies cyberpunk styling to a control, including focus effects. */
     private void applyFieldStyle(javafx.scene.control.Control f) {
         String base =
             "-fx-background-color: " + BG + ";" +
@@ -385,6 +404,7 @@ public class RegisterView extends StackPane {
         return btn;
     }
 
+    /** Creates a small colored dot label. */
     private Label dot(String color) {
         Label d = new Label("●");
         d.setStyle("-fx-text-fill: " + color + "; -fx-font-size: 10px;");
@@ -393,6 +413,7 @@ public class RegisterView extends StackPane {
 
     // ── Hex-grid background ────────────────────────────────────────────────────
 
+    /** Builds the hex grid overlay for the background. */
     private Pane buildHexGrid(double w, double h) {
         Pane pane = new Pane();
         pane.setMouseTransparent(true);
@@ -426,6 +447,7 @@ public class RegisterView extends StackPane {
 
     // ── Corner brackets ────────────────────────────────────────────────────────
 
+    /** Builds corner bracket decorations for the view. */
     private Pane buildCorners(double w, double h) {
         Pane pane = new Pane();
         pane.setMouseTransparent(true);
@@ -438,6 +460,7 @@ public class RegisterView extends StackPane {
         return pane;
     }
 
+    /** Adds a corner bracket at the given position with rotation. */
     private void addCorner(Pane p, double x, double y, double len, double sw, Color c, double rot) {
         Line h = new Line(0, 0, len, 0); h.setStroke(c); h.setStrokeWidth(sw);
         Line v = new Line(0, 0, 0, len); v.setStroke(c); v.setStrokeWidth(sw);
@@ -449,6 +472,7 @@ public class RegisterView extends StackPane {
 
     // ── Scanline animation ─────────────────────────────────────────────────────
 
+    /** Starts the animated scanline effect on the given canvas. */
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         double w = canvas.getWidth(), h = canvas.getHeight();
