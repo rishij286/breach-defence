@@ -12,6 +12,9 @@ import com.group24.app.view.SettingsView;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 /**
  * Main entry point for the Breach Defense JavaFX application.
  * <p>
@@ -37,7 +40,9 @@ public class MainApp extends Application {
     @Override
     public void start(Stage stage) {
         SceneNavigator navigator = new SceneNavigator(stage);
-        CsvAuthService authService = new CsvAuthService();
+        Path csvPath = resolveUsersCsvPath();
+        System.err.println("[CsvAuth] Reading users.csv from: " + csvPath.toAbsolutePath());
+        CsvAuthService authService = new CsvAuthService(csvPath);
         authService.ensureFileExists();
 
         LoginView loginView = new LoginView();
@@ -62,5 +67,37 @@ public class MainApp extends Application {
      */
     public static void main(String[] args) {
         launch(args);
+    }
+
+    /**
+     * Resolves users.csv path to the project root (directory containing pom.xml).
+     * Prioritizes user.dir when it contains pom.xml (typical for IDE runs), then
+     * falls back to class-location-based resolution. Never uses target/ subdirs.
+     */
+    private static Path resolveUsersCsvPath() {
+        Path userDir = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        if (Files.exists(userDir.resolve("pom.xml")) && !userDir.toString().contains("target")) {
+            return userDir.resolve("users.csv");
+        }
+        try {
+            Path classPath = Path.of(MainApp.class.getProtectionDomain()
+                .getCodeSource().getLocation().toURI()).toAbsolutePath().normalize();
+            Path current = classPath;
+            for (int i = 0; i < 10; i++) {
+                if (Files.exists(current.resolve("pom.xml"))) {
+                    Path resolved = current.resolve("users.csv");
+                    if (!current.toString().contains("target")) {
+                        return resolved;
+                    }
+                }
+                Path parent = current.getParent();
+                if (parent == null || parent.equals(current)) {
+                    break;
+                }
+                current = parent;
+            }
+        } catch (Exception ignored) {
+        }
+        return userDir.resolve("users.csv");
     }
 }

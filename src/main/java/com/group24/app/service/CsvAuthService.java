@@ -32,12 +32,50 @@ public class CsvAuthService {
     private final Path csvPath;
 
     /**
-     * Creates a CsvAuthService using users.csv in the project root (current working
-     * directory). Run the app from the project root (where pom.xml is) so the CSV
-     * is created and read from the same location. See README for team login.
+     * Resolves the project root (directory containing pom.xml) so users.csv is
+     * always read/written in the same location. Uses class location first (reliable
+     * for IDE/Maven runs), then falls back to walking up from user.dir.
+     */
+    private static Path resolveProjectRoot() {
+        try {
+            Path classDir = Path.of(CsvAuthService.class.getProtectionDomain()
+                .getCodeSource().getLocation().toURI()).toAbsolutePath().normalize();
+            Path current = classDir;
+            for (int i = 0; i < 10; i++) {
+                if (Files.exists(current.resolve("pom.xml"))) {
+                    return current;
+                }
+                Path parent = current.getParent();
+                if (parent == null || parent.equals(current)) {
+                    break;
+                }
+                current = parent;
+            }
+        } catch (Exception ignored) {
+            // fallback below
+        }
+        Path cwd = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        Path current = cwd;
+        for (int i = 0; i < 10; i++) {
+            if (Files.exists(current.resolve("pom.xml"))) {
+                return current;
+            }
+            Path parent = current.getParent();
+            if (parent == null || parent.equals(current)) {
+                break;
+            }
+            current = parent;
+        }
+        return cwd;
+    }
+
+    /**
+     * Creates a CsvAuthService using users.csv in the project root (directory
+     * containing pom.xml). Ensures the same file is used for read/write regardless
+     * of how the app is launched.
      */
     public CsvAuthService() {
-        this(Path.of("users.csv"));
+        this(resolveProjectRoot().resolve("users.csv"));
     }
 
     /**
@@ -168,10 +206,11 @@ public class CsvAuthService {
      */
     private boolean findInCsv(String usernameOrEmail, String password) {
         try {
-            if (!Files.exists(csvPath)) {
+            Path pathToRead = csvPath.toAbsolutePath().normalize();
+            if (!Files.exists(pathToRead)) {
                 return false;
             }
-            List<String> lines = Files.readAllLines(csvPath, StandardCharsets.UTF_8);
+            List<String> lines = Files.readAllLines(pathToRead, StandardCharsets.UTF_8);
             if (lines.size() < 2) {
                 return false;
             }
