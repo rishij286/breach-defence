@@ -8,8 +8,9 @@ import com.group24.app.view.LoginView;
 /**
  * Controller for the Login view.
  * <p>
- * Manages user interactions in the login scene, including input validation and navigation.
- * Validates credentials against the CSV auth service.
+ * Manages user interactions in the login scene, including input validation and
+ * CSV-based authentication. Only allows navigation to Home when credentials
+ * match a user stored in users.csv.
  * </p>
  *
  * @version 1.0
@@ -18,7 +19,6 @@ public class LoginController {
 
     private final LoginView view;
     private final SceneNavigator navigator;
-    /** CSV-based auth service for validating credentials. */
     private final CsvAuthService authService;
 
     /**
@@ -26,7 +26,7 @@ public class LoginController {
      *
      * @param view the Login view to control
      * @param navigator the scene navigator for handling transitions
-     * @param authService the CSV auth service for credential validation
+     * @param authService the CSV auth service for validating credentials
      */
     public LoginController(LoginView view, SceneNavigator navigator, CsvAuthService authService) {
         this.view = view;
@@ -49,9 +49,9 @@ public class LoginController {
     /**
      * Handles login button action.
      * <p>
-     * Validates that username/email and password are non-empty, then delegates to
-     * {@link CsvAuthService#validateUser(String, String)} to check against users in the CSV file.
-     * On success, navigates to the home scene; otherwise displays "Invalid credentials."
+     * Validates username/email and password against users.csv. Only navigates to
+     * the home scene if the user exists in the CSV with matching credentials.
+     * Shows an error message if validation fails.
      * </p>
      */
     private void handleLogin() {
@@ -65,10 +65,11 @@ public class LoginController {
             return;
         }
 
-        if (authService.validateUser(usernameOrEmail, password)) {
-            navigator.goTo(SceneType.HOME);
-        } else {
-            view.showError("Invalid credentials.");
+        if (!authService.validateUser(usernameOrEmail, password)) {
+            view.showError("Invalid credentials. User must be registered in users.csv.");
+            return;
         }
+
+        navigator.goTo(SceneType.HOME);
     }
 }
