@@ -24,5 +24,7 @@ public enum SceneType {
     /** Player dashboard scene for profile, stats, and achievements */
     PLAYER_DASHBOARD,
     /** Profile scene for operator identity and performance summary */
-    PROFILE
+    PROFILE,
+    /** Notifications feed for system and mission alerts */
+    NOTIFICATIONS
 }
