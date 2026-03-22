@@ -6,6 +6,7 @@ import com.group24.app.controller.HomeController;
 import com.group24.app.controller.LoginController;
 import com.group24.app.controller.PlayerDashboardController;
 import com.group24.app.controller.RegisterController;
+import com.group24.app.controller.ProfileController;
 import com.group24.app.controller.SettingsController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
@@ -16,6 +17,7 @@ import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
 import com.group24.app.view.PlayerDashboardView;
 import com.group24.app.view.RegisterView;
+import com.group24.app.view.ProfileView;
 import com.group24.app.view.SettingsView;
 
 import javafx.application.Application;
@@ -54,6 +56,7 @@ public class MainApp extends Application {
         SettingsView settingsView = new SettingsView();
         GameplayScreen gameplayScreen = new GameplayScreen();
         PlayerDashboardView playerDashboardView = new PlayerDashboardView();
+        ProfileView profileView = new ProfileView();
 
         LoginController loginController = new LoginController(loginView, navigator, authService);
         RegisterController registerController = new RegisterController(registerView, navigator, authService);
@@ -61,6 +64,7 @@ public class MainApp extends Application {
         SettingsController settingsController = new SettingsController(settingsView, navigator);
         PlayerDashboardController playerDashboardController =
             new PlayerDashboardController(playerDashboardView, navigator);
+        ProfileController profileController = new ProfileController(profileView, navigator);
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);
@@ -77,6 +81,7 @@ public class MainApp extends Application {
             gameplayScreen.hidePauseOverlay();
             navigator.goTo(SceneType.SETTINGS);
         });
+        Objects.requireNonNull(profileController);
 
         navigator.register(SceneType.LOGIN, loginView, "Login", 900, 600);
         navigator.register(SceneType.REGISTER, registerView, "Register", 900, 600);
@@ -84,6 +89,7 @@ public class MainApp extends Application {
         navigator.register(SceneType.GAMEPLAY, gameplayScreen, "Gameplay Demo", 1280, 820);
         navigator.register(SceneType.SETTINGS, settingsView, "Settings", 900, 600);
         navigator.register(SceneType.PLAYER_DASHBOARD, playerDashboardView, "Player Dashboard", 900, 600);
+        navigator.register(SceneType.PROFILE, profileView, "Profile", 900, 600);
 
         navigator.goTo(SceneType.LOGIN);
     }

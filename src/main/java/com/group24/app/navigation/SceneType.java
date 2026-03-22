@@ -22,5 +22,7 @@ public enum SceneType {
     /** Settings scene for user preferences and configuration */
     SETTINGS,
     /** Player dashboard scene for profile, stats, and achievements */
-    PLAYER_DASHBOARD
+    PLAYER_DASHBOARD,
+    /** Profile scene for operator identity and performance summary */
+    PROFILE
 }

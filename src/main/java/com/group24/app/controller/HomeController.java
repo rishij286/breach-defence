@@ -118,6 +118,6 @@ public class HomeController {
      * </p>
      */
     private void handleProfile() {
-        navigator.goTo(SceneType.PLAYER_DASHBOARD);
+        navigator.goTo(SceneType.PROFILE);
     }
 }
