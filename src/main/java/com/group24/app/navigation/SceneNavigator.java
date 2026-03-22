@@ -17,13 +17,9 @@ import javafx.stage.Stage;
  * @version 1.0
  */
 public class SceneNavigator {
-
-    /** Key used to store scene title in scene properties. */
     private static final String TITLE_KEY = "title";
 
-    /** The primary stage where scenes are displayed. */
     private final Stage stage;
-    /** Registry of registered scenes by type. */
     private final Map<SceneType, Scene> scenes = new EnumMap<>(SceneType.class);
 
     /**
