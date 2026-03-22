@@ -108,8 +108,7 @@ public class HomeController {
      * </p>
      */
     private void handleNotifications() {
-        // TODO: Implement notifications logic
-        System.out.println("Notifications clicked");
+        navigator.goTo(SceneType.NOTIFICATIONS);
     }
 
     /**

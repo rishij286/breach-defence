@@ -20,5 +20,7 @@ public enum SceneType {
     /** Settings scene for user preferences and configuration */
     SETTINGS,
     /** Profile scene for operator identity and performance summary */
-    PROFILE
+    PROFILE,
+    /** Notifications feed for system and mission alerts */
+    NOTIFICATIONS
 }
