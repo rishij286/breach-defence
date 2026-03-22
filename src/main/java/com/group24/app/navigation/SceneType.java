@@ -18,5 +18,7 @@ public enum SceneType {
     /** Home scene showing the main application interface */
     HOME,
     /** Settings scene for user preferences and configuration */
-    SETTINGS
+    SETTINGS,
+    /** Profile scene for operator identity and performance summary */
+    PROFILE
 }

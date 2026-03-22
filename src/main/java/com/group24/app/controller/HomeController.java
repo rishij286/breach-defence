@@ -119,7 +119,6 @@ public class HomeController {
      * </p>
      */
     private void handleProfile() {
-        // TODO: Implement profile logic
-        System.out.println("Profile clicked");
+        navigator.goTo(SceneType.PROFILE);
     }
 }
