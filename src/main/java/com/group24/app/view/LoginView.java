@@ -51,7 +51,7 @@ public class LoginView extends StackPane {
     private static final String TEXT_DIM    = "#4A7A8A";
     private static final String TEXT_MID    = "#8AB8C8";
 
-    // ── Public API (unchanged) ─────────────────────────────────────────────────
+    // ── Instance variables ─────────────────────────────────────────────────
     private final TextField      usernameOrEmailField;
     private final PasswordField  passwordField;
     private final Label          statusLabel;
