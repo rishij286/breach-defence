@@ -1,9 +1,12 @@
 package com.group24.app;
+import java.util.Objects;
+
+import com.group24.app.controller.HomeController;
 import com.group24.app.controller.LoginController;
 import com.group24.app.controller.RegisterController;
+import com.group24.app.controller.SettingsController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
-import com.group24.app.service.CsvAuthService;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
 import com.group24.app.view.RegisterView;
@@ -11,9 +14,6 @@ import com.group24.app.view.SettingsView;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 /**
  * Main entry point for the Breach Defense JavaFX application.
@@ -28,11 +28,8 @@ public class MainApp extends Application {
     /**
      * Starts the JavaFX application and initializes all scenes and controllers.
      * <p>
-     * Creates a SceneNavigator to manage scene transitions, instantiates a CsvAuthService for
-     * CSV-based authentication (team account and registered users), ensures the users.csv file
-     * exists with the team account, instantiates all views (Login, Register, Home, Settings, About),
-     * binds their respective controllers with the auth service, and displays the Login scene as
-     * the entry point.
+     * Creates a SceneNavigator to manage scene transitions, instantiates all views (Login, Register, Home, Settings, About),
+     * binds their respective controllers, and displays the Login scene as the entry point.
      * </p>
      *
      * @param stage the primary Stage provided by the Java FX runtime
@@ -40,21 +37,32 @@ public class MainApp extends Application {
     @Override
     public void start(Stage stage) {
         SceneNavigator navigator = new SceneNavigator(stage);
-        Path csvPath = resolveUsersCsvPath();
-        System.err.println("[CsvAuth] Reading users.csv from: " + csvPath.toAbsolutePath());
-        CsvAuthService authService = new CsvAuthService(csvPath);
-        authService.ensureFileExists();
 
+        // Create all views
         LoginView loginView = new LoginView();
         RegisterView registerView = new RegisterView();
-        new LoginController(loginView, navigator, authService);
-        new RegisterController(registerView, navigator, authService);
+        HomeView homeView = new HomeView();
+        SettingsView settingsView = new SettingsView();
 
+        // Create all controllers with their respective views and navigator
+        LoginController loginController = new LoginController(loginView, navigator);
+        RegisterController registerController = new RegisterController(registerView, navigator);
+        HomeController homeController = new HomeController(homeView, navigator);
+        SettingsController settingsController = new SettingsController(settingsView, navigator);
+
+        // Controllers are constructed for side-effects (event binding); this keeps intent explicit.
+        Objects.requireNonNull(loginController);
+        Objects.requireNonNull(registerController);
+        Objects.requireNonNull(homeController);
+        Objects.requireNonNull(settingsController);
+
+        // Register all scenes with the navigator
         navigator.register(SceneType.LOGIN, loginView, "Login", 900, 600);
         navigator.register(SceneType.REGISTER, registerView, "Register", 900, 600);
-        navigator.register(SceneType.HOME, new HomeView(navigator), "Home", 900, 600);
-        navigator.register(SceneType.SETTINGS, new SettingsView(navigator), "Settings", 900, 600);
-        navigator.goTo(SceneType.LOGIN);
+        navigator.register(SceneType.HOME, homeView, "Home", 900, 600);
+        navigator.register(SceneType.SETTINGS, settingsView, "Settings", 900, 600);
+
+        navigator.goTo(SceneType.HOME);
     }
 
     /**
@@ -67,37 +75,5 @@ public class MainApp extends Application {
      */
     public static void main(String[] args) {
         launch(args);
-    }
-
-    /**
-     * Resolves users.csv path to the project root (directory containing pom.xml).
-     * Prioritizes user.dir when it contains pom.xml (typical for IDE runs), then
-     * falls back to class-location-based resolution. Never uses target/ subdirs.
-     */
-    private static Path resolveUsersCsvPath() {
-        Path userDir = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
-        if (Files.exists(userDir.resolve("pom.xml")) && !userDir.toString().contains("target")) {
-            return userDir.resolve("users.csv");
-        }
-        try {
-            Path classPath = Path.of(MainApp.class.getProtectionDomain()
-                .getCodeSource().getLocation().toURI()).toAbsolutePath().normalize();
-            Path current = classPath;
-            for (int i = 0; i < 10; i++) {
-                if (Files.exists(current.resolve("pom.xml"))) {
-                    Path resolved = current.resolve("users.csv");
-                    if (!current.toString().contains("target")) {
-                        return resolved;
-                    }
-                }
-                Path parent = current.getParent();
-                if (parent == null || parent.equals(current)) {
-                    break;
-                }
-                current = parent;
-            }
-        } catch (Exception ignored) {
-        }
-        return userDir.resolve("users.csv");
     }
 }

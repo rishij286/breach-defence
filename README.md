@@ -13,21 +13,9 @@ Starter JavaFX app with three scenes and button-based navigation:
 
 ## Run
 
-Run from the project root (where pom.xml is):
-
 ```bash
 mvn clean javafx:run
 ```
-
-If using an IDE, set the working directory to the project root.
-
-## Team Login
-
-Use these credentials to log in:
-
-- **Username:** group24
-- **Email:** group24@gmail.com
-- **Password:** group24
 
 ```backend
 mvn spring-boot:run "-Dspring-boot.run.main-class=com.group24.server.ServerApplication"
