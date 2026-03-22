@@ -2,13 +2,15 @@ package com.group24.app.controller;
 
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.CsvAuthService;
 import com.group24.app.view.LoginView;
 
 /**
  * Controller for the Login view.
  * <p>
- * Manages user interactions in the login scene, including input validation and navigation.
- * Currently provides temporary UI-flow behavior; full backend authentication integration pending.
+ * Manages user interactions in the login scene, including input validation and
+ * CSV-based authentication. Only allows navigation to Home when credentials
+ * match a user stored in users.csv.
  * </p>
  *
  * @version 1.0
@@ -17,16 +19,19 @@ public class LoginController {
 
     private final LoginView view;
     private final SceneNavigator navigator;
+    private final CsvAuthService authService;
 
     /**
      * Creates a new LoginController and binds view actions.
      *
      * @param view the Login view to control
      * @param navigator the scene navigator for handling transitions
+     * @param authService the CSV auth service for validating credentials
      */
-    public LoginController(LoginView view, SceneNavigator navigator) {
+    public LoginController(LoginView view, SceneNavigator navigator, CsvAuthService authService) {
         this.view = view;
         this.navigator = navigator;
+        this.authService = authService;
         bindActions();
     }
 
@@ -44,7 +49,8 @@ public class LoginController {
     /**
      * Handles login button action.
      * <p>
-     * Validates username/email and password input fields and navigates to the home scene if valid.
+     * Validates username/email and password against users.csv. Only navigates to
+     * the home scene if the user exists in the CSV with matching credentials.
      * Shows an error message if validation fails.
      * </p>
      */
@@ -59,7 +65,11 @@ public class LoginController {
             return;
         }
 
-        // Temporary UI-flow behavior until ApiClient login integration is added.
+        if (!authService.validateUser(usernameOrEmail, password)) {
+            view.showError("User is not registered.");
+            return;
+        }
+
         navigator.goTo(SceneType.HOME);
     }
 }

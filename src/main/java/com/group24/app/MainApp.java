@@ -2,6 +2,7 @@ package com.group24.app;
 import java.util.Objects;
 
 import com.group24.app.controller.HomeController;
+import com.group24.app.service.CsvAuthService;
 import com.group24.app.controller.LoginController;
 import com.group24.app.controller.RegisterController;
 import com.group24.app.controller.SettingsController;
@@ -46,6 +47,9 @@ public class MainApp extends Application {
         menuMusicPlayer = new MenuMusicPlayer();
         SceneNavigator navigator = new SceneNavigator(stage, menuMusicPlayer);
 
+        CsvAuthService authService = new CsvAuthService();
+        authService.ensureFileExists();
+
         // Create all views
         LoginView loginView = new LoginView();
         RegisterView registerView = new RegisterView();
@@ -53,7 +57,7 @@ public class MainApp extends Application {
         SettingsView settingsView = new SettingsView();
 
         // Create all controllers with their respective views and navigator
-        LoginController loginController = new LoginController(loginView, navigator);
+        LoginController loginController = new LoginController(loginView, navigator, authService);
         RegisterController registerController = new RegisterController(registerView, navigator);
         HomeController homeController = new HomeController(homeView, navigator);
         SettingsController settingsController = new SettingsController(settingsView, navigator);
@@ -70,7 +74,8 @@ public class MainApp extends Application {
         navigator.register(SceneType.HOME, homeView, "Home", 900, 600);
         navigator.register(SceneType.SETTINGS, settingsView, "Settings", 900, 600);
 
-        navigator.goTo(SceneType.HOME);
+        navigator.goTo(SceneType.LOGIN);
+
     }
 
     /**
