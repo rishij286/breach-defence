@@ -18,5 +18,7 @@ public enum SceneType {
     /** Home scene showing the main application interface */
     HOME,
     /** Settings scene for user preferences and configuration */
-    SETTINGS
+    SETTINGS,
+    /** Player dashboard scene for profile, stats, and achievements */
+    PLAYER_DASHBOARD
 }

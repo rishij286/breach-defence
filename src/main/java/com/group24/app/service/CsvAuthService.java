@@ -1,6 +1,7 @@
 package com.group24.app.service;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,7 +52,7 @@ public class CsvAuthService {
                 }
                 current = parent;
             }
-        } catch (Exception ignored) {
+        } catch (URISyntaxException ignored) {
             // fallback below
         }
         Path cwd = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
