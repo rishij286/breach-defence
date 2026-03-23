@@ -1,6 +1,18 @@
 package com.group24.app.view;
 
+<<<<<<< HEAD
 import javafx.animation.*;
+=======
+import javafx.animation.Animation;
+import javafx.animation.AnimationTimer;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.ParallelTransition;
+import javafx.animation.Timeline;
+import javafx.animation.TranslateTransition;
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -10,11 +22,37 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
+<<<<<<< HEAD
 import javafx.scene.layout.*;
 import javafx.scene.paint.*;
 import javafx.scene.shape.*;
 import javafx.util.Duration;
 
+=======
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Line;
+import javafx.scene.shape.Polygon;
+import javafx.util.Duration;
+
+/**
+ * The Registration view for the Breach Defense application.
+ * <p>
+ * Provides a cyberpunk-styled registration interface with animated background effects and input fields
+ * for username, email, password, and password confirmation. Includes status display and action buttons.
+ * </p>
+ * @version 1.0
+ */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
 public class RegisterView extends StackPane {
 
     // ── Colours ────────────────────────────────────────────────────────────────
@@ -113,6 +151,7 @@ public class RegisterView extends StackPane {
 
     // ── Public API ─────────────────────────────────────────────────────────────
 
+<<<<<<< HEAD
     public String getUsername()        { return usernameField.getText(); }
     public String getEmail()           { return emailField.getText(); }
     public String getPassword()        { return passwordField.getText(); }
@@ -120,6 +159,50 @@ public class RegisterView extends StackPane {
     public Button getRegisterButton()  { return registerButton; }
     public Button getBackToLoginButton() { return backToLoginButton; }
 
+=======
+    /**
+     * Gets the username input field.
+     *
+     * @return the text from the username field
+     */
+    public String getUsername()        { return usernameField.getText(); }
+    /**
+     * Gets the email input field.
+     *
+     * @return the text from the email field
+     */
+    public String getEmail()           { return emailField.getText(); }
+    /**
+     * Gets the password input field.
+     *
+     * @return the text from the password field
+     */
+    public String getPassword()        { return passwordField.getText(); }
+    /**
+     * Gets the confirm password input field.
+     *
+     * @return the text from the confirm password field
+     */
+    public String getConfirmPassword() { return confirmPasswordField.getText(); }
+    /**
+     * Gets the register button.
+     *
+     * @return the register button
+     */
+    public Button getRegisterButton()  { return registerButton; }
+    /**
+     * Gets the back to login button.
+     *
+     * @return the button for navigating back to login
+     */
+    public Button getBackToLoginButton() { return backToLoginButton; }
+
+    /**
+     * Displays an error message in the status label.
+     *
+     * @param message the error message to display
+     */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public void showError(String message) {
         statusLabel.setText("⚠  " + message);
         statusLabel.setStyle(
@@ -128,6 +211,14 @@ public class RegisterView extends StackPane {
         );
     }
 
+<<<<<<< HEAD
+=======
+    /**
+     * Displays an informational message in the status label.
+     *
+     * @param message the information message to display
+     */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public void showInfo(String message) {
         statusLabel.setText("●  " + message);
         statusLabel.setStyle(
@@ -136,6 +227,12 @@ public class RegisterView extends StackPane {
         );
     }
 
+<<<<<<< HEAD
+=======
+    /**
+     * Clears the status label.
+     */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public void clearStatus() { statusLabel.setText(""); }
 
     // ── Private builders ───────────────────────────────────────────────────────

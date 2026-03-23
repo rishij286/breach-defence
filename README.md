@@ -17,6 +17,13 @@ Starter JavaFX app with three scenes and button-based navigation:
 mvn clean javafx:run
 ```
 
+<<<<<<< HEAD
+=======
+```backend
+mvn spring-boot:run "-Dspring-boot.run.main-class=com.group24.server.ServerApplication"
+```
+
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
 ## Project Structure
 
 ```text
