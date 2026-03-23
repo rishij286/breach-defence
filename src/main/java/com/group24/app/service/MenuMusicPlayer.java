@@ -46,10 +46,9 @@ public class MenuMusicPlayer {
 
         URL audioUrl = getClass().getResource(AUDIO_RESOURCE_PATH);
         if (audioUrl == null) {
-            System.out.println(
-                "[MenuMusicPlayer] Audio file not found on classpath -- music disabled.\n" +
-                "  Add your MP3 to: src/main/resources/com/group24/app/audio/Orbit of the Firewall-2.mp3"
-            );
+            System.out.println("""
+                               [MenuMusicPlayer] Audio file not found on classpath -- music disabled.
+                                 Add your MP3 to: src/main/resources/com/group24/app/audio/Orbit of the Firewall-2.mp3""");
         } else {
             try {
                 Media media = new Media(audioUrl.toExternalForm());
