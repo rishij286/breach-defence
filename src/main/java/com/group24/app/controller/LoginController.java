@@ -2,6 +2,10 @@ package com.group24.app.controller;
 
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+<<<<<<< HEAD
+import com.group24.app.view.LoginView;
+
+=======
 import com.group24.app.service.CsvAuthService;
 import com.group24.app.view.LoginView;
 
@@ -15,10 +19,20 @@ import com.group24.app.view.LoginView;
  *
  * @version 1.0
  */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
 public class LoginController {
 
     private final LoginView view;
     private final SceneNavigator navigator;
+<<<<<<< HEAD
+
+    public LoginController(LoginView view, SceneNavigator navigator) {
+        this.view = view;
+        this.navigator = navigator;
+        bindActions();
+    }
+
+=======
     private final CsvAuthService authService;
 
     /**
@@ -41,11 +55,14 @@ public class LoginController {
      * Associates the login button with the handleLogin method and the create account button with navigation to the registration scene.
      * </p>
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private void bindActions() {
         view.getLoginButton().setOnAction(event -> handleLogin());
         view.getCreateAccountButton().setOnAction(event -> navigator.goTo(SceneType.REGISTER));
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Handles login button action.
      * <p>
@@ -54,6 +71,7 @@ public class LoginController {
      * Shows an error message if validation fails.
      * </p>
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private void handleLogin() {
         view.clearStatus();
 
@@ -65,11 +83,15 @@ public class LoginController {
             return;
         }
 
+<<<<<<< HEAD
+        // Temporary UI-flow behavior until ApiClient login integration is added.
+=======
         if (!authService.validateUser(usernameOrEmail, password)) {
             view.showError("User is not registered.");
             return;
         }
 
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
         navigator.goTo(SceneType.HOME);
     }
 }

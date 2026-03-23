@@ -1,4 +1,12 @@
 package com.group24.app;
+<<<<<<< HEAD
+
+import com.group24.app.controller.LoginController;
+import com.group24.app.controller.RegisterController;
+import com.group24.app.navigation.SceneNavigator;
+import com.group24.app.navigation.SceneType;
+import com.group24.app.view.AboutView;
+=======
 import java.util.Objects;
 
 import com.group24.app.controller.HomeController;
@@ -9,10 +17,36 @@ import com.group24.app.controller.SettingsController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.MenuMusicPlayer;
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
 import com.group24.app.view.RegisterView;
 import com.group24.app.view.SettingsView;
+<<<<<<< HEAD
+import javafx.application.Application;
+import javafx.stage.Stage;
+
+public class MainApp extends Application {
+
+    @Override
+    public void start(Stage stage) {
+        SceneNavigator navigator = new SceneNavigator(stage);
+
+        LoginView loginView = new LoginView();
+        RegisterView registerView = new RegisterView();
+        new LoginController(loginView, navigator);
+        new RegisterController(registerView, navigator);
+
+        navigator.register(SceneType.LOGIN, loginView, "Login", 900, 600);
+        navigator.register(SceneType.REGISTER, registerView, "Register", 900, 600);
+        navigator.register(SceneType.HOME, new HomeView(navigator), "Home", 900, 600);
+        navigator.register(SceneType.SETTINGS, new SettingsView(navigator), "Settings", 900, 600);
+        navigator.register(SceneType.ABOUT, new AboutView(navigator), "About", 900, 600);
+
+        navigator.goTo(SceneType.LOGIN);
+    }
+
+=======
 
 import javafx.application.Application;
 import javafx.stage.Stage;
@@ -99,6 +133,7 @@ public class MainApp extends Application {
      *
      * @param args command-line arguments (not used)
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public static void main(String[] args) {
         launch(args);
     }

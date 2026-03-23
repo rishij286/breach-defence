@@ -14,6 +14,13 @@ import com.group24.app.view.RegisterView;
 
 import javafx.application.Platform;
 
+<<<<<<< HEAD
+public class RegisterController {
+
+    private static final String REGISTER_ENDPOINT = "http://localhost:8080/api/auth/register";
+    private static final Pattern EMAIL_PATTERN =
+        Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$");
+=======
 /**
  * Controller for the Registration view.
  * <p>
@@ -31,6 +38,7 @@ public class RegisterController {
     private static final Pattern EMAIL_PATTERN =
         Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$");
     /** Regex pattern for enforcing strong password requirements: uppercase, lowercase, digits, special chars, 8-128 length */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private static final Pattern PASSWORD_PATTERN =
         Pattern.compile("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z\\d]).{8,128}$");
 
@@ -38,12 +46,15 @@ public class RegisterController {
     private final SceneNavigator navigator;
     private final HttpClient httpClient;
 
+<<<<<<< HEAD
+=======
     /**
      * Creates a new RegisterController and binds view actions.
      *
      * @param view the Registration view to control
      * @param navigator the scene navigator for handling transitions
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public RegisterController(RegisterView view, SceneNavigator navigator) {
         this.view = view;
         this.navigator = navigator;
@@ -51,17 +62,22 @@ public class RegisterController {
         bindActions();
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Binds button actions in the registration view.
      * <p>
      * Associates the register button with the handleRegister method and the back button with navigation to the login scene.
      * </p>
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private void bindActions() {
         view.getRegisterButton().setOnAction(event -> handleRegister());
         view.getBackToLoginButton().setOnAction(event -> navigator.goTo(SceneType.LOGIN));
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Handles registration button action.
      * <p>
@@ -69,6 +85,7 @@ public class RegisterController {
      * and sends a registration request to the backend if all validations pass.
      * </p>
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private void handleRegister() {
         view.clearStatus();
 
@@ -102,6 +119,8 @@ public class RegisterController {
         sendRegisterRequest(username, email, password);
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Sends an HTTP POST request to register a new user.
      * <p>
@@ -113,6 +132,7 @@ public class RegisterController {
      * @param email the email address for the new account
      * @param password the password for the new account
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private void sendRegisterRequest(String username, String email, String password) {
         String jsonBody = toJson(username, email, password);
 
@@ -134,6 +154,8 @@ public class RegisterController {
             });
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Performs the actual HTTP registration call.
      *
@@ -141,6 +163,7 @@ public class RegisterController {
      * @return the HttpResponse containing the server's response
      * @throws IllegalStateException if the request is interrupted or fails
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private HttpResponse<String> doRegisterCall(HttpRequest request) {
         try {
             return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -152,6 +175,8 @@ public class RegisterController {
         }
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Handles the server response from a registration request.
      * <p>
@@ -161,6 +186,7 @@ public class RegisterController {
      *
      * @param response the HttpResponse from the registration endpoint
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private void handleRegisterResponse(HttpResponse<String> response) {
         view.getRegisterButton().setDisable(false);
 
@@ -190,6 +216,8 @@ public class RegisterController {
         );
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Converts registration data to JSON format.
      *
@@ -198,6 +226,7 @@ public class RegisterController {
      * @param password the password
      * @return a JSON string containing the registration data
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private String toJson(String username, String email, String password) {
         return "{"
             + "\"username\":\"" + escapeJson(username) + "\","
@@ -206,22 +235,28 @@ public class RegisterController {
             + "}";
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Escapes special characters in JSON strings.
      *
      * @param value the string to escape
      * @return the properly escaped JSON string
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private String escapeJson(String value) {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Extracts the 'message' field from a JSON response.
      *
      * @param body the JSON response body
      * @return the extracted message, or an empty string if not found
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private String extractMessage(String body) {
         if (body == null || body.isBlank()) {
             return "";

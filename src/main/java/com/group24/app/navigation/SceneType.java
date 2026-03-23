@@ -1,5 +1,13 @@
 package com.group24.app.navigation;
 
+<<<<<<< HEAD
+public enum SceneType {
+    LOGIN,
+    REGISTER,
+    HOME,
+    SETTINGS,
+    ABOUT
+=======
 /**
  * Enumeration of all available scenes in the application.
  * <p>
@@ -19,4 +27,5 @@ public enum SceneType {
     HOME,
     /** Settings scene for user preferences and configuration */
     SETTINGS
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
 }

@@ -33,6 +33,8 @@ import javafx.scene.shape.Line;
 import javafx.scene.shape.Polygon;
 import javafx.util.Duration;
 
+<<<<<<< HEAD
+=======
 /**
  * The Login view for the Breach Defense application.
  * <p>
@@ -41,6 +43,7 @@ import javafx.util.Duration;
  * </p>
  * @version 1.0
  */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
 public class LoginView extends StackPane {
 
     // ── Colours ────────────────────────────────────────────────────────────────
@@ -51,7 +54,11 @@ public class LoginView extends StackPane {
     private static final String TEXT_DIM    = "#4A7A8A";
     private static final String TEXT_MID    = "#8AB8C8";
 
+<<<<<<< HEAD
+    // ── Public API (unchanged) ─────────────────────────────────────────────────
+=======
     // ── Instance variables ─────────────────────────────────────────────────
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     private final TextField      usernameOrEmailField;
     private final PasswordField  passwordField;
     private final Label          statusLabel;
@@ -143,6 +150,13 @@ public class LoginView extends StackPane {
 
     // ── Public API ─────────────────────────────────────────────────────────────
 
+<<<<<<< HEAD
+    public String getUsernameOrEmail() { return usernameOrEmailField.getText(); }
+    public String getPassword()        { return passwordField.getText(); }
+    public Button getLoginButton()     { return loginButton; }
+    public Button getCreateAccountButton() { return createAccountButton; }
+
+=======
     /**
      * Gets the username or email input field.
      *
@@ -173,6 +187,7 @@ public class LoginView extends StackPane {
      *
      * @param message the error message to display
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public void showError(String message) {
         statusLabel.setText("⚠  " + message);
         statusLabel.setStyle(
@@ -181,11 +196,14 @@ public class LoginView extends StackPane {
         );
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Displays an informational message in the status label.
      *
      * @param message the information message to display
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public void showInfo(String message) {
         statusLabel.setText("●  " + message);
         statusLabel.setStyle(
@@ -194,9 +212,12 @@ public class LoginView extends StackPane {
         );
     }
 
+<<<<<<< HEAD
+=======
     /**
      * Clears the status label.
      */
+>>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public void clearStatus() {
         statusLabel.setText("");
     }
