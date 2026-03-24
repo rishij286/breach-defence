@@ -66,11 +66,11 @@ public class RegisterView extends StackPane {
         setAlignment(Pos.CENTER);
 
         // ── Background layers ──────────────────────────────────────────────────
-        Canvas scanCanvas = new Canvas(900, 700);
+        Canvas scanCanvas = new Canvas(1280, 820);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
-        getChildren().add(buildHexGrid(900, 700));
-        getChildren().add(buildCorners(900, 700));
+        getChildren().add(buildHexGrid(1280, 820));
+        getChildren().add(CyberDecor.buildFrameCorners(1280, 820));
 
         // ── Card ───────────────────────────────────────────────────────────────
         VBox card = new VBox(0);
@@ -422,29 +422,6 @@ public class RegisterView extends StackPane {
             pts[i * 2 + 1] = cy + r * Math.sin(a);
         }
         return new Polygon(pts);
-    }
-
-    // ── Corner brackets ────────────────────────────────────────────────────────
-
-    private Pane buildCorners(double w, double h) {
-        Pane pane = new Pane();
-        pane.setMouseTransparent(true);
-        pane.setPrefSize(w, h);
-        Color c = Color.web(CYAN, 0.45);
-        addCorner(pane, 18, 18, 30, 1.5, c, 0);
-        addCorner(pane, w - 18, 18, 30, 1.5, c, 90);
-        addCorner(pane, w - 18, h - 18, 30, 1.5, c, 180);
-        addCorner(pane, 18, h - 18, 30, 1.5, c, 270);
-        return pane;
-    }
-
-    private void addCorner(Pane p, double x, double y, double len, double sw, Color c, double rot) {
-        Line h = new Line(0, 0, len, 0); h.setStroke(c); h.setStrokeWidth(sw);
-        Line v = new Line(0, 0, 0, len); v.setStroke(c); v.setStrokeWidth(sw);
-        Pane g = new Pane(h, v);
-        g.setLayoutX(x); g.setLayoutY(y);
-        g.setRotate(rot);
-        p.getChildren().add(g);
     }
 
     // ── Scanline animation ─────────────────────────────────────────────────────

@@ -7,8 +7,12 @@ import java.util.Set;
 
 import com.group24.app.service.MenuMusicPlayer;
 
+import javafx.beans.InvalidationListener;
+import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 /**
@@ -37,9 +41,13 @@ public class SceneNavigator {
         SceneType.SETTINGS
     );
 
+    private static final double GLOBAL_WIDTH = 1280;
+    private static final double GLOBAL_HEIGHT = 820;
+
     private final Stage stage;
     private final Map<SceneType, Scene> scenes = new EnumMap<>(SceneType.class);
     private final MenuMusicPlayer musicPlayer;
+    private boolean stageInitialized;
 
     /**
      * Creates a new SceneNavigator for the given stage, with background music support.
@@ -73,11 +81,33 @@ public class SceneNavigator {
      * @param sceneType the type of scene to register
      * @param root      the root node (Parent) of the scene
      * @param title     the title to display in the window
-     * @param width     the scene width in pixels
-     * @param height    the scene height in pixels
+     * @param designWidth  the design width of the content in pixels
+     * @param designHeight the design height of the content in pixels
      */
-    public void register(SceneType sceneType, Parent root, String title, double width, double height) {
-        Scene scene = new Scene(root, width, height);
+    public void register(SceneType sceneType, Parent root, String title, double designWidth, double designHeight) {
+        if (root instanceof Region region) {
+            region.setMinSize(designWidth, designHeight);
+            region.setMaxSize(designWidth, designHeight);
+            region.setPrefSize(designWidth, designHeight);
+        }
+
+        StackPane scaleWrapper = new StackPane(root);
+        scaleWrapper.setStyle("-fx-background-color: #050A0F;");
+        scaleWrapper.setAlignment(Pos.CENTER);
+
+        InvalidationListener scaleListener = obs -> {
+            double w = scaleWrapper.getWidth();
+            double h = scaleWrapper.getHeight();
+            if (w > 0 && h > 0) {
+                double s = Math.min(w / designWidth, h / designHeight);
+                root.setScaleX(s);
+                root.setScaleY(s);
+            }
+        };
+        scaleWrapper.widthProperty().addListener(scaleListener);
+        scaleWrapper.heightProperty().addListener(scaleListener);
+
+        Scene scene = new Scene(scaleWrapper, designWidth, designHeight);
         scene.getProperties().put(TITLE_KEY, title);
         scenes.put(sceneType, scene);
     }
@@ -104,6 +134,13 @@ public class SceneNavigator {
         Object title = scene.getProperties().get(TITLE_KEY);
         if (title instanceof String string) {
             stage.setTitle(string);
+        }
+        if (!stageInitialized) {
+            stage.setWidth(GLOBAL_WIDTH);
+            stage.setHeight(GLOBAL_HEIGHT);
+            stage.setMinWidth(800);
+            stage.setMinHeight(520);
+            stageInitialized = true;
         }
         stage.show();
 

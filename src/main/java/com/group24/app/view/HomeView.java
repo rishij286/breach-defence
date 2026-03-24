@@ -69,15 +69,15 @@ public class HomeView extends StackPane {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.TOP_CENTER);
 
-        Canvas scanCanvas = new Canvas(1100, 800);
+        Canvas scanCanvas = new Canvas(1280, 820);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
-        getChildren().add(buildHexGrid(1100, 800));
-        getChildren().add(buildCorners(1100, 800));
+        getChildren().add(buildHexGrid(1280, 820));
+        getChildren().add(CyberDecor.buildFrameCorners(1280, 820));
 
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
-        shell.setMaxSize(1100, 800);
+        shell.setMaxSize(1280, 820);
 
         notificationsButton = iconButton("🔔");
         settingsButton      = iconButton("⚙");
@@ -617,27 +617,6 @@ public class HomeView extends StackPane {
             p.getPoints().addAll(cx + r * Math.cos(a), cy + r * Math.sin(a));
         }
         return p;
-    }
-
-    // ── Corner brackets ────────────────────────────────────────────────────────
-    private Pane buildCorners(double w, double h) {
-        Pane pane = new Pane();
-        pane.setMouseTransparent(true);
-        pane.setPrefSize(w, h);
-        Color c = Color.web(CYAN, 0.4);
-        addCorner(pane, 10,     10,     24, 1.5, c, 0);
-        addCorner(pane, w - 10, 10,     24, 1.5, c, 90);
-        addCorner(pane, w - 10, h - 10, 24, 1.5, c, 180);
-        addCorner(pane, 10,     h - 10, 24, 1.5, c, 270);
-        return pane;
-    }
-
-    private void addCorner(Pane p, double x, double y, double len, double sw, Color c, double rot) {
-        Line lh = new Line(0, 0, len, 0); lh.setStroke(c); lh.setStrokeWidth(sw);
-        Line lv = new Line(0, 0, 0, len); lv.setStroke(c); lv.setStrokeWidth(sw);
-        Pane g = new Pane(lh, lv);
-        g.setLayoutX(x); g.setLayoutY(y); g.setRotate(rot);
-        p.getChildren().add(g);
     }
 
     // ── Scanlines ──────────────────────────────────────────────────────────────

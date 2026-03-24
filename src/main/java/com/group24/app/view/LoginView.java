@@ -64,15 +64,15 @@ public class LoginView extends StackPane {
         setAlignment(Pos.CENTER);
 
         // ── Animated scanline canvas ───────────────────────────────────────────
-        Canvas scanCanvas = new Canvas(900, 650);
+        Canvas scanCanvas = new Canvas(1280, 820);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
 
         // ── Hex-grid overlay ───────────────────────────────────────────────────
-        getChildren().add(buildHexGrid(900, 650));
+        getChildren().add(buildHexGrid(1280, 820));
 
         // ── Corner brackets ────────────────────────────────────────────────────
-        getChildren().add(buildCorners(900, 650));
+        getChildren().add(CyberDecor.buildFrameCorners(1280, 820));
 
         // ── Login card ─────────────────────────────────────────────────────────
         VBox card = new VBox(0);
@@ -440,30 +440,6 @@ public class LoginView extends StackPane {
             pts[i * 2 + 1] = cy + r * Math.sin(a);
         }
         return new Polygon(pts);
-    }
-
-    // ── Corner brackets ────────────────────────────────────────────────────────
-
-    private Pane buildCorners(double w, double h) {
-        Pane pane = new Pane();
-        pane.setMouseTransparent(true);
-        pane.setPrefSize(w, h);
-        Color c = Color.web(CYAN, 0.45);
-        double len = 30, sw = 1.5;
-        addCorner(pane, 18, 18, len, sw, c, 0);
-        addCorner(pane, w - 18, 18, len, sw, c, 90);
-        addCorner(pane, w - 18, h - 18, len, sw, c, 180);
-        addCorner(pane, 18, h - 18, len, sw, c, 270);
-        return pane;
-    }
-
-    private void addCorner(Pane p, double x, double y, double len, double sw, Color c, double rot) {
-        Line h = new Line(0, 0, len, 0); h.setStroke(c); h.setStrokeWidth(sw);
-        Line v = new Line(0, 0, 0, len); v.setStroke(c); v.setStrokeWidth(sw);
-        Pane g = new Pane(h, v);
-        g.setLayoutX(x); g.setLayoutY(y);
-        g.setRotate(rot);
-        p.getChildren().add(g);
     }
 
     // ── Scanline animation ─────────────────────────────────────────────────────
