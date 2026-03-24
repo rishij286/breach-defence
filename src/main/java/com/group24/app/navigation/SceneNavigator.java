@@ -54,6 +54,20 @@ public class SceneNavigator {
     private SceneType previousSceneType;
 
     /**
+     * @return the primary stage used for navigation
+     */
+    public Stage getStage() {
+        return stage;
+    }
+
+    /**
+     * @return the scene type currently shown, or {@code null} before the first navigation
+     */
+    public SceneType getCurrentSceneType() {
+        return currentSceneType;
+    }
+
+    /**
      * Creates a new SceneNavigator for the given stage, with background music support.
      *
      * @param stage       the primary Stage where scenes will be displayed

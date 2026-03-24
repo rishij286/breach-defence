@@ -2,6 +2,8 @@ package com.group24.app.controller;
 
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.PlayerSession;
+import com.group24.app.service.ProgressSaveService;
 import com.group24.app.view.PlayerDashboardView;
 
 /**
@@ -14,23 +16,34 @@ public class PlayerDashboardController {
 
     private final PlayerDashboardView view;
     private final SceneNavigator navigator;
+    private final PlayerSession playerSession;
+    private final ProgressSaveService progressSaveService;
 
     /**
      * Creates a new PlayerDashboardController and binds view actions.
      *
      * @param view the dashboard view
      * @param navigator scene navigator for app transitions
+     * @param playerSession current user and stats snapshot for persistence
+     * @param progressSaveService writes progress on logout
      */
-    public PlayerDashboardController(PlayerDashboardView view, SceneNavigator navigator) {
+    public PlayerDashboardController(PlayerDashboardView view, SceneNavigator navigator,
+                                     PlayerSession playerSession, ProgressSaveService progressSaveService) {
         this.view = view;
         this.navigator = navigator;
+        this.playerSession = playerSession;
+        this.progressSaveService = progressSaveService;
         bindActions();
     }
 
     private void bindActions() {
         view.getBackToMenuButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
         view.getSettingsButton().setOnAction(event -> navigator.goTo(SceneType.SETTINGS));
-        view.getLogoutButton().setOnAction(event -> navigator.goTo(SceneType.LOGIN));
+        view.getLogoutButton().setOnAction(event -> {
+            progressSaveService.save(playerSession);
+            playerSession.clearLoggedInUser();
+            navigator.goTo(SceneType.LOGIN);
+        });
 
         view.getChangeAvatarButton().setOnAction(event -> logPlaceholder("Change Avatar clicked"));
     }

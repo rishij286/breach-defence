@@ -3,6 +3,7 @@ package com.group24.app.controller;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.CsvAuthService;
+import com.group24.app.service.PlayerSession;
 import com.group24.app.view.LoginView;
 
 /**
@@ -20,6 +21,7 @@ public class LoginController {
     private final LoginView view;
     private final SceneNavigator navigator;
     private final CsvAuthService authService;
+    private final PlayerSession playerSession;
 
     /**
      * Creates a new LoginController and binds view actions.
@@ -27,11 +29,14 @@ public class LoginController {
      * @param view the Login view to control
      * @param navigator the scene navigator for handling transitions
      * @param authService the CSV auth service for validating credentials
+     * @param playerSession session state for the logged-in user and progress saves
      */
-    public LoginController(LoginView view, SceneNavigator navigator, CsvAuthService authService) {
+    public LoginController(LoginView view, SceneNavigator navigator, CsvAuthService authService,
+                           PlayerSession playerSession) {
         this.view = view;
         this.navigator = navigator;
         this.authService = authService;
+        this.playerSession = playerSession;
         bindActions();
     }
 
@@ -70,6 +75,7 @@ public class LoginController {
             return;
         }
 
+        playerSession.setLoggedInUser(usernameOrEmail);
         navigator.goTo(SceneType.HOME);
     }
 }

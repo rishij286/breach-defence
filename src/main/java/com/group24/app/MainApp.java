@@ -12,6 +12,8 @@ import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.CsvAuthService;
 import com.group24.app.service.MenuMusicPlayer;
+import com.group24.app.service.PlayerSession;
+import com.group24.app.service.ProgressSaveService;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
@@ -50,6 +52,9 @@ public class MainApp extends Application {
         CsvAuthService authService = new CsvAuthService();
         authService.ensureFileExists();
 
+        PlayerSession playerSession = new PlayerSession();
+        ProgressSaveService progressSaveService = new ProgressSaveService();
+
         LoginView loginView = new LoginView();
         RegisterView registerView = new RegisterView();
         HomeView homeView = new HomeView();
@@ -58,11 +63,13 @@ public class MainApp extends Application {
         TutorialView tutorialView = new TutorialView();
         GameplayScreen gameplayScreen = new GameplayScreen();
 
-        LoginController loginController = new LoginController(loginView, navigator, authService);
+        LoginController loginController = new LoginController(loginView, navigator, authService, playerSession);
         RegisterController registerController = new RegisterController(registerView, navigator, authService);
-        HomeController homeController = new HomeController(homeView, navigator);
-        PlayerDashboardController playerDashboardController = new PlayerDashboardController(playerDashboardView, navigator);
-        SettingsController settingsController = new SettingsController(settingsView, navigator);
+        HomeController homeController = new HomeController(homeView, navigator, playerSession, progressSaveService);
+        PlayerDashboardController playerDashboardController =
+            new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService);
+        SettingsController settingsController =
+            new SettingsController(settingsView, navigator, playerSession, progressSaveService);
         TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         Objects.requireNonNull(loginController);
@@ -71,6 +78,20 @@ public class MainApp extends Application {
         Objects.requireNonNull(playerDashboardController);
         Objects.requireNonNull(settingsController);
         Objects.requireNonNull(tutorialController);
+
+        gameplayScreen.bindPlayerSession(playerSession);
+
+        gameplayScreen.getSaveButton().setOnAction(event -> {
+            playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+            progressSaveService.save(playerSession);
+        });
+
+        gameplayScreen.getCompleteLevelSaveButton().setOnAction(event -> {
+            playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+            progressSaveService.save(playerSession);
+            gameplayScreen.hidePauseOverlay();
+            navigator.goTo(SceneType.HOME);
+        });
 
         gameplayScreen.getExitButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
         gameplayScreen.getPauseExitButton().setOnAction(event -> {

@@ -2,6 +2,8 @@ package com.group24.app.view;
 
 import java.util.List;
 
+import com.group24.app.service.PlayerSession;
+
 import javafx.animation.Animation;
 import javafx.animation.AnimationTimer;
 import javafx.animation.FadeTransition;
@@ -46,6 +48,7 @@ public class GameplayScreen extends StackPane {
     private final StackPane pauseOverlay;
     private Button pauseSettingsButton;
     private Button pauseExitButton;
+    private Button completeLevelSaveButton;
     private final ObjectProperty<GameplayState> stateProperty;
 
     public GameplayScreen() {
@@ -104,6 +107,18 @@ public class GameplayScreen extends StackPane {
         topHud.getPauseButton().setOnAction(event -> showPauseOverlay());
     }
 
+    /**
+     * Keeps {@link PlayerSession} in sync whenever gameplay state changes (for logout saves).
+     */
+    public void bindPlayerSession(PlayerSession session) {
+        stateProperty.addListener((obs, oldState, newState) -> {
+            if (newState != null) {
+                session.recordGameplaySnapshot(newState);
+            }
+        });
+        session.recordGameplaySnapshot(getState());
+    }
+
     public ObjectProperty<GameplayState> stateProperty() {
         return stateProperty;
     }
@@ -118,6 +133,14 @@ public class GameplayScreen extends StackPane {
 
     public Button getExitButton() {
         return topHud.getExitButton();
+    }
+
+    public Button getSaveButton() {
+        return topHud.getSaveButton();
+    }
+
+    public Button getCompleteLevelSaveButton() {
+        return completeLevelSaveButton;
     }
 
     public Button getPauseSettingsButton() {
@@ -275,7 +298,11 @@ public class GameplayScreen extends StackPane {
         pauseExitButton = CyberTheme.accentButton("EXIT TO HOME");
         pauseExitButton.setMaxWidth(Double.MAX_VALUE);
 
-        modal.getChildren().addAll(title, resumeButton, pauseSettingsButton, pauseExitButton);
+        completeLevelSaveButton = CyberTheme.accentButton("END LEVEL & SAVE");
+        completeLevelSaveButton.setMaxWidth(Double.MAX_VALUE);
+
+        modal.getChildren().addAll(
+            title, resumeButton, completeLevelSaveButton, pauseSettingsButton, pauseExitButton);
         overlay.getChildren().add(modal);
         StackPane.setAlignment(modal, Pos.CENTER);
         return overlay;
