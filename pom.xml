@@ -13,26 +13,8 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <javafx.version>21.0.2</javafx.version>
-<<<<<<< HEAD
-        <spring.boot.version>3.3.5</spring.boot.version>
     </properties>
 
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-dependencies</artifactId>
-                <version>${spring.boot.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
-
-=======
-    </properties>
-
->>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     <dependencies>
         <dependency>
             <groupId>org.openjfx</groupId>
@@ -45,33 +27,6 @@
             <version>${javafx.version}</version>
         </dependency>
         <dependency>
-<<<<<<< HEAD
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-validation</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-crypto</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-=======
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-media</artifactId>
             <version>${javafx.version}</version>
@@ -83,7 +38,6 @@
             <scope>test</scope>
         </dependency>
 
->>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     </dependencies>
 
     <build>
@@ -105,15 +59,6 @@
                 </configuration>
             </plugin>
             <plugin>
-<<<<<<< HEAD
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-                <version>3.3.5</version>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>repackage</goal>
-=======
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
@@ -130,7 +75,6 @@
                         <id>attach-javadocs</id>
                         <goals>
                             <goal>jar</goal>
->>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
                         </goals>
                     </execution>
                 </executions>

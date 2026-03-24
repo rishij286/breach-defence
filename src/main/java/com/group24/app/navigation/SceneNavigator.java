@@ -1,32 +1,16 @@
 package com.group24.app.navigation;
 
 import java.util.EnumMap;
-<<<<<<< HEAD
-import java.util.Map;
-=======
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
 import com.group24.app.service.MenuMusicPlayer;
->>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
 
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
-<<<<<<< HEAD
-public class SceneNavigator {
-    private static final String TITLE_KEY = "title";
-
-    private final Stage stage;
-    private final Map<SceneType, Scene> scenes = new EnumMap<>(SceneType.class);
-
-    public SceneNavigator(Stage stage) {
-        this.stage = stage;
-    }
-
-=======
 /**
  * Manages scene navigation and transitions in the JavaFX application.
  * <p>
@@ -92,15 +76,12 @@ public class SceneNavigator {
      * @param width     the scene width in pixels
      * @param height    the scene height in pixels
      */
->>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public void register(SceneType sceneType, Parent root, String title, double width, double height) {
         Scene scene = new Scene(root, width, height);
         scene.getProperties().put(TITLE_KEY, title);
         scenes.put(sceneType, scene);
     }
 
-<<<<<<< HEAD
-=======
     /**
      * Navigates to the specified scene type.
      * <p>
@@ -113,7 +94,6 @@ public class SceneNavigator {
      * @param sceneType the type of scene to navigate to
      * @throws IllegalStateException if the scene type has not been registered
      */
->>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     public void goTo(SceneType sceneType) {
         Scene scene = scenes.get(sceneType);
         if (scene == null) {
@@ -126,8 +106,6 @@ public class SceneNavigator {
             stage.setTitle(string);
         }
         stage.show();
-<<<<<<< HEAD
-=======
 
         // Start or pause music based on whether this is a menu scene.
         if (MENU_SCENES.contains(sceneType)) {
@@ -135,6 +113,5 @@ public class SceneNavigator {
         } else {
             musicPlayer.stopMenuMusic();
         }
->>>>>>> 0f4cec464a9a22e9857678caa1f61303f9dd0d5d
     }
 }
