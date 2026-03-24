@@ -63,11 +63,14 @@ public class MainApp extends Application {
         TutorialView tutorialView = new TutorialView();
         GameplayScreen gameplayScreen = new GameplayScreen();
 
-        LoginController loginController = new LoginController(loginView, navigator, authService, playerSession);
+        LoginController loginController =
+            new LoginController(loginView, navigator, authService, playerSession, progressSaveService);
         RegisterController registerController = new RegisterController(registerView, navigator, authService);
-        HomeController homeController = new HomeController(homeView, navigator, playerSession, progressSaveService);
+        HomeController homeController =
+            new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen);
         PlayerDashboardController playerDashboardController =
-            new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService);
+            new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
+                gameplayScreen);
         SettingsController settingsController =
             new SettingsController(settingsView, navigator, playerSession, progressSaveService);
         TutorialController tutorialController = new TutorialController(tutorialView, navigator);
@@ -80,6 +83,7 @@ public class MainApp extends Application {
         Objects.requireNonNull(tutorialController);
 
         gameplayScreen.bindPlayerSession(playerSession);
+        gameplayScreen.setEndlessGameOverHomeAction(() -> navigator.goTo(SceneType.HOME));
 
         gameplayScreen.getSaveButton().setOnAction(event -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
@@ -90,12 +94,17 @@ public class MainApp extends Application {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
             progressSaveService.save(playerSession);
             gameplayScreen.hidePauseOverlay();
+            gameplayScreen.startDemoMode();
             navigator.goTo(SceneType.HOME);
         });
 
-        gameplayScreen.getExitButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
+        gameplayScreen.getExitButton().setOnAction(event -> {
+            gameplayScreen.startDemoMode();
+            navigator.goTo(SceneType.HOME);
+        });
         gameplayScreen.getPauseExitButton().setOnAction(event -> {
             gameplayScreen.hidePauseOverlay();
+            gameplayScreen.startDemoMode();
             navigator.goTo(SceneType.HOME);
         });
         gameplayScreen.getPauseSettingsButton().setOnAction(event -> {

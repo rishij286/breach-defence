@@ -61,15 +61,24 @@ public class WaveStatusView extends VBox {
     }
 
     public void applyState(GameplayState state) {
-        waveValue.setText("WAVE " + state.currentWave() + " / " + state.totalWaves());
-        threatsValue.setText(String.format("%02d HOSTILES", state.threatsRemaining()));
-        threatLevelValue.setText(state.threatLevel());
+        if (state.survivalSeconds() != null) {
+            int sec = state.survivalSeconds();
+            waveValue.setText(String.format("SURVIVAL %02d:%02d", sec / 60, sec % 60));
+            threatsValue.setText(String.format("HEALTH %d  |  NEXT RAMP IN %ds",
+                state.threatsRemaining(),
+                Math.max(0, (int) Math.ceil(60 * (1.0 - state.waveProgress())))));
+            threatLevelValue.setText(state.threatLevel());
+        } else {
+            waveValue.setText("WAVE " + state.currentWave() + " / " + state.totalWaves());
+            threatsValue.setText(String.format("%02d HOSTILES", state.threatsRemaining()));
+            threatLevelValue.setText(state.threatLevel());
+        }
         threatLevelValue.setStyle("-fx-font-family: 'Courier New';"
             + "-fx-font-size: 13px;"
             + "-fx-font-weight: bold;"
             + "-fx-text-fill: " + switch (state.threatLevel()) {
                 case "LOW" -> CyberTheme.AMBER;
-                case "HIGH" -> CyberTheme.RED;
+                case "HIGH", "EXTREME" -> CyberTheme.RED;
                 default -> CyberTheme.CYAN;
             } + ";");
 

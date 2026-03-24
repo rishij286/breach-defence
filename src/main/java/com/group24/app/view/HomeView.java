@@ -10,8 +10,12 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import com.group24.app.game.MissionMode;
+
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.BorderPane;
@@ -28,6 +32,7 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Polygon;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 
 public class HomeView extends StackPane {
 
@@ -47,7 +52,7 @@ public class HomeView extends StackPane {
     private final Label         missionTitleLabel;
     private final Label         missionDescLabel;
     private final Button        startMissionButton;
-    private final Button        changeModeButton;
+    private final ComboBox<MissionMode> missionModeCombo;
     private final Button        helpButton;
     private final Button        creditsButton;
     private final Button        logoutButton;
@@ -104,7 +109,7 @@ public class HomeView extends StackPane {
         for (int i = 0; i < 3; i++) achievementSlots[i] = achievementSlot();
 
         startMissionButton = primaryButton("▶  PRIMARY: START MISSION");
-        changeModeButton   = secondaryButton("⇄  CHANGE MODE");
+        missionModeCombo = createMissionModeCombo();
         overallProgress    = cyberProgressBar(0.45);
 
         shell.setCenter(buildBody());
@@ -119,6 +124,8 @@ public class HomeView extends StackPane {
         ft.setFromValue(0); ft.setToValue(1);
         ft.setDelay(Duration.millis(100));
         ft.play();
+
+        applyMissionBriefing(MissionMode.STORY_OPS);
 
         StackPane.setAlignment(shell, Pos.CENTER);
         getChildren().add(shell);
@@ -144,7 +151,15 @@ public class HomeView extends StackPane {
     public void setStartMissionLabel(String s)     { startMissionButton.setText("▶  " + s.toUpperCase()); }
 
     public Button getStartMissionButton()    { return startMissionButton; }
-    public Button getChangeModeButton()      { return changeModeButton; }
+
+    public ComboBox<MissionMode> getMissionModeCombo() {
+        return missionModeCombo;
+    }
+
+    public MissionMode getSelectedMissionMode() {
+        MissionMode m = missionModeCombo.getValue();
+        return m != null ? m : MissionMode.STORY_OPS;
+    }
     public Button getHelpButton()            { return helpButton; }
     public Button getCreditsButton()         { return creditsButton; }
     public Button getLogoutButton()          { return logoutButton; }
@@ -217,7 +232,7 @@ public class HomeView extends StackPane {
 
         VBox rightCol = new VBox(10);
         HBox.setHgrow(rightCol, Priority.ALWAYS);
-        rightCol.getChildren().addAll(buildMissionCard(), startMissionButton, changeModeButton);
+        rightCol.getChildren().addAll(buildMissionCard(), startMissionButton, buildMissionModeRow());
 
         row1.getChildren().addAll(leftCol, rightCol);
 
@@ -297,6 +312,85 @@ public class HomeView extends StackPane {
 
         card.getChildren().addAll(sectionHeader("FEATURED MISSION"), hero, missionTitleLabel, missionDescLabel);
         return card;
+    }
+
+    private VBox buildMissionModeRow() {
+        VBox row = new VBox(6);
+        row.setMaxWidth(Double.MAX_VALUE);
+        row.getChildren().addAll(sectionHeader("MISSION MODE"), missionModeCombo);
+        return row;
+    }
+
+    private ComboBox<MissionMode> createMissionModeCombo() {
+        ComboBox<MissionMode> combo = new ComboBox<>();
+        combo.getItems().addAll(MissionMode.values());
+        combo.getSelectionModel().select(MissionMode.STORY_OPS);
+        combo.setMaxWidth(Double.MAX_VALUE);
+        combo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(MissionMode object) {
+                return object == null ? "" : object.getDisplayName();
+            }
+
+            @Override
+            public MissionMode fromString(String string) {
+                return null;
+            }
+        });
+        applyMissionModeComboStyle(combo);
+        combo.valueProperty().addListener((obs, oldVal, newVal) -> applyMissionBriefing(newVal));
+        return combo;
+    }
+
+    private void applyMissionBriefing(MissionMode mode) {
+        if (mode == null) {
+            return;
+        }
+        setMissionTitle(mode.getOperationName());
+        setMissionDesc(mode.getBriefing());
+    }
+
+    private void applyMissionModeComboStyle(ComboBox<MissionMode> combo) {
+        combo.setStyle(
+            "-fx-font-family: 'Courier New'; "
+                + "-fx-font-size: 11px; "
+                + "-fx-text-fill: " + CYAN + "; "
+                + "-fx-background-color: rgba(6,22,28,0.95); "
+                + "-fx-border-color: " + BORDER + "; "
+                + "-fx-border-width: 1; "
+                + "-fx-padding: 8 10 8 10; "
+                + "-fx-control-inner-background: rgba(6,22,28,0.95);"
+        );
+        combo.setButtonCell(new ListCell<MissionMode>() {
+            @Override
+            protected void updateItem(MissionMode item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item.getDisplayName());
+                }
+                setStyle(
+                    "-fx-text-fill: " + CYAN + "; -fx-background-color: transparent; "
+                        + "-fx-font-family: 'Courier New'; -fx-font-size: 11px;"
+                );
+            }
+        });
+        combo.setCellFactory(lv -> new ListCell<MissionMode>() {
+            @Override
+            protected void updateItem(MissionMode item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item.getDisplayName());
+                }
+                setStyle(
+                    "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: rgba(0,255,209,0.06); "
+                        + "-fx-font-family: 'Courier New'; -fx-font-size: 11px;"
+                );
+            }
+        });
     }
 
     private VBox buildTrackerPanel() {

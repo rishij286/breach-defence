@@ -37,6 +37,7 @@ public class PlayerDashboardView extends StackPane {
     private final Button settingsButton;
     private final Button changeAvatarButton;
     private final Button logoutButton;
+    private Button endlessModeButton;
 
     public PlayerDashboardView() {
         setStyle("-fx-background-color: " + BG + ";");
@@ -93,6 +94,9 @@ public class PlayerDashboardView extends StackPane {
         VBox left = new VBox(6);
         left.setFillWidth(true);
         HBox.setHgrow(left, Priority.ALWAYS);
+
+        VBox endlessEntry = buildEndlessModeEntry();
+        left.getChildren().add(endlessEntry);
 
         GridPane stats = new GridPane();
         stats.setHgap(6);
@@ -173,6 +177,23 @@ public class PlayerDashboardView extends StackPane {
 
         root.getChildren().addAll(left, right);
         return root;
+    }
+
+    private VBox buildEndlessModeEntry() {
+        VBox box = panel(6, 8);
+        box.setMaxWidth(Double.MAX_VALUE);
+        HBox row = new HBox(10);
+        row.setAlignment(Pos.CENTER_LEFT);
+        Label title = sectionTitle("ENDLESS MODE");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        endlessModeButton = secondaryButton("PLAY ENDLESS");
+        endlessModeButton.setPrefWidth(180);
+        row.getChildren().addAll(title, spacer, endlessModeButton);
+        Label hint = dimLabel("Low difficulty at start. Speed and word length increase every 60s. Survive until health reaches 0.");
+        hint.setWrapText(true);
+        box.getChildren().addAll(row, hint);
+        return box;
     }
 
     private VBox buildProfileSettingsPanel() {
@@ -448,5 +469,9 @@ public class PlayerDashboardView extends StackPane {
 
     public Button getLogoutButton() {
         return logoutButton;
+    }
+
+    public Button getEndlessModeButton() {
+        return endlessModeButton;
     }
 }

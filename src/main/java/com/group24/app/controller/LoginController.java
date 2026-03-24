@@ -4,6 +4,7 @@ import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.CsvAuthService;
 import com.group24.app.service.PlayerSession;
+import com.group24.app.service.ProgressSaveService;
 import com.group24.app.view.LoginView;
 
 /**
@@ -22,6 +23,7 @@ public class LoginController {
     private final SceneNavigator navigator;
     private final CsvAuthService authService;
     private final PlayerSession playerSession;
+    private final ProgressSaveService progressSaveService;
 
     /**
      * Creates a new LoginController and binds view actions.
@@ -30,13 +32,15 @@ public class LoginController {
      * @param navigator the scene navigator for handling transitions
      * @param authService the CSV auth service for validating credentials
      * @param playerSession session state for the logged-in user and progress saves
+     * @param progressSaveService loads persisted best survival time for Endless Mode
      */
     public LoginController(LoginView view, SceneNavigator navigator, CsvAuthService authService,
-                           PlayerSession playerSession) {
+                           PlayerSession playerSession, ProgressSaveService progressSaveService) {
         this.view = view;
         this.navigator = navigator;
         this.authService = authService;
         this.playerSession = playerSession;
+        this.progressSaveService = progressSaveService;
         bindActions();
     }
 
@@ -76,6 +80,7 @@ public class LoginController {
         }
 
         playerSession.setLoggedInUser(usernameOrEmail);
+        playerSession.setBestSurvivalSeconds(progressSaveService.loadBestSurvivalSeconds(usernameOrEmail));
         navigator.goTo(SceneType.HOME);
     }
 }

@@ -6,9 +6,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Persists WPM, score, and level (plus high score) to a per-user JSON file under the project root.
+ * Persists WPM, score, level, high score, and best endless survival time to a per-user JSON file.
  */
 public class ProgressSaveService {
 
@@ -60,7 +62,7 @@ public class ProgressSaveService {
      *
      * @return true if the file was written successfully
      */
-    public boolean save(String username, int wpm, int score, String level, int highScore) {
+    public boolean save(String username, int wpm, int score, String level, int highScore, int bestSurvivalSeconds) {
         if (username == null || username.isBlank()) {
             return false;
         }
@@ -70,8 +72,9 @@ public class ProgressSaveService {
             return false;
         }
         Path file = progressDir.resolve(safeFileName(username) + ".json");
+        int mergedBest = Math.max(bestSurvivalSeconds, loadBestSurvivalSeconds(username));
         long savedAt = System.currentTimeMillis();
-        String json = toJson(username.trim(), wpm, score, level, highScore, savedAt);
+        String json = toJson(username.trim(), wpm, score, level, highScore, mergedBest, savedAt);
         try {
             Files.writeString(file, json, StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
@@ -82,18 +85,57 @@ public class ProgressSaveService {
     }
 
     /**
+     * Reads best endless survival seconds from the user's progress file, or 0 if missing.
+     */
+    public int loadBestSurvivalSeconds(String username) {
+        if (username == null || username.isBlank()) {
+            return 0;
+        }
+        Path file = progressDir.resolve(safeFileName(username.trim()) + ".json");
+        if (!Files.isRegularFile(file)) {
+            return 0;
+        }
+        try {
+            String content = Files.readString(file, StandardCharsets.UTF_8);
+            return parseBestSurvivalSeconds(content);
+        } catch (IOException e) {
+            return 0;
+        }
+    }
+
+    private static final Pattern BEST_SURVIVAL_PATTERN =
+        Pattern.compile("\"bestSurvivalSeconds\"\\s*:\\s*(\\d+)");
+
+    static int parseBestSurvivalSeconds(String json) {
+        if (json == null || json.isEmpty()) {
+            return 0;
+        }
+        Matcher m = BEST_SURVIVAL_PATTERN.matcher(json);
+        if (m.find()) {
+            try {
+                return Integer.parseInt(m.group(1));
+            } catch (NumberFormatException ignored) {
+                return 0;
+            }
+        }
+        return 0;
+    }
+
+    /**
      * Saves using the current user and last recorded gameplay values from the session.
      */
     public boolean save(PlayerSession session) {
         if (session == null || session.getLoggedInUser() == null || session.getLoggedInUser().isBlank()) {
             return false;
         }
+        int merged = Math.max(session.getBestSurvivalSeconds(), loadBestSurvivalSeconds(session.getLoggedInUser()));
         return save(
             session.getLoggedInUser(),
             session.getLastWpm(),
             session.getLastScore(),
             session.getLastLevel(),
-            session.getLastHighScore()
+            session.getLastHighScore(),
+            merged
         );
     }
 
@@ -108,13 +150,15 @@ public class ProgressSaveService {
         return base;
     }
 
-    static String toJson(String username, int wpm, int score, String level, int highScore, long savedAtEpochMs) {
+    static String toJson(String username, int wpm, int score, String level, int highScore,
+                         int bestSurvivalSeconds, long savedAtEpochMs) {
         return "{\n"
             + "  \"username\": \"" + jsonEscape(username) + "\",\n"
             + "  \"wpm\": " + wpm + ",\n"
             + "  \"score\": " + score + ",\n"
             + "  \"level\": \"" + jsonEscape(level) + "\",\n"
             + "  \"highScore\": " + highScore + ",\n"
+            + "  \"bestSurvivalSeconds\": " + bestSurvivalSeconds + ",\n"
             + "  \"savedAtEpochMs\": " + savedAtEpochMs + "\n"
             + "}\n";
     }

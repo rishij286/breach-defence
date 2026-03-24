@@ -4,6 +4,7 @@ import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
+import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.PlayerDashboardView;
 
 /**
@@ -18,6 +19,7 @@ public class PlayerDashboardController {
     private final SceneNavigator navigator;
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
+    private final GameplayScreen gameplayScreen;
 
     /**
      * Creates a new PlayerDashboardController and binds view actions.
@@ -26,13 +28,16 @@ public class PlayerDashboardController {
      * @param navigator scene navigator for app transitions
      * @param playerSession current user and stats snapshot for persistence
      * @param progressSaveService writes progress on logout
+     * @param gameplayScreen used to launch Endless Mode
      */
     public PlayerDashboardController(PlayerDashboardView view, SceneNavigator navigator,
-                                     PlayerSession playerSession, ProgressSaveService progressSaveService) {
+                                     PlayerSession playerSession, ProgressSaveService progressSaveService,
+                                     GameplayScreen gameplayScreen) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
+        this.gameplayScreen = gameplayScreen;
         bindActions();
     }
 
@@ -46,6 +51,10 @@ public class PlayerDashboardController {
         });
 
         view.getChangeAvatarButton().setOnAction(event -> logPlaceholder("Change Avatar clicked"));
+        view.getEndlessModeButton().setOnAction(event -> {
+            gameplayScreen.startEndlessMode(playerSession, progressSaveService);
+            navigator.goTo(SceneType.GAMEPLAY);
+        });
     }
 
     private void logPlaceholder(String message) {
