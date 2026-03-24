@@ -9,6 +9,7 @@ import com.group24.app.controller.SettingsController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.MenuMusicPlayer;
+import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
 import com.group24.app.view.RegisterView;
@@ -55,6 +56,7 @@ public class MainApp extends Application {
         RegisterView registerView = new RegisterView();
         HomeView homeView = new HomeView();
         SettingsView settingsView = new SettingsView();
+        GameplayScreen gameplayScreen = new GameplayScreen();
 
         // Create all controllers with their respective views and navigator
         LoginController loginController = new LoginController(loginView, navigator, authService);
@@ -68,10 +70,21 @@ public class MainApp extends Application {
         Objects.requireNonNull(homeController);
         Objects.requireNonNull(settingsController);
 
+        gameplayScreen.getExitButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
+        gameplayScreen.getPauseExitButton().setOnAction(event -> {
+            gameplayScreen.hidePauseOverlay();
+            navigator.goTo(SceneType.HOME);
+        });
+        gameplayScreen.getPauseSettingsButton().setOnAction(event -> {
+            gameplayScreen.hidePauseOverlay();
+            navigator.goTo(SceneType.SETTINGS);
+        });
+
         // Register all scenes with the navigator
         navigator.register(SceneType.LOGIN, loginView, "Login", 900, 600);
         navigator.register(SceneType.REGISTER, registerView, "Register", 900, 600);
         navigator.register(SceneType.HOME, homeView, "Home", 900, 600);
+        navigator.register(SceneType.GAMEPLAY, gameplayScreen, "Gameplay Demo", 1280, 820);
         navigator.register(SceneType.SETTINGS, settingsView, "Settings", 900, 600);
 
         navigator.goTo(SceneType.LOGIN);
