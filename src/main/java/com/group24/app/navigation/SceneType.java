@@ -17,10 +17,10 @@ public enum SceneType {
     REGISTER,
     /** Home scene showing the main application interface */
     HOME,
+    /** Player dashboard scene showing profile and stats */
+    PLAYER_DASHBOARD,
     /** Gameplay scene showing active defense rounds */
     GAMEPLAY,
     /** Settings scene for user preferences and configuration */
-    SETTINGS,
-    /** Player dashboard scene for profile, stats, and achievements */
-    PLAYER_DASHBOARD
+    SETTINGS
 }

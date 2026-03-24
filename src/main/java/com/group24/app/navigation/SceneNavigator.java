@@ -36,6 +36,7 @@ public class SceneNavigator {
      */
     private static final Set<SceneType> MENU_SCENES = EnumSet.of(
         SceneType.HOME,
+        SceneType.PLAYER_DASHBOARD,
         SceneType.LOGIN,
         SceneType.REGISTER,
         SceneType.SETTINGS
@@ -48,6 +49,8 @@ public class SceneNavigator {
     private final Map<SceneType, Scene> scenes = new EnumMap<>(SceneType.class);
     private final MenuMusicPlayer musicPlayer;
     private boolean stageInitialized;
+    private SceneType currentSceneType;
+    private SceneType previousSceneType;
 
     /**
      * Creates a new SceneNavigator for the given stage, with background music support.
@@ -130,6 +133,12 @@ public class SceneNavigator {
             throw new IllegalStateException("Scene not registered: " + sceneType);
         }
 
+        // Track immediate navigation history for context-aware back behavior.
+        if (currentSceneType != sceneType) {
+            previousSceneType = currentSceneType;
+            currentSceneType = sceneType;
+        }
+
         stage.setScene(scene);
         Object title = scene.getProperties().get(TITLE_KEY);
         if (title instanceof String string) {
@@ -150,5 +159,15 @@ public class SceneNavigator {
         } else {
             musicPlayer.stopMenuMusic();
         }
+    }
+
+    /**
+     * Navigates to the previously visited scene when available, otherwise to a fallback scene.
+     *
+     * @param fallback scene to use when no previous scene exists
+     */
+    public void goBackOr(SceneType fallback) {
+        SceneType target = previousSceneType != null ? previousSceneType : fallback;
+        goTo(target);
     }
 }

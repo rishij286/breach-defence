@@ -51,7 +51,6 @@ public class HomeView extends StackPane {
     private final Button        helpButton;
     private final Button        creditsButton;
     private final Button        logoutButton;
-    private final Button        notificationsButton;
     private final Button        settingsButton;
     private final Button        profileButton;
     private final ProgressBar   overallProgress;
@@ -79,7 +78,6 @@ public class HomeView extends StackPane {
         shell.setStyle("-fx-background-color: transparent;");
         shell.setMaxSize(1280, 820);
 
-        notificationsButton = iconButton("🔔");
         settingsButton      = iconButton("⚙");
         profileButton       = iconButton("👤");
         shell.setTop(buildTopNav());
@@ -150,7 +148,6 @@ public class HomeView extends StackPane {
     public Button getHelpButton()            { return helpButton; }
     public Button getCreditsButton()         { return creditsButton; }
     public Button getLogoutButton()          { return logoutButton; }
-    public Button getNotificationsButton()   { return notificationsButton; }
     public Button getSettingsButton()        { return settingsButton; }
     public Button getProfileButton()         { return profileButton; }
     public Pane   getAchievementSlot(int i)  { return achievementSlots[i]; }
@@ -201,7 +198,7 @@ public class HomeView extends StackPane {
         blink.play();
 
         nav.getChildren().addAll(logoBox, title, spacer, ping,
-            notificationsButton, settingsButton, profileButton);
+            settingsButton, profileButton);
         return nav;
     }
 

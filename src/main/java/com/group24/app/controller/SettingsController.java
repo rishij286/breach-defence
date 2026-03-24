@@ -39,6 +39,8 @@ public class SettingsController {
     private void bindActions() {
         view.getSaveButton().setOnAction(event -> handleSave());
         view.getBackHomeButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
+        view.getCancelButton().setOnAction(event -> navigator.goBackOr(SceneType.HOME));
+        view.getLogoutButton().setOnAction(event -> handleLogout());
     }
 
     /**
@@ -52,6 +54,15 @@ public class SettingsController {
         String username = view.getUsernameField().getText();
         // TODO: Implement actual settings save logic
         System.out.println("Save clicked for: " + username);
-        view.showInfo("Settings saved successfully!");
+    }
+
+    /**
+     * Handles logout action from the account tab.
+     * <p>
+     * Navigates back to the login scene.
+     * </p>
+     */
+    private void handleLogout() {
+        navigator.goTo(SceneType.LOGIN);
     }
 }
