@@ -114,11 +114,10 @@ public class HomeController {
     /**
      * Handles profile button action.
      * <p>
-     * Placeholder for profile display functionality.
+     * Navigates to the player dashboard.
      * </p>
      */
     private void handleProfile() {
-        // TODO: Implement profile logic
-        System.out.println("Profile clicked");
+        navigator.goTo(SceneType.PLAYER_DASHBOARD);
     }
 }
