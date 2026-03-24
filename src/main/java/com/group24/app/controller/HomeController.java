@@ -43,7 +43,6 @@ public class HomeController {
         view.getHelpButton().setOnAction(event -> handleHelp());
         view.getCreditsButton().setOnAction(event -> handleCredits());
         view.getLogoutButton().setOnAction(event -> handleLogout());
-        view.getNotificationsButton().setOnAction(event -> handleNotifications());
         view.getProfileButton().setOnAction(event -> handleProfile());
     }
 
@@ -102,22 +101,12 @@ public class HomeController {
     }
 
     /**
-     * Handles notifications button action.
-     * <p>
-     * Placeholder for notifications display functionality.
-     * </p>
-     */
-    private void handleNotifications() {
-        navigator.goTo(SceneType.NOTIFICATIONS);
-    }
-
-    /**
      * Handles profile button action.
      * <p>
-     * Placeholder for profile display functionality.
+     * Profile page is removed; keep button available without scene navigation.
      * </p>
      */
     private void handleProfile() {
-        navigator.goTo(SceneType.PROFILE);
+        System.out.println("Profile clicked");
     }
 }

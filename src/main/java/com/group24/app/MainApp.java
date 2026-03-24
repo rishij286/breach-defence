@@ -4,17 +4,13 @@ import java.util.Objects;
 import com.group24.app.controller.HomeController;
 import com.group24.app.controller.LoginController;
 import com.group24.app.controller.RegisterController;
-import com.group24.app.controller.NotificationsController;
-import com.group24.app.controller.ProfileController;
 import com.group24.app.controller.SettingsController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
-import com.group24.app.view.NotificationsView;
 import com.group24.app.view.RegisterView;
-import com.group24.app.view.ProfileView;
 import com.group24.app.view.SettingsView;
 
 import javafx.application.Application;
@@ -55,34 +51,26 @@ public class MainApp extends Application {
         RegisterView registerView = new RegisterView();
         HomeView homeView = new HomeView();
         SettingsView settingsView = new SettingsView();
-        ProfileView profileView = new ProfileView();
-        NotificationsView notificationsView = new NotificationsView();
 
         // Create all controllers with their respective views and navigator
         LoginController loginController = new LoginController(loginView, navigator);
         RegisterController registerController = new RegisterController(registerView, navigator);
         HomeController homeController = new HomeController(homeView, navigator);
         SettingsController settingsController = new SettingsController(settingsView, navigator);
-        ProfileController profileController = new ProfileController(profileView, navigator);
-        NotificationsController notificationsController =
-            new NotificationsController(notificationsView, navigator);
 
         // Controllers are constructed for side-effects (event binding); this keeps intent explicit.
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);
         Objects.requireNonNull(homeController);
         Objects.requireNonNull(settingsController);
-        Objects.requireNonNull(profileController);
 
         // Register all scenes with the navigator
         navigator.register(SceneType.LOGIN, loginView, "Login", 900, 600);
         navigator.register(SceneType.REGISTER, registerView, "Register", 900, 600);
         navigator.register(SceneType.HOME, homeView, "Home", 900, 600);
         navigator.register(SceneType.SETTINGS, settingsView, "Settings", 900, 600);
-        navigator.register(SceneType.PROFILE, profileView, "Profile", 900, 600);
-        navigator.register(SceneType.NOTIFICATIONS, notificationsView, "Notifications", 900, 600);
 
-        navigator.goTo(SceneType.HOME);
+        navigator.goTo(SceneType.LOGIN);
     }
 
     /**
