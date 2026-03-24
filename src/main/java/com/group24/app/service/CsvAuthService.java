@@ -152,7 +152,13 @@ public class CsvAuthService {
      */
     public void appendUser(String email, String username, String password) throws IOException {
         ensureFileExists();
-        String line = "\n" + escapeCsv(email) + "," + escapeCsv(username) + "," + escapeCsv(password) + "\n";
+        if (Files.exists(csvPath)) {
+            String existing = Files.readString(csvPath, StandardCharsets.UTF_8);
+            if (!existing.isEmpty() && !existing.endsWith("\n")) {
+                Files.writeString(csvPath, "\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+            }
+        }
+        String line = escapeCsv(email) + "," + escapeCsv(username) + "," + escapeCsv(password) + "\n";
         Files.writeString(csvPath, line, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
     }
 

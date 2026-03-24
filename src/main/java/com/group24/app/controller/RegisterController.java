@@ -1,15 +1,12 @@
 package com.group24.app.controller;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.CsvAuthService;
 import com.group24.app.view.RegisterView;
 
 import javafx.application.Platform;
@@ -17,16 +14,14 @@ import javafx.application.Platform;
 /**
  * Controller for the Registration view.
  * <p>
- * Manages user registration, including input validation (username, email, password) and communication with the backend registration endpoint.
- * Handles both synchronous validation and asynchronous HTTP requests in a non-blocking manner.
+ * Manages user registration, including input validation (username, email, password) and
+ * appending new users to {@code users.csv} via {@link CsvAuthService}. No backend server is used.
  * </p>
  *
  * @version 1.0
  */
 public class RegisterController {
 
-    /** Endpoint URL for the registration API */
-    private static final String REGISTER_ENDPOINT = "http://localhost:8080/api/auth/register";
     /** Regex pattern for validating email addresses */
     private static final Pattern EMAIL_PATTERN =
         Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$");
@@ -36,18 +31,19 @@ public class RegisterController {
 
     private final RegisterView view;
     private final SceneNavigator navigator;
-    private final HttpClient httpClient;
+    private final CsvAuthService authService;
 
     /**
      * Creates a new RegisterController and binds view actions.
      *
      * @param view the Registration view to control
      * @param navigator the scene navigator for handling transitions
+     * @param authService CSV auth service for duplicate checks and appending users
      */
-    public RegisterController(RegisterView view, SceneNavigator navigator) {
+    public RegisterController(RegisterView view, SceneNavigator navigator, CsvAuthService authService) {
         this.view = view;
         this.navigator = navigator;
-        this.httpClient = HttpClient.newHttpClient();
+        this.authService = authService;
         bindActions();
     }
 
@@ -66,7 +62,7 @@ public class RegisterController {
      * Handles registration button action.
      * <p>
      * Validates all input fields (username, email, password confirmation, password strength), displays error messages if validation fails,
-     * and sends a registration request to the backend if all validations pass.
+     * then appends the user to users.csv when valid.
      * </p>
      */
     private void handleRegister() {
@@ -93,152 +89,51 @@ public class RegisterController {
         }
 
         if (!PASSWORD_PATTERN.matcher(password).matches()) {
-            view.showError("Password must include: upper, lower, numbers");
+            view.showError("Password must include upper, lower, number, and a special character (8+ chars).");
             return;
         }
 
         view.showInfo("Creating account...");
         view.getRegisterButton().setDisable(true);
-        sendRegisterRequest(username, email, password);
-    }
 
-    /**
-     * Sends an HTTP POST request to register a new user.
-     * <p>
-     * Executes the request asynchronously to avoid blocking the JavaFX UI thread.
-     * On completion or error, uses Platform.runLater to update the UI safely.
-     * </p>
-     *
-     * @param username the username for the new account
-     * @param email the email address for the new account
-     * @param password the password for the new account
-     */
-    private void sendRegisterRequest(String username, String email, String password) {
-        String jsonBody = toJson(username, email, password);
+        final String u = username;
+        final String e = email;
+        final String p = password;
 
-        HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(REGISTER_ENDPOINT))
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-            .build();
-
-        CompletableFuture
-            .supplyAsync(() -> doRegisterCall(request))
-            .thenAccept(response -> Platform.runLater(() -> handleRegisterResponse(response)))
+        CompletableFuture.runAsync(() -> persistUser(e, u, p))
             .exceptionally(error -> {
                 Platform.runLater(() -> {
                     view.getRegisterButton().setDisable(false);
-                    view.showError("Could not reach backend. Start Spring server on localhost:8080.");
+                    view.showError("Registration failed unexpectedly.");
                 });
                 return null;
             });
     }
 
     /**
-     * Performs the actual HTTP registration call.
-     *
-     * @param request the HttpRequest to send
-     * @return the HttpResponse containing the server's response
-     * @throws IllegalStateException if the request is interrupted or fails
+     * Ensures CSV exists, rejects duplicates, appends row. Runs off the JavaFX thread.
      */
-    private HttpResponse<String> doRegisterCall(HttpRequest request) {
+    private void persistUser(String email, String username, String password) {
         try {
-            return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Register request interrupted", exception);
-        } catch (IOException exception) {
-            throw new IllegalStateException("Register request failed", exception);
+            authService.ensureFileExists();
+            if (authService.existsByUsernameOrEmail(username) || authService.existsByUsernameOrEmail(email)) {
+                Platform.runLater(() -> {
+                    view.getRegisterButton().setDisable(false);
+                    view.showError("Username or email already exists.");
+                });
+                return;
+            }
+            authService.appendUser(email, username, password);
+            Platform.runLater(() -> {
+                view.getRegisterButton().setDisable(false);
+                view.showInfo("Account created. Please log in.");
+                navigator.goTo(SceneType.LOGIN);
+            });
+        } catch (IOException ex) {
+            Platform.runLater(() -> {
+                view.getRegisterButton().setDisable(false);
+                view.showError("Could not save account. Try again.");
+            });
         }
-    }
-
-    /**
-     * Handles the server response from a registration request.
-     * <p>
-     * Processes different HTTP status codes (201, 409, 400) and displays appropriate messages to the user.
-     * Re-enables the register button after handling the response.
-     * </p>
-     *
-     * @param response the HttpResponse from the registration endpoint
-     */
-    private void handleRegisterResponse(HttpResponse<String> response) {
-        view.getRegisterButton().setDisable(false);
-
-        int statusCode = response.statusCode();
-        String message = extractMessage(response.body());
-
-        if (statusCode == 201) {
-            view.showInfo(message.isBlank() ? "Account created. Please log in." : message);
-            navigator.goTo(SceneType.LOGIN);
-            return;
-        }
-
-        if (statusCode == 409) {
-            view.showError(message.isBlank() ? "Username or email already exists." : message);
-            return;
-        }
-
-        if (statusCode == 400) {
-            view.showError(message.isBlank() ? "Validation failed. Check your input values." : message);
-            return;
-        }
-
-        view.showError(
-            message.isBlank()
-                ? "Registration failed. HTTP " + statusCode
-                : message
-        );
-    }
-
-    /**
-     * Converts registration data to JSON format.
-     *
-     * @param username the username
-     * @param email the email address
-     * @param password the password
-     * @return a JSON string containing the registration data
-     */
-    private String toJson(String username, String email, String password) {
-        return "{"
-            + "\"username\":\"" + escapeJson(username) + "\","
-            + "\"email\":\"" + escapeJson(email) + "\","
-            + "\"password\":\"" + escapeJson(password) + "\""
-            + "}";
-    }
-
-    /**
-     * Escapes special characters in JSON strings.
-     *
-     * @param value the string to escape
-     * @return the properly escaped JSON string
-     */
-    private String escapeJson(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
-    }
-
-    /**
-     * Extracts the 'message' field from a JSON response.
-     *
-     * @param body the JSON response body
-     * @return the extracted message, or an empty string if not found
-     */
-    private String extractMessage(String body) {
-        if (body == null || body.isBlank()) {
-            return "";
-        }
-        String key = "\"message\"";
-        int keyIndex = body.indexOf(key);
-        if (keyIndex < 0) {
-            return "";
-        }
-        int firstQuote = body.indexOf('"', keyIndex + key.length());
-        if (firstQuote < 0) {
-            return "";
-        }
-        int secondQuote = body.indexOf('"', firstQuote + 1);
-        if (secondQuote < 0) {
-            return "";
-        }
-        return body.substring(firstQuote + 1, secondQuote);
     }
 }
