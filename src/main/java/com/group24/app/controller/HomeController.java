@@ -74,8 +74,7 @@ public class HomeController {
      * </p>
      */
     private void handleHelp() {
-        // TODO: Implement help display logic
-        System.out.println("Help clicked");
+        navigator.goTo(SceneType.TUTORIAL);
     }
 
     /**

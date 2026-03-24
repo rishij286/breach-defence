@@ -7,6 +7,7 @@ import com.group24.app.controller.LoginController;
 import com.group24.app.controller.PlayerDashboardController;
 import com.group24.app.controller.RegisterController;
 import com.group24.app.controller.SettingsController;
+import com.group24.app.controller.TutorialController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.CsvAuthService;
@@ -17,6 +18,7 @@ import com.group24.app.view.LoginView;
 import com.group24.app.view.PlayerDashboardView;
 import com.group24.app.view.RegisterView;
 import com.group24.app.view.SettingsView;
+import com.group24.app.view.TutorialView;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
@@ -24,7 +26,7 @@ import javafx.stage.Stage;
 /**
  * Main entry point for the Breach Defense JavaFX application.
  * <p>
- * Initializes the multi-scene application (Login, Register, Home, Gameplay, Settings),
+ * Initializes the multi-scene application (Login, Register, Home, Gameplay, Settings, Tutorial),
  * CSV authentication, menu music via {@link SceneNavigator}, and launches the login flow.
  * </p>
  *
@@ -53,6 +55,7 @@ public class MainApp extends Application {
         HomeView homeView = new HomeView();
         PlayerDashboardView playerDashboardView = new PlayerDashboardView();
         SettingsView settingsView = new SettingsView();
+        TutorialView tutorialView = new TutorialView();
         GameplayScreen gameplayScreen = new GameplayScreen();
 
         LoginController loginController = new LoginController(loginView, navigator, authService);
@@ -60,12 +63,14 @@ public class MainApp extends Application {
         HomeController homeController = new HomeController(homeView, navigator);
         PlayerDashboardController playerDashboardController = new PlayerDashboardController(playerDashboardView, navigator);
         SettingsController settingsController = new SettingsController(settingsView, navigator);
+        TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);
         Objects.requireNonNull(homeController);
         Objects.requireNonNull(playerDashboardController);
         Objects.requireNonNull(settingsController);
+        Objects.requireNonNull(tutorialController);
 
         gameplayScreen.getExitButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
         gameplayScreen.getPauseExitButton().setOnAction(event -> {
@@ -83,6 +88,7 @@ public class MainApp extends Application {
         navigator.register(SceneType.PLAYER_DASHBOARD, playerDashboardView, "Player Dashboard", 1280, 820);
         navigator.register(SceneType.GAMEPLAY, gameplayScreen, "Gameplay Demo", 1280, 820);
         navigator.register(SceneType.SETTINGS, settingsView, "Settings", 1280, 820);
+        navigator.register(SceneType.TUTORIAL, tutorialView, "Tutorial", 1280, 820);
 
         navigator.goTo(SceneType.LOGIN);
     }

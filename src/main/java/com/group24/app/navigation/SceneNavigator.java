@@ -39,7 +39,8 @@ public class SceneNavigator {
         SceneType.PLAYER_DASHBOARD,
         SceneType.LOGIN,
         SceneType.REGISTER,
-        SceneType.SETTINGS
+        SceneType.SETTINGS,
+        SceneType.TUTORIAL
     );
 
     private static final double GLOBAL_WIDTH = 1280;
