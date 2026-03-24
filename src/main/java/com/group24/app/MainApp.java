@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import com.group24.app.controller.HomeController;
 import com.group24.app.controller.LoginController;
+import com.group24.app.controller.PlayerDashboardController;
 import com.group24.app.controller.RegisterController;
 import com.group24.app.controller.SettingsController;
 import com.group24.app.navigation.SceneNavigator;
@@ -13,6 +14,7 @@ import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
+import com.group24.app.view.PlayerDashboardView;
 import com.group24.app.view.RegisterView;
 import com.group24.app.view.SettingsView;
 
@@ -49,17 +51,20 @@ public class MainApp extends Application {
         LoginView loginView = new LoginView();
         RegisterView registerView = new RegisterView();
         HomeView homeView = new HomeView();
+        PlayerDashboardView playerDashboardView = new PlayerDashboardView();
         SettingsView settingsView = new SettingsView();
         GameplayScreen gameplayScreen = new GameplayScreen();
 
         LoginController loginController = new LoginController(loginView, navigator, authService);
         RegisterController registerController = new RegisterController(registerView, navigator, authService);
         HomeController homeController = new HomeController(homeView, navigator);
+        PlayerDashboardController playerDashboardController = new PlayerDashboardController(playerDashboardView, navigator);
         SettingsController settingsController = new SettingsController(settingsView, navigator);
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);
         Objects.requireNonNull(homeController);
+        Objects.requireNonNull(playerDashboardController);
         Objects.requireNonNull(settingsController);
 
         gameplayScreen.getExitButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
@@ -75,6 +80,7 @@ public class MainApp extends Application {
         navigator.register(SceneType.LOGIN, loginView, "Login", 900, 600);
         navigator.register(SceneType.REGISTER, registerView, "Register", 900, 600);
         navigator.register(SceneType.HOME, homeView, "Home", 900, 600);
+        navigator.register(SceneType.PLAYER_DASHBOARD, playerDashboardView, "Player Dashboard", 900, 600);
         navigator.register(SceneType.GAMEPLAY, gameplayScreen, "Gameplay Demo", 1280, 820);
         navigator.register(SceneType.SETTINGS, settingsView, "Settings", 900, 600);
 

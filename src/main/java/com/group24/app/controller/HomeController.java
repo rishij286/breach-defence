@@ -102,10 +102,10 @@ public class HomeController {
     /**
      * Handles profile button action.
      * <p>
-     * Profile page is removed; keep button available without scene navigation.
+     * Navigates to the player dashboard scene.
      * </p>
      */
     private void handleProfile() {
-        System.out.println("Profile clicked");
+        navigator.goTo(SceneType.PLAYER_DASHBOARD);
     }
 }
