@@ -56,7 +56,7 @@ public class MainApp extends Application {
         PlayerDashboardView playerDashboardView = new PlayerDashboardView();
 
         LoginController loginController = new LoginController(loginView, navigator, authService);
-        RegisterController registerController = new RegisterController(registerView, navigator);
+        RegisterController registerController = new RegisterController(registerView, navigator, authService);
         HomeController homeController = new HomeController(homeView, navigator);
         SettingsController settingsController = new SettingsController(settingsView, navigator);
         PlayerDashboardController playerDashboardController =
