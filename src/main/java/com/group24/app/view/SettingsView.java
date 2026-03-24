@@ -1,4 +1,4 @@
-﻿package com.group24.app.view;
+package com.group24.app.view;
 
 import java.util.ArrayList;
 import java.util.List;
