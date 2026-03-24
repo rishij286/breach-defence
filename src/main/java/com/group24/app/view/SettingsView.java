@@ -1,9 +1,13 @@
 package com.group24.app.view;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Alert;
@@ -11,6 +15,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
@@ -19,6 +24,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.util.Duration;
@@ -41,7 +47,80 @@ public class SettingsView extends StackPane {
     private static final String TEXT_DIM  = "#4A7A8A";
     private static final String TEXT_MID  = "#8AB8C8";
     private static final String PANEL     = "#0A1220";
+    private static final String RED       = "#FF2D55";
     private static final String BORDER    = "rgba(0,255,209,0.25)";
+
+    // ── Inline CSS injected into the scene graph ───────────────────────────────
+    /**
+     * Stylesheet applied once this view is added to a Scene.
+     * Targets JavaFX sub-structure selectors that cannot be reached via
+     * setStyle() on the parent control, specifically:
+     *   - .slider .thumb          → the draggable knob
+     *   - .slider .track          → the filled bar
+     *   - .check-box .box         → the checkbox border/background
+     *   - .check-box:selected .mark → the tick mark
+     *   - .text-field             → input field background + caret
+     */
+    private static final String THEME_CSS =
+        // ── Slider ──────────────────────────────────────────────────────────
+        ".slider .thumb {" +
+        "    -fx-background-color: #00FFD1;" +        // cyan knob fill
+        "    -fx-background-insets: 0;" +
+        "    -fx-background-radius: 100em;" +
+        "    -fx-effect: dropshadow(gaussian, rgba(0,255,209,0.55), 6, 0.4, 0, 0);" +
+        "}" +
+        ".slider .thumb:hover {" +
+        "    -fx-background-color: #80FFE8;" +
+        "}" +
+        ".slider .track {" +
+        "    -fx-background-color: #0D3530;" +        // dark teal track
+        "    -fx-background-insets: 0;" +
+        "    -fx-background-radius: 2em;" +
+        "}" +
+        ".slider .axis {" +
+        "    -fx-tick-label-fill: transparent;" +
+        "}" +
+        // ── CheckBox ─────────────────────────────────────────────────────────
+        ".check-box .box {" +
+        "    -fx-background-color: #0A1F1C;" +        // dark teal box background
+        "    -fx-border-color: rgba(0,255,209,0.40);" +
+        "    -fx-border-width: 1;" +
+        "    -fx-border-radius: 2;" +
+        "    -fx-background-radius: 2;" +
+        "}" +
+        ".check-box:hover .box {" +
+        "    -fx-border-color: rgba(0,255,209,0.80);" +
+        "    -fx-background-color: #122924;" +
+        "}" +
+        ".check-box:selected .box {" +
+        "    -fx-background-color: #0A1F1C;" +
+        "    -fx-border-color: #00FFD1;" +
+        "}" +
+        ".check-box:selected .mark {" +
+        "    -fx-background-color: #00FFD1;" +        // cyan tick
+        "    -fx-shape: 'M-0.25,6.083c0,0-1.658-1.991-2.234-2.657C-3.1,2.606-3.322,2.3-3.322,2.3l0.995-0.799" +
+        "        c0,0,0.289,0.37,1.154,1.42C-0.501,3.678,0.25,4.57,0.25,4.57c0,0,2.496-3.119,4.327-4.896" +
+        "        C6.209-1.879,7.464-2.752,7.464-2.752l0.703,0.93c0,0-0.726,0.558-2.109,1.876" +
+        "        C4.612,1.464,2.261,4.351,0.25,6.083z';" +
+        "}" +
+        // ── TextField ────────────────────────────────────────────────────────
+        ".themed-field {" +
+        "    -fx-font-family: 'Courier New';" +
+        "    -fx-font-size: 10;" +
+        "    -fx-text-fill: #00FFD1;" +
+        "    -fx-control-inner-background: #0A1F1C;" +  // dark teal, matches combo
+        "    -fx-background-color: #0A1F1C;" +
+        "    -fx-border-color: rgba(0,255,209,0.40);" +
+        "    -fx-border-width: 1;" +
+        "    -fx-highlight-fill: rgba(0,255,209,0.20);" +  // subtle selection highlight
+        "    -fx-highlight-text-fill: #00FFD1;" +
+        "    -fx-prompt-text-fill: rgba(0,255,209,0.35);" +
+        "}" +
+        ".themed-field:focused {" +
+        "    -fx-border-color: rgba(0,255,209,0.75);" +
+        "    -fx-control-inner-background: #0D2620;" +
+        "    -fx-background-color: #0D2620;" +
+        "}";
 
     // ── Public controls ────────────────────────────────────────────────────────
     private final TextField      usernameField;
@@ -56,6 +135,7 @@ public class SettingsView extends StackPane {
     private final Button         backHomeButton;
     private final Button         cancelButton;
     private final Button         resetDefaultsButton;
+    private final List<Button>   tabButtons = new ArrayList<>();
 
     // Wireframe-specific controls
     private final ComboBox<String> difficultyComboBox;
@@ -82,123 +162,170 @@ public class SettingsView extends StackPane {
     private final TextField        usePowerUp3Field;
     private final CheckBox         soundOnKeypressCheckBox;
     private final Button           changeUsernameButton;
-    private final Button           resetProgressButton;
     private final Button           logoutButton;
 
     public SettingsView() {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.TOP_CENTER);
 
+        // Inject theme CSS once this node has a Scene
+        sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                newScene.getStylesheets().remove("data:text/css," + THEME_CSS);
+                // Use a data URI so no external file is needed
+                String dataUri = "data:text/css," + java.net.URLEncoder.encode(THEME_CSS, java.nio.charset.StandardCharsets.UTF_8)
+                        .replace("+", "%20");
+                // Fallback: apply via user-agent stylesheet injection via StyleManager is not
+                // public API, so we write the CSS to a temp file instead.
+                try {
+                    java.io.File tmp = java.io.File.createTempFile("breach-theme-", ".css");
+                    tmp.deleteOnExit();
+                    try (java.io.FileWriter fw = new java.io.FileWriter(tmp)) {
+                        fw.write(THEME_CSS);
+                    }
+                    String url = tmp.toURI().toURL().toExternalForm();
+                    if (!newScene.getStylesheets().contains(url)) {
+                        newScene.getStylesheets().add(url);
+                    }
+                } catch (Exception ignored) {
+                    // If temp file fails, styling falls back to inline setStyle() values
+                }
+            }
+        });
+
         // Create background canvas with scan lines
-        Canvas scanCanvas = new Canvas(980, 760);
+        Canvas scanCanvas = new Canvas(1100, 720);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
 
         // Initialize controls FIRST
         usernameField = new TextField();
         usernameField.setText("OPERATOR_7749");
-        usernameField.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 12; " +
-            "-fx-control-inner-background: #1A2F2A; -fx-text-fill: " + CYAN + ";"
-        );
+        applyTextFieldStyle(usernameField);
+        // Prevent text from being selected when the Account tab gains focus.
+        // We deselect on focus-gain so clicking the tab doesn't highlight everything.
+        usernameField.focusedProperty().addListener((obs, wasFocused, isNowFocused) -> {
+            if (isNowFocused) {
+                // Defer deselection to after JavaFX's own focus handler runs
+                javafx.application.Platform.runLater(() -> {
+                    usernameField.deselect();
+                    usernameField.end(); // place caret at end, not start
+                });
+            }
+        });
 
-        volumeSlider = new Slider(0, 100, 75);
-        volumeSlider.setStyle("-fx-control-inner-background: #007A66;");
+        volumeSlider = new Slider(0, 100, 100);
+        applySliderStyle(volumeSlider);
 
         backgroundMusicCheckBox = new CheckBox();
         backgroundMusicCheckBox.setSelected(true);
+        applyCheckBoxStyle(backgroundMusicCheckBox);
 
         muteAllCheckBox = new CheckBox();
         muteAllCheckBox.setSelected(false);
+        applyCheckBoxStyle(muteAllCheckBox);
 
         modeComboBox = new ComboBox<>();
         modeComboBox.getItems().addAll("Words", "Time", "Quote");
         modeComboBox.getSelectionModel().selectFirst();
-        modeComboBox.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 12; " +
-            "-fx-control-inner-background: #1A2F2A; -fx-text-fill: " + CYAN + ";"
-        );
+        applyComboBoxStyle(modeComboBox);
 
         languageComboBox = new ComboBox<>();
         languageComboBox.getItems().addAll("English", "English 1k", "Code");
         languageComboBox.getSelectionModel().selectFirst();
-        languageComboBox.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 12; " +
-            "-fx-control-inner-background: #1A2F2A; -fx-text-fill: " + CYAN + ";"
-        );
+        applyComboBoxStyle(languageComboBox);
 
         punctuationCheckBox = new CheckBox();
         punctuationCheckBox.setSelected(false);
+        applyCheckBoxStyle(punctuationCheckBox);
 
         numbersCheckBox = new CheckBox();
         numbersCheckBox.setSelected(false);
+        applyCheckBoxStyle(numbersCheckBox);
 
         saveButton = new Button("SAVE SETTINGS");
         saveButton.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 12; -fx-font-weight: bold; " +
-            "-fx-text-fill: #00FFD1; -fx-background-color: #14243A; -fx-padding: 8 20 8 20; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13; -fx-font-weight: bold; " +
+            "-fx-text-fill: #00FFD1; -fx-background-color: #14243A; -fx-padding: 10 24 10 24; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         );
 
         backHomeButton = new Button("BACK TO MENU");
         backHomeButton.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 12; -fx-font-weight: bold; " +
-            "-fx-text-fill: #00B89A; -fx-background-color: transparent; -fx-padding: 8 14 8 14; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13; -fx-font-weight: bold; " +
+            "-fx-text-fill: #00B89A; -fx-background-color: transparent; -fx-padding: 10 16 10 16; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         );
 
         cancelButton = new Button("CANCEL");
         cancelButton.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 11; -fx-font-weight: bold; " +
-            "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent; -fx-padding: 8 16 8 16; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13; -fx-font-weight: bold; " +
+            "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent; -fx-padding: 10 18 10 18; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         );
 
         resetDefaultsButton = new Button("RESET TO DEFAULTS");
         resetDefaultsButton.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 11; -fx-font-weight: bold; " +
-            "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent; -fx-padding: 8 16 8 16; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13; -fx-font-weight: bold; " +
+            "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent; -fx-padding: 10 18 10 18; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         );
 
         difficultyComboBox = new ComboBox<>();
         difficultyComboBox.getItems().addAll("Easy", "Normal", "Hard");
         difficultyComboBox.getSelectionModel().select("Normal");
+        applyComboBoxStyle(difficultyComboBox);
 
         startingLivesSlider = new Slider(1, 5, 3);
-        wordSpeedSlider = new Slider(1, 10, 5);
+        applySliderStyle(startingLivesSlider);
+        wordSpeedSlider = new Slider(1, 10, 5.5);
+        applySliderStyle(wordSpeedSlider);
 
         powerUpsEnabledCheckBox = new CheckBox();
         powerUpsEnabledCheckBox.setSelected(true);
+        applyCheckBoxStyle(powerUpsEnabledCheckBox);
         showAttackProgressCheckBox = new CheckBox();
         showAttackProgressCheckBox.setSelected(false);
+        applyCheckBoxStyle(showAttackProgressCheckBox);
         tutorialModeCheckBox = new CheckBox();
         tutorialModeCheckBox.setSelected(false);
+        applyCheckBoxStyle(tutorialModeCheckBox);
 
         screenModeComboBox = new ComboBox<>();
         screenModeComboBox.getItems().addAll("Fullscreen", "Windowed");
         screenModeComboBox.getSelectionModel().selectFirst();
+        applyComboBoxStyle(screenModeComboBox);
         resolutionComboBox = new ComboBox<>();
         resolutionComboBox.getItems().addAll("1920 x 1080", "1600 x 900", "1366 x 768");
         resolutionComboBox.getSelectionModel().selectFirst();
+        applyComboBoxStyle(resolutionComboBox);
         colorThemeComboBox = new ComboBox<>();
         colorThemeComboBox.getItems().addAll("Dark", "Light", "Matrix");
         colorThemeComboBox.getSelectionModel().selectFirst();
+        applyComboBoxStyle(colorThemeComboBox);
         showFpsCheckBox = new CheckBox();
         showFpsCheckBox.setSelected(false);
+        applyCheckBoxStyle(showFpsCheckBox);
         screenShakeEffectsCheckBox = new CheckBox();
         screenShakeEffectsCheckBox.setSelected(true);
+        applyCheckBoxStyle(screenShakeEffectsCheckBox);
 
-        musicVolumeSlider = new Slider(0, 100, 62);
-        sfxVolumeSlider = new Slider(0, 100, 84);
+        musicVolumeSlider = new Slider(0, 100, 100);
+        applySliderStyle(musicVolumeSlider);
+        sfxVolumeSlider = new Slider(0, 100, 100);
+        applySliderStyle(sfxVolumeSlider);
 
         sessionTimeLimitComboBox = new ComboBox<>();
         sessionTimeLimitComboBox.getItems().addAll("30 minutes", "60 minutes", "90 minutes");
         sessionTimeLimitComboBox.getSelectionModel().selectFirst();
+        applyComboBoxStyle(sessionTimeLimitComboBox);
         restrictDifficultyCheckBox = new CheckBox();
+        applyCheckBoxStyle(restrictDifficultyCheckBox);
         requireBreaksCheckBox = new CheckBox();
+        applyCheckBoxStyle(requireBreaksCheckBox);
         progressReportsCheckBox = new CheckBox();
         progressReportsCheckBox.setSelected(true);
+        applyCheckBoxStyle(progressReportsCheckBox);
 
         viewActivityLogButton = smallActionButton("VIEW ACTIVITY LOG");
         changePinButton = smallActionButton("CHANGE PIN");
@@ -208,19 +335,15 @@ public class SettingsView extends StackPane {
         usePowerUp3Field = keybindField("F3");
         soundOnKeypressCheckBox = new CheckBox();
         soundOnKeypressCheckBox.setSelected(true);
+        applyCheckBoxStyle(soundOnKeypressCheckBox);
 
         changeUsernameButton = smallActionButton("CHANGE USERNAME");
-        resetProgressButton = smallActionButton("RESET PROGRESS");
-        logoutButton = new Button("LOGOUT");
-        logoutButton.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 11; -fx-font-weight: bold; " +
-            "-fx-text-fill: #D7EEFF; -fx-background-color: #14243A; -fx-padding: 8 16 8 16;"
-        );
+        logoutButton = dangerButton("LOGOUT");
 
         // Create main content pane
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
-        shell.setMaxSize(980, 760);
+        shell.setMaxSize(1100, 720);
 
         // Top navigation bar
         shell.setTop(buildTopNav());
@@ -240,31 +363,31 @@ public class SettingsView extends StackPane {
     private HBox buildTopNav() {
         HBox navBar = new HBox();
         navBar.setStyle("-fx-background-color: " + PANEL + "; -fx-border-color: " + BORDER + "; -fx-border-width: 0 0 1 0;");
-        navBar.setPrefHeight(50);
+        navBar.setPrefHeight(60);
         navBar.setAlignment(Pos.CENTER_LEFT);
-        navBar.setPadding(new Insets(8, 20, 8, 20));
-        navBar.setSpacing(14);
+        navBar.setPadding(new Insets(10, 24, 10, 24));
+        navBar.setSpacing(16);
 
         backHomeButton.setOnMouseEntered(e -> backHomeButton.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 12; -fx-font-weight: bold; " +
-            "-fx-text-fill: #00FFD1; -fx-background-color: rgba(0,255,209,0.08); -fx-padding: 8 14 8 14; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13; -fx-font-weight: bold; " +
+            "-fx-text-fill: #00FFD1; -fx-background-color: rgba(0,255,209,0.08); -fx-padding: 10 16 10 16; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         ));
         backHomeButton.setOnMouseExited(e -> backHomeButton.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 12; -fx-font-weight: bold; " +
-            "-fx-text-fill: #00B89A; -fx-background-color: transparent; -fx-padding: 8 14 8 14; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13; -fx-font-weight: bold; " +
+            "-fx-text-fill: #00B89A; -fx-background-color: transparent; -fx-padding: 10 16 10 16; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         ));
 
         Label logo = new Label("LOGO");
-        logo.setFont(new Font("Courier New", 8));
+        logo.setFont(new Font("Courier New", 10));
         logo.setTextFill(Color.web(TEXT_DIM));
-        logo.setStyle("-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 6 8 6 8;");
+        logo.setStyle("-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 7 10 7 10;");
 
         Label title = new Label("BREACH DEFENSE  -  SETTINGS");
-        title.setFont(new Font("Courier New", 11));
+        title.setFont(new Font("Courier New", 13));
         title.setTextFill(Color.web(TEXT_MID));
-        title.setStyle("-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 6 12 6 12;");
+        title.setStyle("-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 7 14 7 14;");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -279,21 +402,72 @@ public class SettingsView extends StackPane {
     private VBox buildContent() {
         VBox contentArea = new VBox(12);
         contentArea.setStyle("-fx-background-color: " + BG + ";");
-        contentArea.setPadding(new Insets(14, 20, 12, 20));
+        contentArea.setPadding(new Insets(14, 20, 14, 20));
 
-        HBox row1 = new HBox(12);
-        row1.getChildren().addAll(buildGameplayCard(), buildDisplayCard());
-        HBox row2 = new HBox(12);
-        row2.getChildren().addAll(buildAudioCard(), buildKeyboardCard());
-        HBox row3 = new HBox(12);
-        row3.getChildren().addAll(buildParentTeacherCard(), buildAccountCard());
+        HBox tabBar = new HBox(8);
+        tabBar.setAlignment(Pos.CENTER_LEFT);
+        tabBar.setPadding(new Insets(0, 0, 6, 0));
 
-        VBox.setVgrow(row1, Priority.ALWAYS);
-        VBox.setVgrow(row2, Priority.ALWAYS);
-        VBox.setVgrow(row3, Priority.ALWAYS);
+        StackPane tabContent = new StackPane();
+        tabContent.setStyle(
+            "-fx-background-color: " + PANEL + ";" +
+            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
+        );
+        VBox.setVgrow(tabContent, Priority.ALWAYS);
 
-        contentArea.getChildren().addAll(row1, row2, row3);
+        addTab(tabBar, tabContent, "GAMEPLAY", buildGameplayCard());
+        addTab(tabBar, tabContent, "DISPLAY", buildDisplayCard());
+        addTab(tabBar, tabContent, "AUDIO", buildAudioCard());
+        addTab(tabBar, tabContent, "PARENT/TEACHER", buildParentTeacherCard());
+        addTab(tabBar, tabContent, "ACCOUNT", buildAccountCard());
+
+        if (!tabButtons.isEmpty() && !tabContent.getChildren().isEmpty()) {
+            selectTab(tabButtons.get(0), tabContent.getChildren().get(0), tabContent);
+        }
+
+        contentArea.getChildren().addAll(tabBar, tabContent);
         return contentArea;
+    }
+
+    private void addTab(HBox tabBar, StackPane tabContent, String title, VBox panel) {
+        panel.setPadding(new Insets(14, 16, 14, 16));
+        panel.setStyle("-fx-background-color: transparent;");
+        panel.setMaxWidth(Double.MAX_VALUE);
+
+        Button tab = new Button(title);
+        tab.setStyle(tabStyle(false));
+        tab.setFocusTraversable(false);
+        tabButtons.add(tab);
+
+        panel.setVisible(false);
+        panel.setManaged(false);
+        tabContent.getChildren().add(panel);
+
+        tab.setOnAction(event -> selectTab(tab, panel, tabContent));
+        tabBar.getChildren().add(tab);
+    }
+
+    private void selectTab(Button selectedTab, Node selectedPanel, StackPane tabContent) {
+        for (Node child : tabContent.getChildren()) {
+            boolean active = child == selectedPanel;
+            child.setVisible(active);
+            child.setManaged(active);
+        }
+
+        for (Button button : tabButtons) {
+            button.setStyle(tabStyle(button == selectedTab));
+        }
+    }
+
+    private String tabStyle(boolean active) {
+        if (active) {
+            return "-fx-font-family: 'Courier New'; -fx-font-size: 12; -fx-font-weight: bold; " +
+                "-fx-text-fill: #031519; -fx-background-color: " + CYAN + "; " +
+                "-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 10 16 10 16;";
+        }
+        return "-fx-font-family: 'Courier New'; -fx-font-size: 12; -fx-font-weight: bold; " +
+            "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent; " +
+            "-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 10 16 10 16;";
     }
 
     private VBox buildGameplayCard() {
@@ -359,30 +533,23 @@ public class SettingsView extends StackPane {
 
     private VBox buildAccountCard() {
         VBox card = buildCard("ACCOUNT");
-        usernameField.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 11; " +
-            "-fx-control-inner-background: rgba(0,255,209,0.04); -fx-text-fill: " + CYAN + "; " +
-            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
-        );
         card.getChildren().addAll(
             textRow("Username", usernameField),
             fullWidthButton(changeUsernameButton),
-            fullWidthButton(resetProgressButton),
             fullWidthButton(logoutButton)
         );
         return card;
     }
 
     private VBox buildCard(String title) {
-        VBox card = new VBox(8);
+        VBox card = new VBox(12);
         card.setPadding(new Insets(10, 10, 10, 10));
-        card.setStyle("-fx-background-color: " + PANEL + "; -fx-border-color: " + BORDER + "; -fx-border-width: 1;");
-        card.setMinWidth(460);
-        HBox.setHgrow(card, Priority.ALWAYS);
+        card.setStyle("-fx-background-color: transparent;");
+        card.setMaxWidth(Double.MAX_VALUE);
         VBox.setVgrow(card, Priority.ALWAYS);
 
         Label cardTitle = new Label(title);
-        cardTitle.setFont(new Font("Courier New", 10));
+        cardTitle.setFont(new Font("Courier New", 12));
         cardTitle.setTextFill(Color.web(TEXT_MID));
 
         Region line = new Region();
@@ -394,44 +561,111 @@ public class SettingsView extends StackPane {
     }
 
     private HBox comboRow(String label, ComboBox<String> comboBox) {
-        comboBox.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 11; " +
-            "-fx-control-inner-background: rgba(0,255,209,0.04); -fx-text-fill: " + CYAN + "; " +
-            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
-        );
         HBox row = baseRow(label);
         HBox.setHgrow(comboBox, Priority.ALWAYS);
         row.getChildren().add(comboBox);
         return row;
     }
 
+    // ── Layout constants shared across sliderRow and checkRow ─────────────────
+    //
+    // Every row is structured as:
+    //   [row-label 210px] [LEFT_W px] [slider/checkbox grows] [RIGHT_W px]
+    //
+    // LEFT_W  = width of the left range label column ("1", "Slow", …).
+    //           Percent rows and checkbox rows set this to 0 (no left label).
+    // RIGHT_W = width of the right value column ("75%", "5", "Fast", …).
+    //           All rows reserve this same width so controls end at the same X.
+    //
+    // The slider is placed inside a StackPane that has setMaxWidth(Double.MAX_VALUE)
+    // and HGrow=ALWAYS. The fixed-width labels are placed OUTSIDE that StackPane so
+    // they can never be overlapped by the growing slider.
+    // SLIDER_EDGE_INSET reserves horizontal space for the slider thumb/glow so
+    // the thumb at 0/100% does not visually collide with adjacent labels.
+    private static final double LEFT_W  = 44;   // range-label column width
+    private static final double RIGHT_W = 52;   // value/spacer column width
+    private static final double SLIDER_EDGE_INSET = 8;
+
+    /** Returns a fixed-size transparent spacer region. */
+    private Region fixedSpacer(double width) {
+        Region r = new Region();
+        r.setPrefWidth(width);
+        r.setMinWidth(width);
+        r.setMaxWidth(width);
+        return r;
+    }
+
     private HBox sliderRow(String label, Slider slider, boolean percentLabel) {
-        slider.setStyle("-fx-control-inner-background: #1A2F2A;");
         HBox row = baseRow(label);
+        slider.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(slider, Priority.ALWAYS);
-        row.getChildren().add(slider);
+
         if (percentLabel) {
+            // Structure: [slider GROWS] [RIGHT_W label]
+            // The label is a sibling of the slider in the row — NOT a child of
+            // a shared HBox that the slider also grows inside — so the slider
+            // cannot bleed under it.
             Label val = valueLabel(String.format("%.0f%%", slider.getValue()));
+            val.setPrefWidth(RIGHT_W);
+            val.setMinWidth(RIGHT_W);
+            val.setMaxWidth(RIGHT_W);
+            val.setAlignment(Pos.CENTER_RIGHT);
             slider.valueProperty().addListener((obs, oldVal, newVal) ->
                 val.setText(String.format("%.0f%%", newVal.doubleValue()))
             );
-            row.getChildren().add(val);
+            row.getChildren().addAll(
+                fixedSpacer(SLIDER_EDGE_INSET),
+                slider,
+                fixedSpacer(SLIDER_EDGE_INSET),
+                val
+            );
+
         } else {
-            Label low = valueLabel("1");
+            // Structure: [LEFT_W label] [slider GROWS] [RIGHT_W label]
+            // All three are siblings in the row HBox. The left and right labels
+            // have locked min/max widths so the slider cannot grow into them.
+            Label low  = valueLabel("1");
             Label high = valueLabel("5");
+            low.setPrefWidth(LEFT_W);
+            low.setMinWidth(LEFT_W);
+            low.setMaxWidth(LEFT_W);
+            high.setPrefWidth(RIGHT_W);
+            high.setMinWidth(RIGHT_W);
+            high.setMaxWidth(RIGHT_W);
+            // Keep right-side labels away from the slider edge/knob glow.
+            high.setAlignment(Pos.CENTER_RIGHT);
             if ("Word Speed".equals(label)) {
                 low.setText("Slow");
                 high.setText("Fast");
             }
-            row.getChildren().addAll(low, high);
+            row.getChildren().addAll(
+                low,
+                fixedSpacer(SLIDER_EDGE_INSET),
+                slider,
+                fixedSpacer(SLIDER_EDGE_INSET),
+                high
+            );
         }
         return row;
     }
 
     private HBox checkRow(String label, CheckBox checkBox) {
-        checkBox.setStyle("-fx-text-fill: " + CYAN + ";");
+        checkBox.setStyle(
+            "-fx-text-fill: " + TEXT_MID + "; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13;"
+        );
         HBox row = baseRow(label);
-        row.getChildren().add(checkBox);
+
+        // Match the structure of a percent sliderRow exactly:
+        //   [checkbox] [grow spacer] [RIGHT_W spacer]
+        // The grow spacer fills the space the slider would occupy, keeping the
+        // checkbox left-edge flush with the slider track start in percent rows.
+        // The RIGHT_W spacer mirrors the value-label column so row widths match.
+        Region leftInset = fixedSpacer(SLIDER_EDGE_INSET);
+        Region growSpacer  = new Region();
+        HBox.setHgrow(growSpacer, Priority.ALWAYS);
+
+        row.getChildren().addAll(leftInset, checkBox, growSpacer, fixedSpacer(RIGHT_W));
         return row;
     }
 
@@ -462,19 +696,20 @@ public class SettingsView extends StackPane {
     }
 
     private HBox baseRow(String label) {
-        HBox row = new HBox(10);
+        HBox row = new HBox(12);
         row.setAlignment(Pos.CENTER_LEFT);
         Label labelNode = new Label(label);
-        labelNode.setFont(new Font("Courier New", 10));
+        labelNode.setFont(new Font("Courier New", 13));
         labelNode.setTextFill(Color.web(TEXT_MID));
-        labelNode.setPrefWidth(130);
+        labelNode.setPrefWidth(210);
+        labelNode.setMinWidth(210);
         row.getChildren().add(labelNode);
         return row;
     }
 
     private Label valueLabel(String value) {
         Label val = new Label(value);
-        val.setFont(new Font("Courier New", 9));
+        val.setFont(new Font("Courier New", 12));
         val.setTextFill(Color.web(TEXT_DIM));
         return val;
     }
@@ -482,10 +717,28 @@ public class SettingsView extends StackPane {
     private Button smallActionButton(String text) {
         Button button = new Button(text);
         button.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 10; -fx-font-weight: bold; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 12; -fx-font-weight: bold; " +
             "-fx-text-fill: #D7EEFF; -fx-background-color: transparent; " +
-            "-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 8 12 8 12;"
+            "-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 10 14 10 14;"
         );
+        return button;
+    }
+
+    private Button dangerButton(String text) {
+        Button button = new Button(text);
+        String base =
+            "-fx-background-color: transparent; -fx-text-fill: " + RED + "; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 12; -fx-font-weight: bold; " +
+            "-fx-border-color: rgba(255,45,85,0.4); -fx-border-width: 1; " +
+            "-fx-background-radius: 0; -fx-padding: 10 14 10 14; -fx-cursor: hand;";
+        String hover =
+            "-fx-background-color: rgba(255,45,85,0.1); -fx-text-fill: " + RED + "; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 12; -fx-font-weight: bold; " +
+            "-fx-border-color: " + RED + "; -fx-border-width: 1; " +
+            "-fx-background-radius: 0; -fx-padding: 10 14 10 14; -fx-cursor: hand;";
+        button.setStyle(base);
+        button.setOnMouseEntered(e -> button.setStyle(hover));
+        button.setOnMouseExited(e -> button.setStyle(base));
         return button;
     }
 
@@ -494,24 +747,102 @@ public class SettingsView extends StackPane {
         field.setPrefWidth(46);
         field.setMaxWidth(46);
         field.setAlignment(Pos.CENTER);
+        applyTextFieldStyle(field);
+        return field;
+    }
+
+    private void applyCheckBoxStyle(CheckBox checkBox) {
+        checkBox.setStyle(
+            "-fx-text-fill: " + TEXT_MID + "; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13;"
+        );
+    }
+
+    private void applySliderStyle(Slider slider) {
+        // Track/thumb colours are controlled by THEME_CSS.
+        // Only set properties that don't conflict with sub-structure selectors.
+        slider.setStyle("-fx-font-family: 'Courier New';");
+
+        // JavaFX default track clicks change by block increment and can feel offset.
+        // This maps track clicks directly to slider value at the exact X position.
+        slider.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+            if (!(event.getTarget() instanceof Node target)
+                || !target.getStyleClass().contains("track")) {
+                return;
+            }
+
+            double width = slider.getWidth();
+            if (width <= 0) {
+                return;
+            }
+
+            double fraction = event.getX() / width;
+            if (fraction < 0) {
+                fraction = 0;
+            } else if (fraction > 1) {
+                fraction = 1;
+            }
+
+            double value = slider.getMin() + fraction * (slider.getMax() - slider.getMin());
+            slider.setValue(value);
+            event.consume();
+        });
+    }
+
+    private void applyComboBoxStyle(ComboBox<String> comboBox) {
+        comboBox.setStyle(
+            "-fx-font-family: 'Courier New'; " +
+            "-fx-font-size: 13; " +
+            "-fx-text-fill: " + CYAN + "; " +
+            "-fx-background-color: #1A2F2A; " +
+            "-fx-border-color: " + BORDER + "; " +
+            "-fx-border-width: 1; " +
+            "-fx-padding: 8 10 8 10; " +
+            "-fx-control-inner-background: #1A2F2A;"
+        );
+        comboBox.setButtonCell(new javafx.scene.control.ListCell<String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setStyle("-fx-text-fill: " + TEXT_DIM + "; -fx-background-color: transparent;");
+                } else {
+                    setText(item);
+                    setStyle("-fx-text-fill: " + CYAN + "; -fx-background-color: transparent; -fx-font-family: 'Courier New'; -fx-font-size: 13;");
+                }
+            }
+        });
+    }
+
+    /**
+     * Applies the themed text field style.
+     * The "themed-field" CSS class is picked up by THEME_CSS injected into the Scene,
+     * which sets the dark background, cyan text, caret colour, and selection colour.
+     */
+    private void applyTextFieldStyle(TextField field) {
+        field.getStyleClass().add("themed-field");
         field.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 10; " +
-            "-fx-control-inner-background: rgba(0,255,209,0.04); -fx-text-fill: " + CYAN + "; " +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13; " +
+            "-fx-control-inner-background: #0A1F1C; " +
+            "-fx-background-color: #0A1F1C; " +
+            "-fx-text-fill: " + CYAN + "; " +
+            "-fx-highlight-fill: rgba(0,255,209,0.20); " +
+            "-fx-highlight-text-fill: " + CYAN + "; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         );
-        return field;
     }
 
     /**
      * Builds the bottom action row.
      */
     private HBox buildBottomBar() {
-        HBox bar = new HBox(8);
+        HBox bar = new HBox(10);
         bar.setStyle(
             "-fx-background-color: " + PANEL + "; -fx-border-color: " + BORDER + "; -fx-border-width: 1 0 0 0; " +
-            "-fx-padding: 8 20 8 20;"
+            "-fx-padding: 10 24 10 24;"
         );
-        bar.setPrefHeight(52);
+        bar.setPrefHeight(62);
         bar.setAlignment(Pos.CENTER_LEFT);
 
         Region spacer = new Region();
@@ -541,79 +872,40 @@ public class SettingsView extends StackPane {
 
     // ── Public accessors for controller ────────────────────────────────────────
 
-    /**
-     * Gets the save button for action binding.
-     */
-    public Button getSaveButton() {
-        return saveButton;
-    }
+    /** Gets the save button for action binding. */
+    public Button getSaveButton() { return saveButton; }
 
-    /**
-     * Gets the back home button for action binding.
-     */
-    public Button getBackHomeButton() {
-        return backHomeButton;
-    }
+    /** Gets the back home button for action binding. */
+    public Button getBackHomeButton() { return backHomeButton; }
 
-    /**
-     * Gets the username text field.
-     */
-    public TextField getUsernameField() {
-        return usernameField;
-    }
+    /** Gets the username text field. */
+    public TextField getUsernameField() { return usernameField; }
 
-    /**
-     * Gets the volume slider.
-     */
-    public Slider getVolumeSlider() {
-        return volumeSlider;
-    }
+    /** Gets the volume slider. */
+    public Slider getVolumeSlider() { return volumeSlider; }
 
-    /**
-     * Gets the background music checkbox.
-     */
-    public CheckBox getBackgroundMusicCheckBox() {
-        return backgroundMusicCheckBox;
-    }
+    /** Gets the background music checkbox. */
+    public CheckBox getBackgroundMusicCheckBox() { return backgroundMusicCheckBox; }
 
-    /**
-     * Gets the mute all checkbox.
-     */
-    public CheckBox getMuteAllCheckBox() {
-        return muteAllCheckBox;
-    }
+    /** Gets the mute all checkbox. */
+    public CheckBox getMuteAllCheckBox() { return muteAllCheckBox; }
 
-    /**
-     * Gets the mode combo box.
-     */
-    public ComboBox<String> getModeComboBox() {
-        return modeComboBox;
-    }
+    /** Gets the mode combo box. */
+    public ComboBox<String> getModeComboBox() { return modeComboBox; }
 
-    /**
-     * Gets the language combo box.
-     */
-    public ComboBox<String> getLanguageComboBox() {
-        return languageComboBox;
-    }
+    /** Gets the language combo box. */
+    public ComboBox<String> getLanguageComboBox() { return languageComboBox; }
 
-    /**
-     * Gets the punctuation checkbox.
-     */
-    public CheckBox getPunctuationCheckBox() {
-        return punctuationCheckBox;
-    }
+    /** Gets the account-tab logout button for action binding. */
+    public Button getLogoutButton() { return logoutButton; }
 
-    /**
-     * Gets the numbers checkbox.
-     */
-    public CheckBox getNumbersCheckBox() {
-        return numbersCheckBox;
-    }
+    /** Gets the punctuation checkbox. */
+    public CheckBox getPunctuationCheckBox() { return punctuationCheckBox; }
 
-    /**
-     * Shows an info dialog with the given message.
-     */
+    /** Gets the numbers checkbox. */
+    public CheckBox getNumbersCheckBox() { return numbersCheckBox; }
+
+    /** Shows an info dialog with the given message. */
     public void showInfo(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Settings");

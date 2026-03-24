@@ -34,9 +34,7 @@ public class SceneNavigator {
         SceneType.HOME,
         SceneType.LOGIN,
         SceneType.REGISTER,
-        SceneType.SETTINGS,
-        SceneType.PROFILE,
-        SceneType.NOTIFICATIONS
+        SceneType.SETTINGS
     );
 
     private final Stage stage;

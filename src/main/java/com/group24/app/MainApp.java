@@ -4,10 +4,7 @@ import java.util.Objects;
 
 import com.group24.app.controller.HomeController;
 import com.group24.app.controller.LoginController;
-import com.group24.app.controller.PlayerDashboardController;
 import com.group24.app.controller.RegisterController;
-import com.group24.app.controller.NotificationsController;
-import com.group24.app.controller.ProfileController;
 import com.group24.app.controller.SettingsController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
@@ -16,10 +13,7 @@ import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
-import com.group24.app.view.PlayerDashboardView;
-import com.group24.app.view.NotificationsView;
 import com.group24.app.view.RegisterView;
-import com.group24.app.view.ProfileView;
 import com.group24.app.view.SettingsView;
 
 import javafx.application.Application;
@@ -28,7 +22,7 @@ import javafx.stage.Stage;
 /**
  * Main entry point for the Breach Defense JavaFX application.
  * <p>
- * Initializes the multi-scene application (Login, Register, Home, Gameplay, Settings, Player Dashboard),
+ * Initializes the multi-scene application (Login, Register, Home, Gameplay, Settings),
  * CSV authentication, menu music via {@link SceneNavigator}, and launches the login flow.
  * </p>
  *
@@ -36,7 +30,7 @@ import javafx.stage.Stage;
  */
 public class MainApp extends Application {
 
-    /** Shared music player – disposed on application stop. */
+    /** Shared music player - disposed on application stop. */
     private MenuMusicPlayer menuMusicPlayer;
 
     /**
@@ -57,25 +51,16 @@ public class MainApp extends Application {
         HomeView homeView = new HomeView();
         SettingsView settingsView = new SettingsView();
         GameplayScreen gameplayScreen = new GameplayScreen();
-        PlayerDashboardView playerDashboardView = new PlayerDashboardView();
-        ProfileView profileView = new ProfileView();
-        NotificationsView notificationsView = new NotificationsView();
 
         LoginController loginController = new LoginController(loginView, navigator, authService);
         RegisterController registerController = new RegisterController(registerView, navigator, authService);
         HomeController homeController = new HomeController(homeView, navigator);
         SettingsController settingsController = new SettingsController(settingsView, navigator);
-        PlayerDashboardController playerDashboardController =
-            new PlayerDashboardController(playerDashboardView, navigator);
-        ProfileController profileController = new ProfileController(profileView, navigator);
-        NotificationsController notificationsController =
-            new NotificationsController(notificationsView, navigator);
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);
         Objects.requireNonNull(homeController);
         Objects.requireNonNull(settingsController);
-        Objects.requireNonNull(playerDashboardController);
 
         gameplayScreen.getExitButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
         gameplayScreen.getPauseExitButton().setOnAction(event -> {
@@ -86,16 +71,12 @@ public class MainApp extends Application {
             gameplayScreen.hidePauseOverlay();
             navigator.goTo(SceneType.SETTINGS);
         });
-        Objects.requireNonNull(profileController);
 
         navigator.register(SceneType.LOGIN, loginView, "Login", 900, 600);
         navigator.register(SceneType.REGISTER, registerView, "Register", 900, 600);
         navigator.register(SceneType.HOME, homeView, "Home", 900, 600);
         navigator.register(SceneType.GAMEPLAY, gameplayScreen, "Gameplay Demo", 1280, 820);
         navigator.register(SceneType.SETTINGS, settingsView, "Settings", 900, 600);
-        navigator.register(SceneType.PLAYER_DASHBOARD, playerDashboardView, "Player Dashboard", 900, 600);
-        navigator.register(SceneType.PROFILE, profileView, "Profile", 900, 600);
-        navigator.register(SceneType.NOTIFICATIONS, notificationsView, "Notifications", 900, 600);
 
         navigator.goTo(SceneType.LOGIN);
     }
