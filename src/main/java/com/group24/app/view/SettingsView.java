@@ -110,6 +110,7 @@ public class SettingsView extends StackPane {
         "    -fx-font-family: 'Courier New';" +
         "    -fx-font-size: 10;" +
         "    -fx-text-fill: #00FFD1;" +
+        "    -fx-alignment: center-left;" +
         "    -fx-control-inner-background: #0A1F1C;" +  // dark teal, matches combo
         "    -fx-background-color: #0A1F1C;" +
         "    -fx-border-color: rgba(0,255,209,0.40);" +
@@ -535,11 +536,21 @@ public class SettingsView extends StackPane {
 
     private VBox buildAccountCard() {
         VBox card = buildCard("ACCOUNT");
-        card.getChildren().addAll(
+
+        StackPane body = new StackPane();
+        VBox.setVgrow(body, Priority.ALWAYS);
+
+        VBox form = new VBox(12);
+        form.setMaxWidth(520);
+        form.setFillWidth(true);
+        form.getChildren().addAll(
             textRow("Username", usernameField),
             fullWidthButton(changeUsernameButton),
             fullWidthButton(logoutButton)
         );
+        body.getChildren().add(form);
+
+        card.getChildren().add(body);
         return card;
     }
 
@@ -684,14 +695,21 @@ public class SettingsView extends StackPane {
 
     private HBox textRow(String label, TextField field) {
         HBox row = baseRow(label);
-        HBox.setHgrow(field, Priority.ALWAYS);
-        row.getChildren().add(field);
+        field.setPrefWidth(280);
+        field.setMinWidth(200);
+        field.setMaxWidth(320);
+        HBox.setHgrow(field, Priority.NEVER);
+
+        Region tail = new Region();
+        HBox.setHgrow(tail, Priority.ALWAYS);
+        row.getChildren().addAll(field, tail);
         return row;
     }
 
     private HBox fullWidthButton(Button button) {
         HBox row = new HBox(button);
         row.setAlignment(Pos.CENTER_LEFT);
+        row.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(button, Priority.ALWAYS);
         button.setMaxWidth(Double.MAX_VALUE);
         return row;
