@@ -39,6 +39,7 @@ public class SettingsController {
     private void bindActions() {
         view.getSaveButton().setOnAction(event -> handleSave());
         view.getBackHomeButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
+        view.getCancelButton().setOnAction(event -> navigator.goBackOr(SceneType.HOME));
         view.getLogoutButton().setOnAction(event -> handleLogout());
     }
 

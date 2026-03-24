@@ -29,6 +29,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.util.Duration;
 
+import javafx.scene.control.Slider;
+
 /**
  * Settings view for the Breach Defense application.
  * <p>
@@ -898,6 +900,9 @@ public class SettingsView extends StackPane {
 
     /** Gets the account-tab logout button for action binding. */
     public Button getLogoutButton() { return logoutButton; }
+
+    /** Gets the cancel button for action binding. */
+    public Button getCancelButton() { return cancelButton; }
 
     /** Gets the punctuation checkbox. */
     public CheckBox getPunctuationCheckBox() { return punctuationCheckBox; }
