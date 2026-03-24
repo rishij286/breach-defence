@@ -77,12 +77,12 @@ public class MainApp extends Application {
             navigator.goTo(SceneType.SETTINGS);
         });
 
-        navigator.register(SceneType.LOGIN, loginView, "Login", 900, 600);
-        navigator.register(SceneType.REGISTER, registerView, "Register", 900, 600);
-        navigator.register(SceneType.HOME, homeView, "Home", 900, 600);
-        navigator.register(SceneType.PLAYER_DASHBOARD, playerDashboardView, "Player Dashboard", 900, 600);
+        navigator.register(SceneType.LOGIN, loginView, "Login", 1280, 820);
+        navigator.register(SceneType.REGISTER, registerView, "Register", 1280, 820);
+        navigator.register(SceneType.HOME, homeView, "Home", 1280, 820);
+        navigator.register(SceneType.PLAYER_DASHBOARD, playerDashboardView, "Player Dashboard", 1280, 820);
         navigator.register(SceneType.GAMEPLAY, gameplayScreen, "Gameplay Demo", 1280, 820);
-        navigator.register(SceneType.SETTINGS, settingsView, "Settings", 900, 600);
+        navigator.register(SceneType.SETTINGS, settingsView, "Settings", 1280, 820);
 
         navigator.goTo(SceneType.LOGIN);
     }

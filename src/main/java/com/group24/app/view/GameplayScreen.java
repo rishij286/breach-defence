@@ -29,7 +29,6 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.Line;
-import javafx.scene.shape.Polygon;
 import javafx.util.Duration;
 
 /**
@@ -57,7 +56,7 @@ public class GameplayScreen extends StackPane {
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
         getChildren().add(buildGridOverlay(1280, 820));
-        getChildren().add(buildCorners(1280, 820));
+        getChildren().add(CyberDecor.buildFrameCorners(1280, 820));
 
         shell = new BorderPane();
         shell.setMaxWidth(1220);
@@ -299,34 +298,6 @@ public class GameplayScreen extends StackPane {
             pane.getChildren().add(line);
         }
         return pane;
-    }
-
-    private Pane buildCorners(double width, double height) {
-        Pane pane = new Pane();
-        pane.setPickOnBounds(false);
-        pane.setMouseTransparent(true);
-
-        pane.getChildren().addAll(
-            corner(38, 38, 34, 22),
-            corner(width - 38, 38, -34, 22),
-            corner(38, height - 38, 34, -22),
-            corner(width - 38, height - 38, -34, -22)
-        );
-        return pane;
-    }
-
-    private Polygon corner(double x, double y, double dx, double dy) {
-        Polygon polygon = new Polygon(
-            x, y,
-            x + dx, y,
-            x + dx, y + 4,
-            x + 4, y + 4,
-            x + 4, y + dy,
-            x, y + dy
-        );
-        polygon.setFill(Color.web(CyberTheme.CYAN, 0.14));
-        polygon.setStroke(Color.web(CyberTheme.CYAN, 0.35));
-        return polygon;
     }
 
     private void startScanlines(Canvas canvas) {
