@@ -17,6 +17,8 @@ public enum SceneType {
     REGISTER,
     /** Home scene showing the main application interface */
     HOME,
+    /** Gameplay scene showing active defense rounds */
+    GAMEPLAY,
     /** Settings scene for user preferences and configuration */
     SETTINGS
 }

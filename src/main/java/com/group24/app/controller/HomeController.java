@@ -50,12 +50,11 @@ public class HomeController {
     /**
      * Handles start mission button action.
      * <p>
-     * Placeholder for mission start functionality.
+     * Navigates to the gameplay scene.
      * </p>
      */
     private void handleStartMission() {
-        // TODO: Implement mission start logic
-        System.out.println("Start Mission clicked");
+        navigator.goTo(SceneType.GAMEPLAY);
     }
 
     /**

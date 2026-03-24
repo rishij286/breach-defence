@@ -1,0 +1,82 @@
+package com.group24.app.view;
+
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+
+/**
+ * Wave progress and threat status strip above the lanes.
+ */
+public class WaveStatusView extends VBox {
+    private final Label waveValue;
+    private final Label threatsValue;
+    private final Label threatLevelValue;
+    private final ProgressBar waveProgressBar;
+
+    public WaveStatusView() {
+        setSpacing(8);
+        setPadding(new Insets(10, 12, 10, 12));
+        setStyle(CyberTheme.panelStyle());
+        setEffect(CyberTheme.softGlow());
+
+        HBox topRow = new HBox(14);
+        topRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox waveBox = new VBox(4);
+        waveBox.getChildren().add(CyberTheme.metaLabel("ACTIVE WAVE"));
+        waveValue = CyberTheme.hudLabel("WAVE 1 / 3", 17, CyberTheme.CYAN);
+        waveBox.getChildren().add(waveValue);
+
+        VBox threatBox = new VBox(4);
+        threatBox.getChildren().add(CyberTheme.metaLabel("THREATS REMAINING"));
+        threatsValue = CyberTheme.hudLabel("03 HOSTILES", 13, CyberTheme.TEXT);
+        threatBox.getChildren().add(threatsValue);
+
+        VBox severityBox = new VBox(4);
+        severityBox.getChildren().add(CyberTheme.metaLabel("THREAT LEVEL"));
+        threatLevelValue = CyberTheme.hudLabel("LOW", 13, CyberTheme.AMBER);
+        severityBox.getChildren().add(threatLevelValue);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        topRow.getChildren().addAll(waveBox, threatBox, severityBox, spacer);
+
+        waveProgressBar = new ProgressBar(0.15);
+        waveProgressBar.setPrefHeight(7);
+        waveProgressBar.setMaxWidth(Double.MAX_VALUE);
+        waveProgressBar.setStyle("-fx-accent: " + CyberTheme.CYAN_SOFT + ";");
+
+        getChildren().addAll(topRow, waveProgressBar);
+    }
+
+    public void applyState(GameplayState state) {
+        waveValue.setText("WAVE " + state.currentWave() + " / " + state.totalWaves());
+        threatsValue.setText(String.format("%02d HOSTILES", state.threatsRemaining()));
+        threatLevelValue.setText(state.threatLevel());
+        threatLevelValue.setStyle("-fx-font-family: 'Courier New';"
+            + "-fx-font-size: 13px;"
+            + "-fx-font-weight: bold;"
+            + "-fx-text-fill: " + switch (state.threatLevel()) {
+                case "LOW" -> CyberTheme.AMBER;
+                case "HIGH" -> CyberTheme.RED;
+                default -> CyberTheme.CYAN;
+            } + ";");
+
+        Timeline update = new Timeline(
+            new KeyFrame(Duration.millis(280),
+                new KeyValue(waveProgressBar.progressProperty(), state.waveProgress(), Interpolator.EASE_BOTH))
+        );
+        update.play();
+    }
+}

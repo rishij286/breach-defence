@@ -1,0 +1,153 @@
+package com.group24.app.view;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+
+/**
+ * Top HUD bar for gameplay statistics and actions.
+ */
+public class TopHud extends VBox {
+    private final ProgressBar integrityBar;
+    private final Label integrityPercent;
+    private final Label scoreValue;
+    private final Label highScoreValue;
+    private final Label levelValue;
+    private final Label wpmValue;
+    private final List<StackPane> powerUpSlots;
+    private final Button pauseButton;
+    private final Button exitButton;
+
+    public TopHud() {
+        setSpacing(12);
+        setPadding(new Insets(18, 18, 12, 18));
+        setStyle(CyberTheme.panelStyle());
+        setEffect(CyberTheme.softGlow());
+
+        HBox topRow = new HBox(16);
+        topRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox integrityBox = new VBox(6);
+        integrityBox.setPrefWidth(280);
+        Label integrityTitle = CyberTheme.metaLabel("SYSTEM INTEGRITY");
+        HBox integrityRow = new HBox(10);
+        integrityRow.setAlignment(Pos.CENTER_LEFT);
+        integrityBar = new ProgressBar(0.78);
+        integrityBar.setPrefHeight(10);
+        integrityBar.setMaxWidth(Double.MAX_VALUE);
+        integrityBar.setStyle("-fx-accent: " + CyberTheme.CYAN + ";");
+        HBox.setHgrow(integrityBar, Priority.ALWAYS);
+        integrityPercent = CyberTheme.hudLabel("78%", 12, CyberTheme.CYAN);
+        integrityRow.getChildren().addAll(integrityBar, integrityPercent);
+        integrityBox.getChildren().addAll(integrityTitle, integrityRow);
+        HBox.setHgrow(integrityBox, Priority.ALWAYS);
+
+        HBox statRow = new HBox(10,
+            statCard("SCORE", scoreValue = CyberTheme.hudLabel("000000", 15, CyberTheme.TEXT)),
+            statCard("HIGH SCORE", highScoreValue = CyberTheme.hudLabel("000000", 15, CyberTheme.CYAN)),
+            statCard("LEVEL", levelValue = CyberTheme.hudLabel("ROUND 1", 15, CyberTheme.TEXT)),
+            statCard("WPM", wpmValue = CyberTheme.hudLabel("72", 15, CyberTheme.AMBER))
+        );
+
+        Region centerSpacer = new Region();
+        HBox.setHgrow(centerSpacer, Priority.ALWAYS);
+
+        VBox powerUpBox = new VBox(6);
+        powerUpBox.getChildren().add(CyberTheme.metaLabel("POWER-UP SLOTS"));
+        HBox slotsRow = new HBox(8);
+        powerUpSlots = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            StackPane slot = new StackPane();
+            slot.setPrefSize(56, 40);
+            slot.setStyle(CyberTheme.insetPanelStyle());
+            powerUpSlots.add(slot);
+            slotsRow.getChildren().add(slot);
+        }
+        powerUpBox.getChildren().add(slotsRow);
+
+        pauseButton = CyberTheme.accentButton("PAUSE");
+        exitButton = CyberTheme.accentButton("EXIT");
+        styleExitButton(false);
+        exitButton.setOnMouseEntered(event -> styleExitButton(true));
+        exitButton.setOnMouseExited(event -> styleExitButton(false));
+
+        VBox actionBox = new VBox(8, pauseButton, exitButton);
+        actionBox.setAlignment(Pos.CENTER_RIGHT);
+
+        topRow.getChildren().addAll(integrityBox, statRow, centerSpacer, powerUpBox, actionBox);
+        getChildren().add(topRow);
+    }
+
+    public void applyState(GameplayState state) {
+        updateIntegrity(state.systemIntegrity());
+        scoreValue.setText(String.format("%06d", state.score()));
+        highScoreValue.setText(String.format("%06d", state.highScore()));
+        levelValue.setText(state.level());
+        wpmValue.setText(Integer.toString(state.wordsPerMinute()));
+        updatePowerUps(state.powerUps());
+    }
+
+    public Button getPauseButton() {
+        return pauseButton;
+    }
+
+    public Button getExitButton() {
+        return exitButton;
+    }
+
+    private StackPane statCard(String title, Label value) {
+        VBox body = new VBox(4, CyberTheme.metaLabel(title), value);
+        StackPane wrapper = new StackPane(body);
+        wrapper.setPadding(new Insets(10, 12, 10, 12));
+        wrapper.setStyle(CyberTheme.insetPanelStyle());
+        return wrapper;
+    }
+
+    private void styleExitButton(boolean hovered) {
+        String borderColor = hovered ? "rgba(255,77,109,0.85)" : "rgba(255,77,109,0.55)";
+        String background = hovered ? "rgba(255,77,109,0.2)" : "rgba(255,77,109,0.12)";
+        exitButton.setStyle("-fx-background-color: " + background + ";"
+            + "-fx-border-color: " + borderColor + ";"
+            + "-fx-border-width: 1;"
+            + "-fx-text-fill: " + CyberTheme.RED + ";"
+            + "-fx-font-family: 'Courier New';"
+            + "-fx-font-weight: bold;"
+            + "-fx-font-size: 11px;"
+            + "-fx-padding: 8 14 8 14;");
+    }
+
+    private void updateIntegrity(double progress) {
+        Timeline update = new Timeline(
+            new KeyFrame(Duration.millis(250),
+                new KeyValue(integrityBar.progressProperty(), progress, Interpolator.EASE_BOTH))
+        );
+        update.play();
+        integrityPercent.setText((int) Math.round(progress * 100) + "%");
+    }
+
+    private void updatePowerUps(List<String> powerUps) {
+        for (int i = 0; i < powerUpSlots.size(); i++) {
+            StackPane slot = powerUpSlots.get(i);
+            slot.getChildren().clear();
+            String text = i < powerUps.size() ? powerUps.get(i) : "EMPTY";
+            Label label = CyberTheme.hudLabel(text, 9, i < powerUps.size() ? CyberTheme.CYAN : CyberTheme.TEXT_DIM);
+            label.setWrapText(true);
+            slot.getChildren().add(label);
+        }
+    }
+}
