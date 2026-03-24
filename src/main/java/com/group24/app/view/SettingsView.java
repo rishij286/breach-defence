@@ -1,4 +1,4 @@
-package com.group24.app.view;
+﻿package com.group24.app.view;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
