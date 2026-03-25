@@ -415,6 +415,7 @@ public class GameplayScreen extends StackPane {
                 new GameplayState.AttackLaneState(1, 0.28, true, List.of("encryption", "password", "protocol"))
             ),
             null,
+            null,
             null
         );
     }
@@ -436,6 +437,7 @@ public class GameplayScreen extends StackPane {
                 new GameplayState.AttackLaneState(1, 0.52, false, List.of("firewall", "database")),
                 new GameplayState.AttackLaneState(2, 0.33, true, List.of("authentication", "malware", "exploit"))
             ),
+            null,
             null,
             null
         );
@@ -459,6 +461,7 @@ public class GameplayScreen extends StackPane {
                 new GameplayState.AttackLaneState(2, 0.39, false, List.of("database", "malware", "exploit")),
                 new GameplayState.AttackLaneState(3, 0.58, true, List.of("authentication", "firewall"))
             ),
+            null,
             null,
             null
         );

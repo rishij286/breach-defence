@@ -19,6 +19,7 @@ import java.util.List;
  * @param lanes visible attack lanes
  * @param survivalSeconds elapsed survival time in Endless Mode; {@code null} in demo levels
  * @param endlessDifficultyTier zero-based difficulty step (increases every 60s in Endless); {@code null} if not endless
+ * @param endlessWordTimeRemainingSeconds seconds until the current word times out (breach); {@code null} if not endless
  */
 public record GameplayState(
     double systemIntegrity,
@@ -34,7 +35,8 @@ public record GameplayState(
     List<String> powerUps,
     List<AttackLaneState> lanes,
     Integer survivalSeconds,
-    Integer endlessDifficultyTier
+    Integer endlessDifficultyTier,
+    Double endlessWordTimeRemainingSeconds
 ) {
 
     /**

@@ -208,6 +208,17 @@ public final class EndlessModeEngine {
         return timeSinceDifficultyStep / DIFFICULTY_INTERVAL_SEC;
     }
 
+    /**
+     * Estimated seconds until the current word breaches (attack bar reaches 100%).
+     */
+    public double getSecondsUntilWordBreach() {
+        if (isGameOver() || attackSpeed <= 1e-9) {
+            return 0;
+        }
+        double remaining = 1.0 - attackProgress;
+        return Math.max(0, remaining / attackSpeed);
+    }
+
     public boolean handleTypedChar(char c) {
         if (currentWord == null || currentWord.isEmpty() || isGameOver()) {
             return false;
@@ -289,7 +300,8 @@ public final class EndlessModeEngine {
             List.of(),
             List.of(new GameplayState.AttackLaneState(1, attackProgress, true, displayWords)),
             sec,
-            difficultyTier
+            difficultyTier,
+            getSecondsUntilWordBreach()
         );
     }
 }
