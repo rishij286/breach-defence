@@ -7,12 +7,10 @@ import java.util.Set;
 
 import com.group24.app.service.MenuMusicPlayer;
 
-import javafx.beans.InvalidationListener;
-import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 /**
@@ -104,28 +102,13 @@ public class SceneNavigator {
      */
     public void register(SceneType sceneType, Parent root, String title, double designWidth, double designHeight) {
         if (root instanceof Region region) {
-            region.setMinSize(designWidth, designHeight);
-            region.setMaxSize(designWidth, designHeight);
+            region.setMinSize(800, 520);
             region.setPrefSize(designWidth, designHeight);
+            region.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         }
 
-        StackPane scaleWrapper = new StackPane(root);
-        scaleWrapper.setStyle("-fx-background-color: #050A0F;");
-        scaleWrapper.setAlignment(Pos.CENTER);
-
-        InvalidationListener scaleListener = obs -> {
-            double w = scaleWrapper.getWidth();
-            double h = scaleWrapper.getHeight();
-            if (w > 0 && h > 0) {
-                double s = Math.min(w / designWidth, h / designHeight);
-                root.setScaleX(s);
-                root.setScaleY(s);
-            }
-        };
-        scaleWrapper.widthProperty().addListener(scaleListener);
-        scaleWrapper.heightProperty().addListener(scaleListener);
-
-        Scene scene = new Scene(scaleWrapper, designWidth, designHeight);
+        Scene scene = new Scene(root, designWidth, designHeight);
+        scene.setFill(Color.web("#050A0F"));
         scene.getProperties().put(TITLE_KEY, title);
         scenes.put(sceneType, scene);
     }

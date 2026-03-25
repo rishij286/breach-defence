@@ -45,6 +45,9 @@ public class PlayerDashboardView extends StackPane {
 
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
+        shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        shell.prefWidthProperty().bind(widthProperty().subtract(16));
+        shell.prefHeightProperty().bind(heightProperty().subtract(16));
 
         changeAvatarButton = secondaryButton("Change Avatar");
         logoutButton = dangerButton("LOGOUT");
@@ -54,6 +57,7 @@ public class PlayerDashboardView extends StackPane {
         shell.setTop(buildTopNav());
         shell.setCenter(buildMainContent());
 
+        StackPane.setAlignment(shell, Pos.TOP_LEFT);
         getChildren().add(shell);
     }
 
@@ -90,9 +94,11 @@ public class PlayerDashboardView extends StackPane {
     private HBox buildMainContent() {
         HBox root = new HBox(8);
         root.setAlignment(Pos.TOP_LEFT);
+        root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         VBox left = new VBox(6);
         left.setFillWidth(true);
+        left.setMaxHeight(Double.MAX_VALUE);
         HBox.setHgrow(left, Priority.ALWAYS);
 
         VBox endlessEntry = buildEndlessModeEntry();
@@ -124,6 +130,7 @@ public class PlayerDashboardView extends StackPane {
 
         VBox progressPanel = panel(6, 8);
         progressPanel.setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(progressPanel, Priority.ALWAYS);
         progressPanel.getChildren().add(sectionTitle("WPM PROGRESS OVER TIME"));
         progressPanel.getChildren().add(progressChart());
 
@@ -172,8 +179,10 @@ public class PlayerDashboardView extends StackPane {
         left.getChildren().addAll(stats, progressPanel, achievementsPanel);
 
         VBox right = buildProfileSettingsPanel();
-        right.setPrefWidth(250);
-        right.setMinWidth(250);
+        right.setPrefWidth(280);
+        right.setMinWidth(260);
+        right.setMaxWidth(340);
+        right.setMaxHeight(Double.MAX_VALUE);
 
         root.getChildren().addAll(left, right);
         return root;
@@ -198,7 +207,9 @@ public class PlayerDashboardView extends StackPane {
 
     private VBox buildProfileSettingsPanel() {
         VBox profilePanel = panel(7, 8);
-        profilePanel.setPrefWidth(250);
+        profilePanel.setPrefWidth(280);
+        profilePanel.setMaxHeight(Double.MAX_VALUE);
+        profilePanel.setFillWidth(true);
 
         profilePanel.getChildren().add(sectionTitle("PROFILE SETTINGS"));
 
@@ -232,7 +243,10 @@ public class PlayerDashboardView extends StackPane {
         quickStats.getChildren().add(infoRow("Favorite Mode:", "Classic"));
         quickStats.getChildren().add(infoRow("Rank:", "#1,247"));
 
-        profilePanel.getChildren().addAll(quickStats, logoutButton);
+        Region profileStretch = new Region();
+        VBox.setVgrow(profileStretch, Priority.ALWAYS);
+
+        profilePanel.getChildren().addAll(quickStats, profileStretch, logoutButton);
         return profilePanel;
     }
 
@@ -258,10 +272,13 @@ public class PlayerDashboardView extends StackPane {
     private VBox progressChart() {
         VBox wrapper = panel(4, 6);
         wrapper.setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(wrapper, Priority.ALWAYS);
 
         Pane chart = new Pane();
-        chart.setPrefSize(548, 112);
         chart.setMinHeight(112);
+        chart.setPrefHeight(160);
+        chart.setMaxHeight(Double.MAX_VALUE);
+        VBox.setVgrow(chart, Priority.ALWAYS);
         chart.setStyle(
             "-fx-border-color: " + BORDER + ";" +
             "-fx-border-width: 1;" +

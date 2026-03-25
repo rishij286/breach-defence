@@ -2,6 +2,7 @@ package com.group24.app.view;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -49,7 +50,10 @@ public class TutorialView extends StackPane {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.TOP_CENTER);
 
-        Canvas scanCanvas = new Canvas(900, 600);
+        Canvas scanCanvas = new Canvas();
+        scanCanvas.widthProperty().bind(widthProperty());
+        scanCanvas.heightProperty().bind(heightProperty());
+        StackPane.setAlignment(scanCanvas, Pos.TOP_LEFT);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
 
@@ -72,14 +76,19 @@ public class TutorialView extends StackPane {
 
         StackPane pageStack = new StackPane();
         for (VBox page : pages) {
-            page.setMaxWidth(840);
+            page.setMaxWidth(1400);
+            page.prefWidthProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.min(Math.max(getWidth() - 48, 400), 1400),
+                widthProperty()));
             StackPane.setAlignment(page, Pos.TOP_CENTER);
             pageStack.getChildren().add(page);
         }
 
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
-        shell.setMaxSize(900, 600);
+        shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        shell.prefWidthProperty().bind(widthProperty());
+        shell.prefHeightProperty().bind(heightProperty());
 
         shell.setTop(buildTopNav());
         shell.setCenter(wrapScroll(pageStack));
@@ -87,6 +96,7 @@ public class TutorialView extends StackPane {
 
         showPage(0);
 
+        StackPane.setAlignment(shell, Pos.TOP_LEFT);
         getChildren().add(shell);
     }
 
@@ -460,12 +470,17 @@ public class TutorialView extends StackPane {
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         Timeline scanlineAnimation = new Timeline(new KeyFrame(Duration.millis(50), event -> {
+            double cw = canvas.getWidth();
+            double ch = canvas.getHeight();
+            if (cw <= 0 || ch <= 0) {
+                return;
+            }
             gc.setFill(Color.web(BG));
-            gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+            gc.fillRect(0, 0, cw, ch);
             gc.setStroke(Color.web("rgba(0, 255, 209, 0.02)"));
             gc.setLineWidth(1);
-            for (int y = 0; y < canvas.getHeight(); y += 3) {
-                gc.strokeLine(0, y, canvas.getWidth(), y);
+            for (int y = 0; y < ch; y += 3) {
+                gc.strokeLine(0, y, cw, y);
             }
         }));
         scanlineAnimation.setCycleCount(Timeline.INDEFINITE);

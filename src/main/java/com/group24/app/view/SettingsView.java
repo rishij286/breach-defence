@@ -29,8 +29,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.util.Duration;
 
-import javafx.scene.control.Slider;
-
 /**
  * Settings view for the Breach Defense application.
  * <p>
@@ -197,7 +195,10 @@ public class SettingsView extends StackPane {
         });
 
         // Create background canvas with scan lines
-        Canvas scanCanvas = new Canvas(1100, 720);
+        Canvas scanCanvas = new Canvas();
+        scanCanvas.widthProperty().bind(widthProperty());
+        scanCanvas.heightProperty().bind(heightProperty());
+        StackPane.setAlignment(scanCanvas, Pos.TOP_LEFT);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
 
@@ -346,7 +347,9 @@ public class SettingsView extends StackPane {
         // Create main content pane
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
-        shell.setMaxSize(1100, 720);
+        shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        shell.prefWidthProperty().bind(widthProperty());
+        shell.prefHeightProperty().bind(heightProperty());
 
         // Top navigation bar
         shell.setTop(buildTopNav());
@@ -357,6 +360,7 @@ public class SettingsView extends StackPane {
         // Bottom status bar
         shell.setBottom(buildBottomBar());
 
+        StackPane.setAlignment(shell, Pos.TOP_LEFT);
         getChildren().add(shell);
     }
 
@@ -421,8 +425,8 @@ public class SettingsView extends StackPane {
         addTab(tabBar, tabContent, "GAMEPLAY", buildGameplayCard());
         addTab(tabBar, tabContent, "DISPLAY", buildDisplayCard());
         addTab(tabBar, tabContent, "AUDIO", buildAudioCard());
-        addTab(tabBar, tabContent, "PARENT/TEACHER", buildParentTeacherCard());
-        addTab(tabBar, tabContent, "ACCOUNT", buildAccountCard());
+        addTab(tabBar, tabContent, "PARENT/TEACHER", wrapTabVerticallyCentered(buildParentTeacherCard()));
+        addTab(tabBar, tabContent, "ACCOUNT", wrapTabVerticallyCentered(buildAccountCard()));
 
         if (!tabButtons.isEmpty() && !tabContent.getChildren().isEmpty()) {
             selectTab(tabButtons.get(0), tabContent.getChildren().get(0), tabContent);
@@ -432,10 +436,17 @@ public class SettingsView extends StackPane {
         return contentArea;
     }
 
-    private void addTab(HBox tabBar, StackPane tabContent, String title, VBox panel) {
-        panel.setPadding(new Insets(14, 16, 14, 16));
-        panel.setStyle("-fx-background-color: transparent;");
-        panel.setMaxWidth(Double.MAX_VALUE);
+    private void addTab(HBox tabBar, StackPane tabContent, String title, Node panel) {
+        if (panel instanceof VBox vbox) {
+            vbox.setPadding(new Insets(14, 16, 14, 16));
+            vbox.setStyle("-fx-background-color: transparent;");
+            vbox.setMaxWidth(Double.MAX_VALUE);
+        } else {
+            panel.setStyle("-fx-background-color: transparent;");
+            if (panel instanceof Region region) {
+                region.setMaxWidth(Double.MAX_VALUE);
+            }
+        }
 
         Button tab = new Button(title);
         tab.setStyle(tabStyle(false));
@@ -448,6 +459,23 @@ public class SettingsView extends StackPane {
 
         tab.setOnAction(event -> selectTab(tab, panel, tabContent));
         tabBar.getChildren().add(tab);
+    }
+
+    /**
+     * Centers sparse tab content vertically (and horizontally) inside the tab pane.
+     */
+    private StackPane wrapTabVerticallyCentered(VBox inner) {
+        VBox.setVgrow(inner, Priority.NEVER);
+        inner.setMaxHeight(Region.USE_PREF_SIZE);
+        inner.setPadding(new Insets(14, 16, 14, 16));
+        inner.setStyle("-fx-background-color: transparent;");
+        inner.setMaxWidth(560);
+        inner.setSpacing(8);
+
+        StackPane wrap = new StackPane(inner);
+        wrap.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        StackPane.setAlignment(inner, Pos.CENTER);
+        return wrap;
     }
 
     private void selectTab(Button selectedTab, Node selectedPanel, StackPane tabContent) {
@@ -523,6 +551,7 @@ public class SettingsView extends StackPane {
 
     private VBox buildParentTeacherCard() {
         VBox card = buildCard("PARENT/TEACHER CONTROLS");
+        card.setSpacing(8);
         card.getChildren().addAll(
             comboRow("Session Time Limit", sessionTimeLimitComboBox),
             checkRow("Restrict Difficulty", restrictDifficultyCheckBox),
@@ -536,21 +565,19 @@ public class SettingsView extends StackPane {
 
     private VBox buildAccountCard() {
         VBox card = buildCard("ACCOUNT");
+        card.setSpacing(8);
 
-        StackPane body = new StackPane();
-        VBox.setVgrow(body, Priority.ALWAYS);
-
-        VBox form = new VBox(12);
-        form.setMaxWidth(520);
+        VBox form = new VBox(10);
+        form.setAlignment(Pos.CENTER_LEFT);
+        form.setMaxWidth(480);
         form.setFillWidth(true);
         form.getChildren().addAll(
             textRow("Username", usernameField),
             fullWidthButton(changeUsernameButton),
             fullWidthButton(logoutButton)
         );
-        body.getChildren().add(form);
 
-        card.getChildren().add(body);
+        card.getChildren().add(form);
         return card;
     }
 
@@ -878,12 +905,17 @@ public class SettingsView extends StackPane {
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         Timeline scanlineAnimation = new Timeline(new KeyFrame(Duration.millis(50), event -> {
+            double cw = canvas.getWidth();
+            double ch = canvas.getHeight();
+            if (cw <= 0 || ch <= 0) {
+                return;
+            }
             gc.setFill(Color.web(BG));
-            gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+            gc.fillRect(0, 0, cw, ch);
             gc.setStroke(Color.web("rgba(0, 255, 209, 0.02)"));
             gc.setLineWidth(1);
-            for (int y = 0; y < canvas.getHeight(); y += 3) {
-                gc.strokeLine(0, y, canvas.getWidth(), y);
+            for (int y = 0; y < ch; y += 3) {
+                gc.strokeLine(0, y, cw, y);
             }
         }));
         scanlineAnimation.setCycleCount(Timeline.INDEFINITE);

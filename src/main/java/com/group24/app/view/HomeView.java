@@ -73,15 +73,29 @@ public class HomeView extends StackPane {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.TOP_CENTER);
 
-        Canvas scanCanvas = new Canvas(1280, 820);
+        Canvas scanCanvas = new Canvas();
+        scanCanvas.widthProperty().bind(widthProperty());
+        scanCanvas.heightProperty().bind(heightProperty());
+        StackPane.setAlignment(scanCanvas, Pos.TOP_LEFT);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
-        getChildren().add(buildHexGrid(1280, 820));
-        getChildren().add(CyberDecor.buildFrameCorners(1280, 820));
+
+        Pane hexPane = new Pane();
+        CyberDecor.bindHexBackdrop(this, hexPane, CYAN);
+        getChildren().add(hexPane);
+
+        Pane corners = CyberDecor.buildResizableFrameCorners();
+        StackPane.setAlignment(corners, Pos.TOP_LEFT);
+        corners.prefWidthProperty().bind(widthProperty());
+        corners.prefHeightProperty().bind(heightProperty());
+        corners.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        getChildren().add(corners);
 
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
-        shell.setMaxSize(1280, 820);
+        shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        shell.prefWidthProperty().bind(widthProperty());
+        shell.prefHeightProperty().bind(heightProperty());
 
         settingsButton      = iconButton("⚙");
         profileButton       = iconButton("👤");
@@ -127,7 +141,7 @@ public class HomeView extends StackPane {
 
         applyMissionBriefing(MissionMode.STORY_OPS);
 
-        StackPane.setAlignment(shell, Pos.CENTER);
+        StackPane.setAlignment(shell, Pos.TOP_LEFT);
         getChildren().add(shell);
     }
 
@@ -235,8 +249,10 @@ public class HomeView extends StackPane {
         rightCol.getChildren().addAll(buildMissionCard(), startMissionButton, buildMissionModeRow());
 
         row1.getChildren().addAll(leftCol, rightCol);
+        VBox.setVgrow(row1, Priority.ALWAYS);
 
-        body.getChildren().addAll(row1, buildTrackerPanel());
+        VBox tracker = buildTrackerPanel();
+        body.getChildren().addAll(row1, tracker);
         return body;
     }
 
@@ -259,7 +275,7 @@ public class HomeView extends StackPane {
 
         StackPane avatarWrap = new StackPane(avatar);
         avatarWrap.setAlignment(Pos.CENTER);
-
+    
         HBox userBar = new HBox();
         userBar.setAlignment(Pos.CENTER);
         userBar.setPadding(new Insets(6, 10, 6, 10));
@@ -678,49 +694,23 @@ public class HomeView extends StackPane {
         return p;
     }
 
-    // ── Hex grid ───────────────────────────────────────────────────────────────
-    private Pane buildHexGrid(double w, double h) {
-        Pane pane = new Pane();
-        pane.setMouseTransparent(true);
-        pane.setPrefSize(w, h);
-        double size = 28, hexW = size * 2, hexH = Math.sqrt(3) * size;
-        java.util.Random rng = new java.util.Random(42);
-        for (double x = -hexW; x < w + hexW; x += hexW * 0.75) {
-            int col = (int) Math.round(x / (hexW * 0.75));
-            for (double y = -hexH; y < h + hexH; y += hexH) {
-                double oy = col % 2 == 0 ? 0 : hexH / 2;
-                double alpha = rng.nextDouble() * 0.055 + 0.015;
-                Polygon hex = hexagon(x + hexW / 2, y + oy + hexH / 2, size);
-                hex.setFill(Color.TRANSPARENT);
-                hex.setStroke(Color.web(CYAN, alpha));
-                hex.setStrokeWidth(0.7);
-                pane.getChildren().add(hex);
-            }
-        }
-        return pane;
-    }
-
-    // FIX 2: getPoints().addAll() — Double[] cannot be passed to Polygon(double...)
-    private Polygon hexagon(double cx, double cy, double r) {
-        Polygon p = new Polygon();
-        for (int i = 0; i < 6; i++) {
-            double a = Math.PI / 180.0 * (60 * i - 30);
-            p.getPoints().addAll(cx + r * Math.cos(a), cy + r * Math.sin(a));
-        }
-        return p;
-    }
-
     // ── Scanlines ──────────────────────────────────────────────────────────────
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
-        double w = canvas.getWidth(), h = canvas.getHeight();
         double[] offset = {0};
         new AnimationTimer() {
             @Override public void handle(long now) {
+                double w = canvas.getWidth();
+                double h = canvas.getHeight();
+                if (w <= 0 || h <= 0) {
+                    return;
+                }
                 gc.clearRect(0, 0, w, h);
                 gc.setStroke(Color.web(CYAN, 0.018));
                 gc.setLineWidth(1);
-                for (double y = 0; y < h; y += 3) gc.strokeLine(0, y, w, y);
+                for (double y = 0; y < h; y += 3) {
+                    gc.strokeLine(0, y, w, y);
+                }
                 double by = (offset[0] % (h + 60)) - 30;
                 gc.setFill(new LinearGradient(0, by, 0, by + 60, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.TRANSPARENT),

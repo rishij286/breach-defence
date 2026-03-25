@@ -35,7 +35,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
-import javafx.scene.shape.Line;
 import javafx.util.Duration;
 import javafx.application.Platform;
 
@@ -73,15 +72,28 @@ public class GameplayScreen extends StackPane {
         setStyle("-fx-background-color: " + CyberTheme.BG + ";");
         setAlignment(Pos.CENTER);
 
-        Canvas scanCanvas = new Canvas(1280, 820);
+        Canvas scanCanvas = new Canvas();
+        scanCanvas.widthProperty().bind(widthProperty());
+        scanCanvas.heightProperty().bind(heightProperty());
+        StackPane.setAlignment(scanCanvas, Pos.TOP_LEFT);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
-        getChildren().add(buildGridOverlay(1280, 820));
-        getChildren().add(CyberDecor.buildFrameCorners(1280, 820));
+
+        Pane gridPane = new Pane();
+        CyberDecor.bindGameplayGrid(this, gridPane);
+        getChildren().add(gridPane);
+
+        Pane corners = CyberDecor.buildResizableFrameCorners();
+        StackPane.setAlignment(corners, Pos.TOP_LEFT);
+        corners.prefWidthProperty().bind(widthProperty());
+        corners.prefHeightProperty().bind(heightProperty());
+        corners.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        getChildren().add(corners);
 
         shell = new BorderPane();
-        shell.setMaxWidth(1220);
-        shell.setMaxHeight(820);
+        shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        shell.prefWidthProperty().bind(widthProperty());
+        shell.prefHeightProperty().bind(heightProperty());
         shell.setPadding(new Insets(20));
 
         topHud = new TopHud();
@@ -111,6 +123,7 @@ public class GameplayScreen extends StackPane {
         fadeTransition.setToValue(1);
         fadeTransition.play();
 
+        StackPane.setAlignment(shell, Pos.TOP_LEFT);
         getChildren().add(shell);
 
         pauseOverlay = buildPauseOverlay();
@@ -534,25 +547,6 @@ public class GameplayScreen extends StackPane {
         overlay.getChildren().add(modal);
         StackPane.setAlignment(modal, Pos.CENTER);
         return overlay;
-    }
-
-    private Pane buildGridOverlay(double width, double height) {
-        Pane pane = new Pane();
-        pane.setPickOnBounds(false);
-        pane.setMouseTransparent(true);
-        pane.setPrefSize(width, height);
-
-        for (double x = 80; x < width; x += 80) {
-            Line line = new Line(x, 0, x, height);
-            line.setStroke(Color.web(CyberTheme.CYAN, 0.05));
-            pane.getChildren().add(line);
-        }
-        for (double y = 70; y < height; y += 70) {
-            Line line = new Line(0, y, width, y);
-            line.setStroke(Color.web(CyberTheme.CYAN, 0.04));
-            pane.getChildren().add(line);
-        }
-        return pane;
     }
 
     private void startScanlines(Canvas canvas) {
