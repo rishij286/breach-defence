@@ -275,8 +275,8 @@ public class PlayerDashboardView extends StackPane {
         VBox.setVgrow(wrapper, Priority.ALWAYS);
 
         Pane chart = new Pane();
-        chart.setMinHeight(112);
-        chart.setPrefHeight(160);
+        chart.setMinHeight(130);
+        chart.setPrefHeight(170);
         chart.setMaxHeight(Double.MAX_VALUE);
         VBox.setVgrow(chart, Priority.ALWAYS);
         chart.setStyle(
@@ -284,33 +284,68 @@ public class PlayerDashboardView extends StackPane {
             "-fx-border-width: 1;" +
             "-fx-background-color: rgba(0,255,209,0.02);"
         );
+        Runnable redraw = () -> drawProgressChart(chart);
+        chart.widthProperty().addListener((obs, oldV, newV) -> redraw.run());
+        chart.heightProperty().addListener((obs, oldV, newV) -> redraw.run());
+
+        HBox monthsRow = new HBox();
+        monthsRow.setAlignment(Pos.CENTER_LEFT);
+        monthsRow.setMaxWidth(Double.MAX_VALUE);
+        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"};
+        for (String month : months) {
+            Label m = dimLabel(month);
+            m.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(m, Priority.ALWAYS);
+            m.setAlignment(Pos.CENTER);
+            monthsRow.getChildren().add(m);
+        }
+
+        wrapper.getChildren().addAll(chart, monthsRow, dimLabel("Account created: January 15, 2026"));
+        return wrapper;
+    }
+
+    private void drawProgressChart(Pane chart) {
+        double w = chart.getWidth();
+        double h = chart.getHeight();
+        if (w <= 40 || h <= 40) {
+            return;
+        }
+        chart.getChildren().clear();
+
+        double left = 20;
+        double right = 20;
+        double top = 16;
+        double bottom = 16;
+        double plotW = Math.max(1, w - left - right);
+        double plotH = Math.max(1, h - top - bottom);
 
         for (int i = 0; i < 4; i++) {
-            Line grid = new Line(22, 20 + i * 24, 532, 20 + i * 24);
+            double y = top + (plotH * i / 3.0);
+            Line grid = new Line(left, y, left + plotW, y);
             grid.setStroke(Color.web("#4A7A8A", 0.45));
             grid.getStrokeDashArray().addAll(4.0, 4.0);
             chart.getChildren().add(grid);
         }
 
-        double[] x = {28, 86, 142, 205, 267, 332, 394, 457, 520};
-        double[] y = {88, 84, 79, 72, 66, 59, 52, 47, 43};
-        for (int i = 0; i < x.length - 1; i++) {
-            Line segment = new Line(x[i], y[i], x[i + 1], y[i + 1]);
+        // Performance trend points normalized to [0..1] within the plot area.
+        double[] xN = {0.00, 0.12, 0.24, 0.36, 0.48, 0.62, 0.76, 0.88, 1.00};
+        double[] yN = {0.72, 0.68, 0.62, 0.56, 0.50, 0.42, 0.35, 0.30, 0.25};
+        for (int i = 0; i < xN.length - 1; i++) {
+            double x1 = left + (xN[i] * plotW);
+            double y1 = top + (yN[i] * plotH);
+            double x2 = left + (xN[i + 1] * plotW);
+            double y2 = top + (yN[i + 1] * plotH);
+            Line segment = new Line(x1, y1, x2, y2);
             segment.setStroke(Color.web(CYAN, 0.9));
             segment.setStrokeWidth(2.0);
             chart.getChildren().add(segment);
         }
-        for (int i = 0; i < x.length; i++) {
-            Circle dot = new Circle(x[i], y[i], 2.7, Color.web(CYAN));
+        for (int i = 0; i < xN.length; i++) {
+            double x = left + (xN[i] * plotW);
+            double y = top + (yN[i] * plotH);
+            Circle dot = new Circle(x, y, 2.7, Color.web(CYAN));
             chart.getChildren().add(dot);
         }
-
-        Label timeline = dimLabel("Jan      Feb      Mar      Apr      May      Jun      Jul");
-        timeline.setAlignment(Pos.CENTER);
-        timeline.setMaxWidth(Double.MAX_VALUE);
-
-        wrapper.getChildren().addAll(chart, timeline, dimLabel("Account created: January 15, 2026"));
-        return wrapper;
     }
 
     private VBox achievementCard(boolean unlocked, String title, String subtitle) {

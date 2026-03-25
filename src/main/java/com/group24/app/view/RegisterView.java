@@ -66,6 +66,8 @@ public class RegisterView extends StackPane {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.CENTER);
 
+
+
         // ── Background layers ──────────────────────────────────────────────────
         Canvas scanCanvas = new Canvas();
         scanCanvas.widthProperty().bind(widthProperty());
