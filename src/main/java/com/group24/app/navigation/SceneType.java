@@ -22,5 +22,7 @@ public enum SceneType {
     /** Gameplay scene showing active defense rounds */
     GAMEPLAY,
     /** Settings scene for user preferences and configuration */
-    SETTINGS
+    SETTINGS,
+    /** Multi-page operator tutorial (typing rules, HUD explanations) */
+    TUTORIAL
 }

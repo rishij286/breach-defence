@@ -1,5 +1,7 @@
 package com.group24.app.view;
 
+import com.group24.app.model.GameplayState;
+
 import javafx.geometry.Insets;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;

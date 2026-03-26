@@ -9,6 +9,7 @@ import javafx.animation.KeyValue;
 import javafx.animation.ParallelTransition;
 import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -65,17 +66,34 @@ public class RegisterView extends StackPane {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.CENTER);
 
+
+
         // ── Background layers ──────────────────────────────────────────────────
-        Canvas scanCanvas = new Canvas(1280, 820);
+        Canvas scanCanvas = new Canvas();
+        scanCanvas.widthProperty().bind(widthProperty());
+        scanCanvas.heightProperty().bind(heightProperty());
+        StackPane.setAlignment(scanCanvas, Pos.TOP_LEFT);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
-        getChildren().add(buildHexGrid(1280, 820));
-        getChildren().add(CyberDecor.buildFrameCorners(1280, 820));
+
+        Pane hexPane = new Pane();
+        CyberDecor.bindHexBackdrop(this, hexPane, CYAN);
+        getChildren().add(hexPane);
+
+        Pane corners = CyberDecor.buildResizableFrameCorners();
+        StackPane.setAlignment(corners, Pos.TOP_LEFT);
+        corners.prefWidthProperty().bind(widthProperty());
+        corners.prefHeightProperty().bind(heightProperty());
+        corners.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        getChildren().add(corners);
 
         // ── Card ───────────────────────────────────────────────────────────────
         VBox card = new VBox(0);
         card.setAlignment(Pos.TOP_CENTER);
-        card.setMaxWidth(420);
+        card.setMaxWidth(920);
+        card.prefWidthProperty().bind(Bindings.createDoubleBinding(
+            () -> Math.min(Math.max(getWidth() * 0.58, 420), 920),
+            widthProperty()));
         card.setStyle(
             "-fx-background-color: " + PANEL + ";" +
             "-fx-border-color: " + CYAN + ";" +
@@ -97,7 +115,7 @@ public class RegisterView extends StackPane {
         statusLabel          = new Label();
         statusLabel.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 11px;");
         statusLabel.setWrapText(true);
-        statusLabel.setMaxWidth(364);
+        statusLabel.setMaxWidth(Double.MAX_VALUE);
 
         VBox form = new VBox(14);
         form.setPadding(new Insets(20, 28, 6, 28));
@@ -391,51 +409,24 @@ public class RegisterView extends StackPane {
         return d;
     }
 
-    // ── Hex-grid background ────────────────────────────────────────────────────
-
-    private Pane buildHexGrid(double w, double h) {
-        Pane pane = new Pane();
-        pane.setMouseTransparent(true);
-        pane.setPrefSize(w, h);
-        double size = 28, hexW = size * 2, hexH = Math.sqrt(3) * size;
-        java.util.Random rng = new java.util.Random(42);
-        for (double x = -hexW; x < w + hexW; x += hexW * 0.75) {
-            int col = (int) Math.round(x / (hexW * 0.75));
-            for (double y = -hexH; y < h + hexH; y += hexH) {
-                double oy = col % 2 == 0 ? 0 : hexH / 2;
-                double alpha = rng.nextDouble() * 0.07 + 0.02;
-                Polygon hex = hexagon(x + hexW / 2, y + oy + hexH / 2, size);
-                hex.setFill(Color.TRANSPARENT);
-                hex.setStroke(Color.web(CYAN, alpha));
-                hex.setStrokeWidth(0.8);
-                pane.getChildren().add(hex);
-            }
-        }
-        return pane;
-    }
-
-    private Polygon hexagon(double cx, double cy, double r) {
-        double[] pts = new double[12];
-        for (int i = 0; i < 6; i++) {
-            double a = Math.PI / 180 * (60 * i - 30);
-            pts[i * 2]     = cx + r * Math.cos(a);
-            pts[i * 2 + 1] = cy + r * Math.sin(a);
-        }
-        return new Polygon(pts);
-    }
-
     // ── Scanline animation ─────────────────────────────────────────────────────
 
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
-        double w = canvas.getWidth(), h = canvas.getHeight();
         double[] offset = {0};
         new AnimationTimer() {
             @Override public void handle(long now) {
+                double w = canvas.getWidth();
+                double h = canvas.getHeight();
+                if (w <= 0 || h <= 0) {
+                    return;
+                }
                 gc.clearRect(0, 0, w, h);
                 gc.setStroke(Color.web(CYAN, 0.022));
                 gc.setLineWidth(1);
-                for (double y = 0; y < h; y += 3) gc.strokeLine(0, y, w, y);
+                for (double y = 0; y < h; y += 3) {
+                    gc.strokeLine(0, y, w, y);
+                }
                 double by = (offset[0] % (h + 60)) - 30;
                 gc.setFill(new LinearGradient(0, by, 0, by + 60, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.TRANSPARENT),

@@ -1,6 +1,13 @@
 package com.group24.app.view;
 
+import java.util.ArrayList;
 import java.util.List;
+
+import com.group24.app.game.EndlessModeEngine;
+import com.group24.app.model.BreachGameplayEngine;
+import com.group24.app.model.GameplayState;
+import com.group24.app.service.PlayerSession;
+import com.group24.app.service.ProgressSaveService;
 
 import javafx.animation.Animation;
 import javafx.animation.AnimationTimer;
@@ -8,15 +15,19 @@ import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.GaussianBlur;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -28,14 +39,25 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
-import javafx.scene.shape.Line;
 import javafx.util.Duration;
 
 /**
- * Standalone gameplay screen demo for Breach Defense.
+ * Gameplay: breach rounds (sliding hostiles) and Endless Mode (survival, ramping difficulty).
  */
 public class GameplayScreen extends StackPane {
     private static final GaussianBlur PAUSE_BLUR = new GaussianBlur(14);
+
+    private final EndlessModeEngine endlessEngine = new EndlessModeEngine();
+    private AnimationTimer endlessLoopTimer;
+    private boolean endlessModeActive;
+    private int endlessStoredBest;
+    private PlayerSession endlessSession;
+    private ProgressSaveService endlessProgress;
+    private javafx.event.EventHandler<KeyEvent> endlessKeyHandler;
+    private Runnable endlessGameOverHomeAction;
+    private Label gameOverSurvivalLabel;
+    private Label gameOverBestLabel;
+    private final StackPane gameOverOverlay;
 
     private final TopHud topHud;
     private final WaveStatusView waveStatusView;
@@ -46,21 +68,38 @@ public class GameplayScreen extends StackPane {
     private final StackPane pauseOverlay;
     private Button pauseSettingsButton;
     private Button pauseExitButton;
+    private Button completeLevelSaveButton;
     private final ObjectProperty<GameplayState> stateProperty;
+    private final List<AttackLaneView> laneViews = new ArrayList<>();
+    private BreachGameplayEngine engine;
 
     public GameplayScreen() {
         setStyle("-fx-background-color: " + CyberTheme.BG + ";");
         setAlignment(Pos.CENTER);
+        setFocusTraversable(true);
 
-        Canvas scanCanvas = new Canvas(1280, 820);
+        Canvas scanCanvas = new Canvas();
+        scanCanvas.widthProperty().bind(widthProperty());
+        scanCanvas.heightProperty().bind(heightProperty());
+        StackPane.setAlignment(scanCanvas, Pos.TOP_LEFT);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
-        getChildren().add(buildGridOverlay(1280, 820));
-        getChildren().add(CyberDecor.buildFrameCorners(1280, 820));
+
+        Pane gridPane = new Pane();
+        CyberDecor.bindGameplayGrid(this, gridPane);
+        getChildren().add(gridPane);
+
+        Pane corners = CyberDecor.buildResizableFrameCorners();
+        StackPane.setAlignment(corners, Pos.TOP_LEFT);
+        corners.prefWidthProperty().bind(widthProperty());
+        corners.prefHeightProperty().bind(heightProperty());
+        corners.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        getChildren().add(corners);
 
         shell = new BorderPane();
-        shell.setMaxWidth(1220);
-        shell.setMaxHeight(820);
+        shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        shell.prefWidthProperty().bind(widthProperty());
+        shell.prefHeightProperty().bind(heightProperty());
         shell.setPadding(new Insets(20));
 
         topHud = new TopHud();
@@ -90,6 +129,7 @@ public class GameplayScreen extends StackPane {
         fadeTransition.setToValue(1);
         fadeTransition.play();
 
+        StackPane.setAlignment(shell, Pos.TOP_LEFT);
         getChildren().add(shell);
 
         pauseOverlay = buildPauseOverlay();
@@ -97,11 +137,297 @@ public class GameplayScreen extends StackPane {
         pauseOverlay.setManaged(false);
         getChildren().add(pauseOverlay);
 
+        gameOverOverlay = buildGameOverOverlay();
+        gameOverOverlay.setVisible(false);
+        gameOverOverlay.setManaged(false);
+        getChildren().add(gameOverOverlay);
+
         stateProperty = new SimpleObjectProperty<>();
         stateProperty.addListener((obs, oldState, newState) -> renderState(newState));
-        setState(createRoundOneState());
+
+        engine = BreachGameplayEngine.roundOneDefaults();
+        installInputHandlers();
+        startGameLoop();
+        syncStateFromEngine();
 
         topHud.getPauseButton().setOnAction(event -> showPauseOverlay());
+
+        sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                Platform.runLater(this::requestFocus);
+            }
+        });
+    }
+
+    private void installInputHandlers() {
+        addEventFilter(KeyEvent.KEY_TYPED, event -> {
+            if (endlessModeActive || pauseOverlay.isVisible() || engine.isGameOver()) {
+                return;
+            }
+            String ch = event.getCharacter();
+            if (ch != null && !ch.isEmpty()) {
+                char c = ch.charAt(0);
+                if (!Character.isISOControl(c)) {
+                    engine.onCharacterTyped(ch);
+                    event.consume();
+                }
+            }
+        });
+        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (endlessModeActive || pauseOverlay.isVisible() || engine.isGameOver()) {
+                return;
+            }
+            if (event.getCode() == KeyCode.BACK_SPACE) {
+                engine.onBackspace();
+                event.consume();
+            } else if (event.getCode() == KeyCode.TAB) {
+                engine.cycleActiveLane();
+                syncStateFromEngine();
+                event.consume();
+            }
+        });
+    }
+
+    private void startGameLoop() {
+        final long[] lastNanos = { System.nanoTime() };
+        AnimationTimer timer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (endlessModeActive) {
+                    return;
+                }
+                double dt = (now - lastNanos[0]) / 1_000_000_000.0;
+                lastNanos[0] = now;
+                if (dt > 0.2) {
+                    dt = 0.2;
+                }
+                long wallMs = System.currentTimeMillis();
+                engine.setPaused(pauseOverlay.isVisible());
+                if (!pauseOverlay.isVisible()) {
+                    engine.tick(dt, wallMs);
+                }
+                syncStateFromEngine();
+                boolean over = engine.isGameOver();
+                if (over) {
+                    gameOverSurvivalLabel.setText("CONTAINMENT FAILURE");
+                    gameOverBestLabel.setText("System integrity depleted.");
+                    gameOverOverlay.setVisible(true);
+                    gameOverOverlay.setManaged(true);
+                    shell.setEffect(PAUSE_BLUR);
+                } else if (!pauseOverlay.isVisible()) {
+                    shell.setEffect(null);
+                }
+            }
+        };
+        timer.start();
+    }
+
+    private void syncStateFromEngine() {
+        setState(engine.toGameplayState(System.currentTimeMillis()));
+    }
+
+    /**
+     * Resets breach demo and exits Endless Mode.
+     */
+    public void startDemoMode() {
+        stopEndlessLoop();
+        hideGameOverOverlay();
+        endlessModeActive = false;
+        endlessSession = null;
+        endlessProgress = null;
+        removeEndlessKeys();
+        engine = BreachGameplayEngine.roundOneDefaults();
+        syncStateFromEngine();
+    }
+
+    /** Two-lane breach demo. */
+    public void startTwoLaneDemoMode() {
+        stopEndlessLoop();
+        hideGameOverOverlay();
+        endlessModeActive = false;
+        endlessSession = null;
+        endlessProgress = null;
+        removeEndlessKeys();
+        engine = BreachGameplayEngine.twoLaneDefaults();
+        syncStateFromEngine();
+    }
+
+    public void startEndlessMode(PlayerSession session, ProgressSaveService progressSaveService) {
+        if (session == null || session.getLoggedInUser() == null || session.getLoggedInUser().isBlank()) {
+            return;
+        }
+        stopEndlessLoop();
+        hideGameOverOverlay();
+        hidePauseOverlay();
+        endlessSession = session;
+        endlessProgress = progressSaveService;
+        endlessStoredBest = progressSaveService.loadBestSurvivalSeconds(session.getLoggedInUser());
+        session.setBestSurvivalSeconds(Math.max(session.getBestSurvivalSeconds(), endlessStoredBest));
+        endlessEngine.reset();
+        endlessModeActive = true;
+        setState(endlessEngine.toGameplayState(endlessStoredBest));
+        installEndlessKeys();
+        startEndlessLoop();
+        Platform.runLater(this::requestFocus);
+    }
+
+    public void setEndlessGameOverHomeAction(Runnable action) {
+        this.endlessGameOverHomeAction = action;
+    }
+
+    private void startEndlessLoop() {
+        stopEndlessLoop();
+        final long[] lastNano = { System.nanoTime() };
+        endlessLoopTimer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (!endlessModeActive || gameOverOverlay.isVisible()) {
+                    lastNano[0] = now;
+                    return;
+                }
+                if (!isGameplaySceneActive()) {
+                    lastNano[0] = now;
+                    return;
+                }
+                if (pauseOverlay.isVisible()) {
+                    lastNano[0] = now;
+                    return;
+                }
+                double dt = (now - lastNano[0]) / 1.0e9;
+                lastNano[0] = now;
+                if (dt > 0.25) {
+                    dt = 0.25;
+                }
+                endlessEngine.tick(dt);
+                setState(endlessEngine.toGameplayState(endlessStoredBest));
+                if (endlessEngine.isGameOver()) {
+                    onEndlessGameOver();
+                }
+            }
+        };
+        endlessLoopTimer.start();
+    }
+
+    private boolean isGameplaySceneActive() {
+        Scene scene = getScene();
+        return scene != null && scene.getWindow() != null && scene.getWindow().isShowing();
+    }
+
+    private void stopEndlessLoop() {
+        if (endlessLoopTimer != null) {
+            endlessLoopTimer.stop();
+            endlessLoopTimer = null;
+        }
+    }
+
+    private void installEndlessKeys() {
+        removeEndlessKeys();
+        endlessKeyHandler = event -> {
+            if (!endlessModeActive || pauseOverlay.isVisible() || gameOverOverlay.isVisible()) {
+                return;
+            }
+            if (event.getCode() == KeyCode.BACK_SPACE) {
+                endlessEngine.handleBackspace();
+                setState(endlessEngine.toGameplayState(endlessStoredBest));
+                event.consume();
+                return;
+            }
+            String text = event.getText();
+            if (text != null && !text.isEmpty()) {
+                char c = text.charAt(0);
+                if (Character.isLetterOrDigit(c) || c == '_' || c == '-') {
+                    endlessEngine.handleTypedChar(c);
+                    setState(endlessEngine.toGameplayState(endlessStoredBest));
+                    event.consume();
+                }
+            }
+        };
+        addEventFilter(KeyEvent.KEY_PRESSED, endlessKeyHandler);
+    }
+
+    private void removeEndlessKeys() {
+        if (endlessKeyHandler != null) {
+            removeEventFilter(KeyEvent.KEY_PRESSED, endlessKeyHandler);
+            endlessKeyHandler = null;
+        }
+    }
+
+    private void onEndlessGameOver() {
+        stopEndlessLoop();
+        endlessModeActive = false;
+        int survived = endlessEngine.getSurvivalSecondsInt();
+        if (endlessSession != null) {
+            endlessSession.recordBestSurvivalSecondsIfBetter(survived);
+        }
+        setState(endlessEngine.toGameplayState(endlessStoredBest));
+        if (endlessSession != null) {
+            endlessSession.recordGameplaySnapshot(getState());
+        }
+        if (endlessProgress != null && endlessSession != null) {
+            endlessProgress.save(endlessSession);
+        }
+        endlessStoredBest = Math.max(endlessStoredBest, survived);
+        int displayBest = endlessSession != null ? Math.max(endlessSession.getBestSurvivalSeconds(), survived) : survived;
+        gameOverSurvivalLabel.setText("SURVIVAL TIME: " + formatClock(survived));
+        gameOverBestLabel.setText("BEST SURVIVAL: " + formatClock(displayBest));
+        gameOverOverlay.setVisible(true);
+        gameOverOverlay.setManaged(true);
+        shell.setEffect(PAUSE_BLUR);
+    }
+
+    private static String formatClock(int totalSeconds) {
+        int m = totalSeconds / 60;
+        int s = totalSeconds % 60;
+        return String.format("%02d:%02d", m, s);
+    }
+
+    private void hideGameOverOverlay() {
+        shell.setEffect(null);
+        gameOverOverlay.setVisible(false);
+        gameOverOverlay.setManaged(false);
+    }
+
+    private StackPane buildGameOverOverlay() {
+        StackPane overlay = new StackPane();
+        overlay.setStyle("-fx-background-color: rgba(2,6,10,0.55);");
+        overlay.setPickOnBounds(true);
+
+        VBox modal = new VBox(14);
+        modal.setAlignment(Pos.CENTER);
+        modal.setMaxWidth(380);
+        modal.setPadding(new Insets(28, 28, 28, 28));
+        modal.setStyle(CyberTheme.panelStyle());
+        modal.setEffect(CyberTheme.strongGlow());
+
+        Label title = CyberTheme.hudLabel("SYSTEM BREACH — GAME OVER", 22, CyberTheme.RED);
+        title.setStyle(title.getStyle() + "-fx-letter-spacing: 1.4;");
+        gameOverSurvivalLabel = CyberTheme.hudLabel("SURVIVAL TIME: 00:00", 16, CyberTheme.TEXT);
+        gameOverBestLabel = CyberTheme.metaLabel("BEST SURVIVAL: 00:00");
+
+        Button homeButton = CyberTheme.accentButton("RETURN TO HOME");
+        homeButton.setMaxWidth(Double.MAX_VALUE);
+        homeButton.setPrefHeight(48);
+        homeButton.setOnAction(event -> {
+            hideGameOverOverlay();
+            startDemoMode();
+            if (endlessGameOverHomeAction != null) {
+                endlessGameOverHomeAction.run();
+            }
+        });
+
+        modal.getChildren().addAll(title, gameOverSurvivalLabel, gameOverBestLabel, homeButton);
+        overlay.getChildren().add(modal);
+        StackPane.setAlignment(modal, Pos.CENTER);
+        return overlay;
+    }
+
+    public void bindPlayerSession(PlayerSession session) {
+        stateProperty.addListener((obs, oldState, newState) -> {
+            if (newState != null) {
+                session.recordGameplaySnapshot(newState);
+            }
+        });
+        session.recordGameplaySnapshot(getState());
     }
 
     public ObjectProperty<GameplayState> stateProperty() {
@@ -120,6 +446,14 @@ public class GameplayScreen extends StackPane {
         return topHud.getExitButton();
     }
 
+    public Button getSaveButton() {
+        return topHud.getSaveButton();
+    }
+
+    public Button getCompleteLevelSaveButton() {
+        return completeLevelSaveButton;
+    }
+
     public Button getPauseSettingsButton() {
         return pauseSettingsButton;
     }
@@ -135,69 +469,23 @@ public class GameplayScreen extends StackPane {
     }
 
     public void hidePauseOverlay() {
-        shell.setEffect(null);
         pauseOverlay.setVisible(false);
         pauseOverlay.setManaged(false);
+        if (!gameOverOverlay.isVisible()) {
+            shell.setEffect(null);
+        }
     }
 
     public static GameplayState createRoundOneState() {
-        return new GameplayState(
-            0.92,
-            1850,
-            8420,
-            "ROUND 1",
-            1,
-            3,
-            0.22,
-            3,
-            "LOW",
-            61,
-            List.of("SHIELD", "BOOST"),
-            List.of(
-                new GameplayState.AttackLaneState(1, 0.28, true, List.of("encryption", "password", "protocol"))
-            )
-        );
+        return BreachGameplayEngine.roundOneDefaults().toGameplayState(System.currentTimeMillis());
     }
 
     public static GameplayState createTwoLaneState() {
-        return new GameplayState(
-            0.74,
-            6240,
-            12450,
-            "ROUND 2",
-            2,
-            3,
-            0.58,
-            6,
-            "MEDIUM",
-            78,
-            List.of("EMP", "PATCH", "FREEZE"),
-            List.of(
-                new GameplayState.AttackLaneState(1, 0.52, false, List.of("firewall", "database")),
-                new GameplayState.AttackLaneState(2, 0.33, true, List.of("authentication", "malware", "exploit"))
-            )
-        );
+        return BreachGameplayEngine.twoLaneDefaults().toGameplayState(System.currentTimeMillis());
     }
 
     public static GameplayState createThreeLaneState() {
-        return new GameplayState(
-            0.48,
-            12940,
-            18760,
-            "ROUND 3",
-            3,
-            3,
-            0.86,
-            10,
-            "HIGH",
-            92,
-            List.of("PURGE", "SCRAMBLE", "OVERCLOCK"),
-            List.of(
-                new GameplayState.AttackLaneState(1, 0.68, false, List.of("encryption", "phishing")),
-                new GameplayState.AttackLaneState(2, 0.39, false, List.of("database", "malware", "exploit")),
-                new GameplayState.AttackLaneState(3, 0.58, true, List.of("authentication", "firewall"))
-            )
-        );
+        return BreachGameplayEngine.threeLaneDefaults().toGameplayState(System.currentTimeMillis());
     }
 
     private void renderState(GameplayState state) {
@@ -208,15 +496,23 @@ public class GameplayScreen extends StackPane {
         topHud.applyState(state);
         waveStatusView.applyState(state);
         systemCoreView.applyState(state);
-        lanesBox.getChildren().clear();
-        for (GameplayState.AttackLaneState laneState : state.lanes()) {
+
+        List<GameplayState.AttackLaneState> lanes = state.lanes();
+        while (laneViews.size() < lanes.size()) {
             AttackLaneView laneView = new AttackLaneView();
-            laneView.applyState(laneState);
             laneView.setMaxWidth(Double.MAX_VALUE);
             VBox.setVgrow(laneView, Priority.NEVER);
+            laneViews.add(laneView);
             lanesBox.getChildren().add(laneView);
         }
-        laneArea.setAlignment(state.lanes().size() < 3 ? Pos.CENTER : Pos.TOP_CENTER);
+        while (laneViews.size() > lanes.size()) {
+            AttackLaneView removed = laneViews.remove(laneViews.size() - 1);
+            lanesBox.getChildren().remove(removed);
+        }
+        for (int i = 0; i < lanes.size(); i++) {
+            laneViews.get(i).applyState(lanes.get(i));
+        }
+        laneArea.setAlignment(lanes.size() < 3 ? Pos.CENTER : Pos.TOP_CENTER);
     }
 
     private VBox buildSectionHeader() {
@@ -264,10 +560,15 @@ public class GameplayScreen extends StackPane {
         Label title = CyberTheme.hudLabel("GAME PAUSED", 24, CyberTheme.CYAN);
         title.setStyle(title.getStyle() + "-fx-letter-spacing: 2.2;");
 
+        Label hint = CyberTheme.metaLabel("TAB — switch lane  ·  BACKSPACE — clear prefix");
+
         Button resumeButton = CyberTheme.accentButton("RESUME");
         resumeButton.setMaxWidth(Double.MAX_VALUE);
         resumeButton.setPrefHeight(48);
         resumeButton.setOnAction(event -> hidePauseOverlay());
+
+        completeLevelSaveButton = CyberTheme.accentButton("END LEVEL & SAVE");
+        completeLevelSaveButton.setMaxWidth(Double.MAX_VALUE);
 
         pauseSettingsButton = CyberTheme.accentButton("SETTINGS");
         pauseSettingsButton.setMaxWidth(Double.MAX_VALUE);
@@ -275,29 +576,11 @@ public class GameplayScreen extends StackPane {
         pauseExitButton = CyberTheme.accentButton("EXIT TO HOME");
         pauseExitButton.setMaxWidth(Double.MAX_VALUE);
 
-        modal.getChildren().addAll(title, resumeButton, pauseSettingsButton, pauseExitButton);
+        modal.getChildren().addAll(
+            title, hint, resumeButton, completeLevelSaveButton, pauseSettingsButton, pauseExitButton);
         overlay.getChildren().add(modal);
         StackPane.setAlignment(modal, Pos.CENTER);
         return overlay;
-    }
-
-    private Pane buildGridOverlay(double width, double height) {
-        Pane pane = new Pane();
-        pane.setPickOnBounds(false);
-        pane.setMouseTransparent(true);
-        pane.setPrefSize(width, height);
-
-        for (double x = 80; x < width; x += 80) {
-            Line line = new Line(x, 0, x, height);
-            line.setStroke(Color.web(CyberTheme.CYAN, 0.05));
-            pane.getChildren().add(line);
-        }
-        for (double y = 70; y < height; y += 70) {
-            Line line = new Line(0, y, width, y);
-            line.setStroke(Color.web(CyberTheme.CYAN, 0.04));
-            pane.getChildren().add(line);
-        }
-        return pane;
     }
 
     private void startScanlines(Canvas canvas) {

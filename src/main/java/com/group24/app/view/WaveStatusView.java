@@ -1,5 +1,7 @@
 package com.group24.app.view;
 
+import com.group24.app.model.GameplayState;
+
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -21,6 +23,8 @@ public class WaveStatusView extends VBox {
     private final Label waveValue;
     private final Label threatsValue;
     private final Label threatLevelValue;
+    private final Label wordTimeValue;
+    private final VBox wordTimeBox;
     private final ProgressBar waveProgressBar;
 
     public WaveStatusView() {
@@ -47,10 +51,17 @@ public class WaveStatusView extends VBox {
         threatLevelValue = CyberTheme.hudLabel("LOW", 13, CyberTheme.AMBER);
         severityBox.getChildren().add(threatLevelValue);
 
+        wordTimeBox = new VBox(4);
+        wordTimeBox.getChildren().add(CyberTheme.metaLabel("WORD TIME LEFT"));
+        wordTimeValue = CyberTheme.hudLabel("—", 17, CyberTheme.CYAN_SOFT);
+        wordTimeBox.getChildren().add(wordTimeValue);
+        wordTimeBox.setVisible(false);
+        wordTimeBox.setManaged(false);
+
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        topRow.getChildren().addAll(waveBox, threatBox, severityBox, spacer);
+        topRow.getChildren().addAll(waveBox, threatBox, severityBox, wordTimeBox, spacer);
 
         waveProgressBar = new ProgressBar(0.15);
         waveProgressBar.setPrefHeight(7);
@@ -61,15 +72,46 @@ public class WaveStatusView extends VBox {
     }
 
     public void applyState(GameplayState state) {
-        waveValue.setText("WAVE " + state.currentWave() + " / " + state.totalWaves());
-        threatsValue.setText(String.format("%02d HOSTILES", state.threatsRemaining()));
-        threatLevelValue.setText(state.threatLevel());
+        if (state.survivalSeconds() != null) {
+            int sec = state.survivalSeconds();
+            waveValue.setText(String.format("SURVIVAL %02d:%02d", sec / 60, sec % 60));
+            threatsValue.setText(String.format("HEALTH %d  |  NEXT RAMP IN %ds",
+                state.threatsRemaining(),
+                Math.max(0, (int) Math.ceil(60 * (1.0 - state.waveProgress())))));
+            threatLevelValue.setText(state.threatLevel());
+
+            Double wordT = state.endlessWordTimeRemainingSeconds();
+            if (wordT != null) {
+                wordTimeBox.setVisible(true);
+                wordTimeBox.setManaged(true);
+                double t = Math.max(0, wordT);
+                wordTimeValue.setText(String.format("%.1f s", t));
+                String color = t <= 2.0 ? CyberTheme.RED : (t <= 4.0 ? CyberTheme.AMBER : CyberTheme.CYAN_SOFT);
+                wordTimeValue.setStyle("-fx-font-family: 'Courier New';"
+                    + "-fx-font-size: 17px;"
+                    + "-fx-font-weight: bold;"
+                    + "-fx-text-fill: " + color + ";");
+            } else {
+                wordTimeBox.setVisible(false);
+                wordTimeBox.setManaged(false);
+            }
+        } else {
+            wordTimeBox.setVisible(false);
+            wordTimeBox.setManaged(false);
+            waveValue.setText("WAVE " + state.currentWave() + " / " + state.totalWaves());
+            // In breach/demo rounds, derive HOSTILES from the actual lane word chips
+            // to ensure the HUD stays consistent with what the player sees.
+            int hostileCount = state.lanes() == null ? 0
+                : state.lanes().stream().mapToInt(l -> l.words() == null ? 0 : l.words().size()).sum();
+            threatsValue.setText(String.format("%02d HOSTILES", hostileCount));
+            threatLevelValue.setText(state.threatLevel());
+        }
         threatLevelValue.setStyle("-fx-font-family: 'Courier New';"
             + "-fx-font-size: 13px;"
             + "-fx-font-weight: bold;"
             + "-fx-text-fill: " + switch (state.threatLevel()) {
                 case "LOW" -> CyberTheme.AMBER;
-                case "HIGH" -> CyberTheme.RED;
+                case "HIGH", "EXTREME" -> CyberTheme.RED;
                 default -> CyberTheme.CYAN;
             } + ";");
 

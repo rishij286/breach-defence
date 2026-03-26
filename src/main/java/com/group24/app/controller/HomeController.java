@@ -1,7 +1,11 @@
 package com.group24.app.controller;
 
+import com.group24.app.game.MissionMode;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.PlayerSession;
+import com.group24.app.service.ProgressSaveService;
+import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 
 /**
@@ -17,16 +21,30 @@ public class HomeController {
 
     private final HomeView view;
     private final SceneNavigator navigator;
+    private final PlayerSession playerSession;
+    private final ProgressSaveService progressSaveService;
+    private final GameplayScreen gameplayScreen;
+    private final SettingsController settingsController;
 
     /**
      * Creates a new HomeController and binds view actions.
      *
      * @param view the Home view to control
      * @param navigator the scene navigator for handling transitions
+     * @param playerSession current user and stats snapshot for persistence
+     * @param progressSaveService writes progress on logout
+     * @param gameplayScreen used to reset demo state before starting the standard mission
+     * @param settingsController refreshes settings UI when opening the settings scene
      */
-    public HomeController(HomeView view, SceneNavigator navigator) {
+    public HomeController(HomeView view, SceneNavigator navigator,
+                          PlayerSession playerSession, ProgressSaveService progressSaveService,
+                          GameplayScreen gameplayScreen, SettingsController settingsController) {
         this.view = view;
         this.navigator = navigator;
+        this.playerSession = playerSession;
+        this.progressSaveService = progressSaveService;
+        this.gameplayScreen = gameplayScreen;
+        this.settingsController = settingsController;
         bindActions();
     }
 
@@ -37,9 +55,11 @@ public class HomeController {
      * </p>
      */
     private void bindActions() {
-        view.getSettingsButton().setOnAction(event -> navigator.goTo(SceneType.SETTINGS));
+        view.getSettingsButton().setOnAction(event -> {
+            settingsController.prepareForShow();
+            navigator.goTo(SceneType.SETTINGS);
+        });
         view.getStartMissionButton().setOnAction(event -> handleStartMission());
-        view.getChangeModeButton().setOnAction(event -> handleChangeMode());
         view.getHelpButton().setOnAction(event -> handleHelp());
         view.getCreditsButton().setOnAction(event -> handleCredits());
         view.getLogoutButton().setOnAction(event -> handleLogout());
@@ -53,18 +73,14 @@ public class HomeController {
      * </p>
      */
     private void handleStartMission() {
+        MissionMode mode = view.getSelectedMissionMode();
+        switch (mode) {
+            case STORY_OPS -> gameplayScreen.startDemoMode();
+            case WAVE_ASSAULT -> gameplayScreen.startTwoLaneDemoMode();
+            case ENDLESS -> gameplayScreen.startEndlessMode(playerSession, progressSaveService);
+            default -> gameplayScreen.startDemoMode();
+        }
         navigator.goTo(SceneType.GAMEPLAY);
-    }
-
-    /**
-     * Handles change mode button action.
-     * <p>
-     * Placeholder for mode change functionality.
-     * </p>
-     */
-    private void handleChangeMode() {
-        // TODO: Implement mode change logic
-        System.out.println("Change Mode clicked");
     }
 
     /**
@@ -74,8 +90,7 @@ public class HomeController {
      * </p>
      */
     private void handleHelp() {
-        // TODO: Implement help display logic
-        System.out.println("Help clicked");
+        navigator.goTo(SceneType.TUTORIAL);
     }
 
     /**
@@ -96,6 +111,8 @@ public class HomeController {
      * </p>
      */
     private void handleLogout() {
+        progressSaveService.save(playerSession);
+        playerSession.clearLoggedInUser();
         navigator.goTo(SceneType.LOGIN);
     }
 

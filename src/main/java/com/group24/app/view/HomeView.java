@@ -10,8 +10,12 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import com.group24.app.game.MissionMode;
+
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.BorderPane;
@@ -28,6 +32,7 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Polygon;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 
 public class HomeView extends StackPane {
 
@@ -47,7 +52,7 @@ public class HomeView extends StackPane {
     private final Label         missionTitleLabel;
     private final Label         missionDescLabel;
     private final Button        startMissionButton;
-    private final Button        changeModeButton;
+    private final ComboBox<MissionMode> missionModeCombo;
     private final Button        helpButton;
     private final Button        creditsButton;
     private final Button        logoutButton;
@@ -68,15 +73,29 @@ public class HomeView extends StackPane {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.TOP_CENTER);
 
-        Canvas scanCanvas = new Canvas(1280, 820);
+        Canvas scanCanvas = new Canvas();
+        scanCanvas.widthProperty().bind(widthProperty());
+        scanCanvas.heightProperty().bind(heightProperty());
+        StackPane.setAlignment(scanCanvas, Pos.TOP_LEFT);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
-        getChildren().add(buildHexGrid(1280, 820));
-        getChildren().add(CyberDecor.buildFrameCorners(1280, 820));
+
+        Pane hexPane = new Pane();
+        CyberDecor.bindHexBackdrop(this, hexPane, CYAN);
+        getChildren().add(hexPane);
+
+        Pane corners = CyberDecor.buildResizableFrameCorners();
+        StackPane.setAlignment(corners, Pos.TOP_LEFT);
+        corners.prefWidthProperty().bind(widthProperty());
+        corners.prefHeightProperty().bind(heightProperty());
+        corners.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        getChildren().add(corners);
 
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
-        shell.setMaxSize(1280, 820);
+        shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        shell.prefWidthProperty().bind(widthProperty());
+        shell.prefHeightProperty().bind(heightProperty());
 
         settingsButton      = iconButton("⚙");
         profileButton       = iconButton("👤");
@@ -104,7 +123,7 @@ public class HomeView extends StackPane {
         for (int i = 0; i < 3; i++) achievementSlots[i] = achievementSlot();
 
         startMissionButton = primaryButton("▶  PRIMARY: START MISSION");
-        changeModeButton   = secondaryButton("⇄  CHANGE MODE");
+        missionModeCombo = createMissionModeCombo();
         overallProgress    = cyberProgressBar(0.45);
 
         shell.setCenter(buildBody());
@@ -120,7 +139,9 @@ public class HomeView extends StackPane {
         ft.setDelay(Duration.millis(100));
         ft.play();
 
-        StackPane.setAlignment(shell, Pos.CENTER);
+        applyMissionBriefing(MissionMode.STORY_OPS);
+
+        StackPane.setAlignment(shell, Pos.TOP_LEFT);
         getChildren().add(shell);
     }
 
@@ -144,7 +165,15 @@ public class HomeView extends StackPane {
     public void setStartMissionLabel(String s)     { startMissionButton.setText("▶  " + s.toUpperCase()); }
 
     public Button getStartMissionButton()    { return startMissionButton; }
-    public Button getChangeModeButton()      { return changeModeButton; }
+
+    public ComboBox<MissionMode> getMissionModeCombo() {
+        return missionModeCombo;
+    }
+
+    public MissionMode getSelectedMissionMode() {
+        MissionMode m = missionModeCombo.getValue();
+        return m != null ? m : MissionMode.STORY_OPS;
+    }
     public Button getHelpButton()            { return helpButton; }
     public Button getCreditsButton()         { return creditsButton; }
     public Button getLogoutButton()          { return logoutButton; }
@@ -217,11 +246,13 @@ public class HomeView extends StackPane {
 
         VBox rightCol = new VBox(10);
         HBox.setHgrow(rightCol, Priority.ALWAYS);
-        rightCol.getChildren().addAll(buildMissionCard(), startMissionButton, changeModeButton);
+        rightCol.getChildren().addAll(buildMissionCard(), startMissionButton, buildMissionModeRow());
 
         row1.getChildren().addAll(leftCol, rightCol);
+        VBox.setVgrow(row1, Priority.ALWAYS);
 
-        body.getChildren().addAll(row1, buildTrackerPanel());
+        VBox tracker = buildTrackerPanel();
+        body.getChildren().addAll(row1, tracker);
         return body;
     }
 
@@ -244,7 +275,7 @@ public class HomeView extends StackPane {
 
         StackPane avatarWrap = new StackPane(avatar);
         avatarWrap.setAlignment(Pos.CENTER);
-
+    
         HBox userBar = new HBox();
         userBar.setAlignment(Pos.CENTER);
         userBar.setPadding(new Insets(6, 10, 6, 10));
@@ -297,6 +328,85 @@ public class HomeView extends StackPane {
 
         card.getChildren().addAll(sectionHeader("FEATURED MISSION"), hero, missionTitleLabel, missionDescLabel);
         return card;
+    }
+
+    private VBox buildMissionModeRow() {
+        VBox row = new VBox(6);
+        row.setMaxWidth(Double.MAX_VALUE);
+        row.getChildren().addAll(sectionHeader("MISSION MODE"), missionModeCombo);
+        return row;
+    }
+
+    private ComboBox<MissionMode> createMissionModeCombo() {
+        ComboBox<MissionMode> combo = new ComboBox<>();
+        combo.getItems().addAll(MissionMode.values());
+        combo.getSelectionModel().select(MissionMode.STORY_OPS);
+        combo.setMaxWidth(Double.MAX_VALUE);
+        combo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(MissionMode object) {
+                return object == null ? "" : object.getDisplayName();
+            }
+
+            @Override
+            public MissionMode fromString(String string) {
+                return null;
+            }
+        });
+        applyMissionModeComboStyle(combo);
+        combo.valueProperty().addListener((obs, oldVal, newVal) -> applyMissionBriefing(newVal));
+        return combo;
+    }
+
+    private void applyMissionBriefing(MissionMode mode) {
+        if (mode == null) {
+            return;
+        }
+        setMissionTitle(mode.getOperationName());
+        setMissionDesc(mode.getBriefing());
+    }
+
+    private void applyMissionModeComboStyle(ComboBox<MissionMode> combo) {
+        combo.setStyle(
+            "-fx-font-family: 'Courier New'; "
+                + "-fx-font-size: 11px; "
+                + "-fx-text-fill: " + CYAN + "; "
+                + "-fx-background-color: rgba(6,22,28,0.95); "
+                + "-fx-border-color: " + BORDER + "; "
+                + "-fx-border-width: 1; "
+                + "-fx-padding: 8 10 8 10; "
+                + "-fx-control-inner-background: rgba(6,22,28,0.95);"
+        );
+        combo.setButtonCell(new ListCell<MissionMode>() {
+            @Override
+            protected void updateItem(MissionMode item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item.getDisplayName());
+                }
+                setStyle(
+                    "-fx-text-fill: " + CYAN + "; -fx-background-color: transparent; "
+                        + "-fx-font-family: 'Courier New'; -fx-font-size: 11px;"
+                );
+            }
+        });
+        combo.setCellFactory(lv -> new ListCell<MissionMode>() {
+            @Override
+            protected void updateItem(MissionMode item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item.getDisplayName());
+                }
+                setStyle(
+                    "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: rgba(0,255,209,0.06); "
+                        + "-fx-font-family: 'Courier New'; -fx-font-size: 11px;"
+                );
+            }
+        });
     }
 
     private VBox buildTrackerPanel() {
@@ -584,49 +694,23 @@ public class HomeView extends StackPane {
         return p;
     }
 
-    // ── Hex grid ───────────────────────────────────────────────────────────────
-    private Pane buildHexGrid(double w, double h) {
-        Pane pane = new Pane();
-        pane.setMouseTransparent(true);
-        pane.setPrefSize(w, h);
-        double size = 28, hexW = size * 2, hexH = Math.sqrt(3) * size;
-        java.util.Random rng = new java.util.Random(42);
-        for (double x = -hexW; x < w + hexW; x += hexW * 0.75) {
-            int col = (int) Math.round(x / (hexW * 0.75));
-            for (double y = -hexH; y < h + hexH; y += hexH) {
-                double oy = col % 2 == 0 ? 0 : hexH / 2;
-                double alpha = rng.nextDouble() * 0.055 + 0.015;
-                Polygon hex = hexagon(x + hexW / 2, y + oy + hexH / 2, size);
-                hex.setFill(Color.TRANSPARENT);
-                hex.setStroke(Color.web(CYAN, alpha));
-                hex.setStrokeWidth(0.7);
-                pane.getChildren().add(hex);
-            }
-        }
-        return pane;
-    }
-
-    // FIX 2: getPoints().addAll() — Double[] cannot be passed to Polygon(double...)
-    private Polygon hexagon(double cx, double cy, double r) {
-        Polygon p = new Polygon();
-        for (int i = 0; i < 6; i++) {
-            double a = Math.PI / 180.0 * (60 * i - 30);
-            p.getPoints().addAll(cx + r * Math.cos(a), cy + r * Math.sin(a));
-        }
-        return p;
-    }
-
     // ── Scanlines ──────────────────────────────────────────────────────────────
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
-        double w = canvas.getWidth(), h = canvas.getHeight();
         double[] offset = {0};
         new AnimationTimer() {
             @Override public void handle(long now) {
+                double w = canvas.getWidth();
+                double h = canvas.getHeight();
+                if (w <= 0 || h <= 0) {
+                    return;
+                }
                 gc.clearRect(0, 0, w, h);
                 gc.setStroke(Color.web(CYAN, 0.018));
                 gc.setLineWidth(1);
-                for (double y = 0; y < h; y += 3) gc.strokeLine(0, y, w, y);
+                for (double y = 0; y < h; y += 3) {
+                    gc.strokeLine(0, y, w, y);
+                }
                 double by = (offset[0] % (h + 60)) - 30;
                 gc.setFill(new LinearGradient(0, by, 0, by + 60, false, CycleMethod.NO_CYCLE,
                     new Stop(0, Color.TRANSPARENT),
@@ -638,3 +722,6 @@ public class HomeView extends StackPane {
         }.start();
     }
 }
+
+
+

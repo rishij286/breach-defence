@@ -29,8 +29,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.util.Duration;
 
-import javafx.scene.control.Slider;
-
 /**
  * Settings view for the Breach Defense application.
  * <p>
@@ -197,7 +195,11 @@ public class SettingsView extends StackPane {
         });
 
         // Create background canvas with scan lines
-        Canvas scanCanvas = new Canvas(1100, 720);
+        Canvas scanCanvas = new Canvas();
+        scanCanvas.widthProperty().bind(widthProperty());
+        scanCanvas.heightProperty().bind(heightProperty());
+        scanCanvas.setMouseTransparent(true);
+        StackPane.setAlignment(scanCanvas, Pos.TOP_LEFT);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
 
@@ -346,7 +348,9 @@ public class SettingsView extends StackPane {
         // Create main content pane
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
-        shell.setMaxSize(1100, 720);
+        shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        shell.prefWidthProperty().bind(widthProperty());
+        shell.prefHeightProperty().bind(heightProperty());
 
         // Top navigation bar
         shell.setTop(buildTopNav());
@@ -357,6 +361,7 @@ public class SettingsView extends StackPane {
         // Bottom status bar
         shell.setBottom(buildBottomBar());
 
+        StackPane.setAlignment(shell, Pos.TOP_LEFT);
         getChildren().add(shell);
     }
 
@@ -421,8 +426,8 @@ public class SettingsView extends StackPane {
         addTab(tabBar, tabContent, "GAMEPLAY", buildGameplayCard());
         addTab(tabBar, tabContent, "DISPLAY", buildDisplayCard());
         addTab(tabBar, tabContent, "AUDIO", buildAudioCard());
-        addTab(tabBar, tabContent, "PARENT/TEACHER", buildParentTeacherCard());
-        addTab(tabBar, tabContent, "ACCOUNT", buildAccountCard());
+        addTab(tabBar, tabContent, "PARENT/TEACHER", wrapTabVerticallyCentered(buildParentTeacherCard()));
+        addTab(tabBar, tabContent, "ACCOUNT", wrapTabVerticallyCentered(buildAccountCard()));
 
         if (!tabButtons.isEmpty() && !tabContent.getChildren().isEmpty()) {
             selectTab(tabButtons.get(0), tabContent.getChildren().get(0), tabContent);
@@ -432,10 +437,17 @@ public class SettingsView extends StackPane {
         return contentArea;
     }
 
-    private void addTab(HBox tabBar, StackPane tabContent, String title, VBox panel) {
-        panel.setPadding(new Insets(14, 16, 14, 16));
-        panel.setStyle("-fx-background-color: transparent;");
-        panel.setMaxWidth(Double.MAX_VALUE);
+    private void addTab(HBox tabBar, StackPane tabContent, String title, Node panel) {
+        if (panel instanceof VBox vbox) {
+            vbox.setPadding(new Insets(14, 16, 14, 16));
+            vbox.setStyle("-fx-background-color: transparent;");
+            vbox.setMaxWidth(Double.MAX_VALUE);
+        } else {
+            panel.setStyle("-fx-background-color: transparent;");
+            if (panel instanceof Region region) {
+                region.setMaxWidth(Double.MAX_VALUE);
+            }
+        }
 
         Button tab = new Button(title);
         tab.setStyle(tabStyle(false));
@@ -448,6 +460,23 @@ public class SettingsView extends StackPane {
 
         tab.setOnAction(event -> selectTab(tab, panel, tabContent));
         tabBar.getChildren().add(tab);
+    }
+
+    /**
+     * Centers sparse tab content vertically (and horizontally) inside the tab pane.
+     */
+    private StackPane wrapTabVerticallyCentered(VBox inner) {
+        VBox.setVgrow(inner, Priority.NEVER);
+        inner.setMaxHeight(Region.USE_PREF_SIZE);
+        inner.setPadding(new Insets(14, 16, 14, 16));
+        inner.setStyle("-fx-background-color: transparent;");
+        inner.setMaxWidth(560);
+        inner.setSpacing(8);
+
+        StackPane wrap = new StackPane(inner);
+        wrap.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        StackPane.setAlignment(inner, Pos.CENTER);
+        return wrap;
     }
 
     private void selectTab(Button selectedTab, Node selectedPanel, StackPane tabContent) {
@@ -523,6 +552,7 @@ public class SettingsView extends StackPane {
 
     private VBox buildParentTeacherCard() {
         VBox card = buildCard("PARENT/TEACHER CONTROLS");
+        card.setSpacing(8);
         card.getChildren().addAll(
             comboRow("Session Time Limit", sessionTimeLimitComboBox),
             checkRow("Restrict Difficulty", restrictDifficultyCheckBox),
@@ -536,21 +566,19 @@ public class SettingsView extends StackPane {
 
     private VBox buildAccountCard() {
         VBox card = buildCard("ACCOUNT");
+        card.setSpacing(8);
 
-        StackPane body = new StackPane();
-        VBox.setVgrow(body, Priority.ALWAYS);
-
-        VBox form = new VBox(12);
-        form.setMaxWidth(520);
+        VBox form = new VBox(10);
+        form.setAlignment(Pos.CENTER_LEFT);
+        form.setMaxWidth(480);
         form.setFillWidth(true);
         form.getChildren().addAll(
             textRow("Username", usernameField),
             fullWidthButton(changeUsernameButton),
             fullWidthButton(logoutButton)
         );
-        body.getChildren().add(form);
 
-        card.getChildren().add(body);
+        card.getChildren().add(form);
         return card;
     }
 
@@ -878,12 +906,17 @@ public class SettingsView extends StackPane {
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         Timeline scanlineAnimation = new Timeline(new KeyFrame(Duration.millis(50), event -> {
+            double cw = canvas.getWidth();
+            double ch = canvas.getHeight();
+            if (cw <= 0 || ch <= 0) {
+                return;
+            }
             gc.setFill(Color.web(BG));
-            gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+            gc.fillRect(0, 0, cw, ch);
             gc.setStroke(Color.web("rgba(0, 255, 209, 0.02)"));
             gc.setLineWidth(1);
-            for (int y = 0; y < canvas.getHeight(); y += 3) {
-                gc.strokeLine(0, y, canvas.getWidth(), y);
+            for (int y = 0; y < ch; y += 3) {
+                gc.strokeLine(0, y, cw, y);
             }
         }));
         scanlineAnimation.setCycleCount(Timeline.INDEFINITE);
@@ -932,8 +965,91 @@ public class SettingsView extends StackPane {
     public void showInfo(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Settings");
-        alert.setHeaderText("Success");
+        alert.setHeaderText(null);
         alert.setContentText(message);
+        alert.setResizable(true);
+        alert.getDialogPane().setPrefWidth(480);
         alert.showAndWait();
+    }
+
+    /** Shows a notice dialog (e.g. feature not available). */
+    public void showNotice(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.setResizable(true);
+        alert.getDialogPane().setPrefWidth(460);
+        alert.showAndWait();
+    }
+
+    /**
+     * Resets gameplay, display, audio, parent/teacher, and typing controls to defaults.
+     * The username field is set to {@code usernameForField} (typically the logged-in id).
+     */
+    public void resetControlsToDefaults(String usernameForField) {
+        usernameField.setText(usernameForField != null && !usernameForField.isBlank() ? usernameForField : "");
+
+        difficultyComboBox.getSelectionModel().select("Normal");
+        startingLivesSlider.setValue(3);
+        wordSpeedSlider.setValue(5.5);
+        powerUpsEnabledCheckBox.setSelected(true);
+        showAttackProgressCheckBox.setSelected(false);
+        tutorialModeCheckBox.setSelected(false);
+
+        screenModeComboBox.getSelectionModel().selectFirst();
+        resolutionComboBox.getSelectionModel().selectFirst();
+        colorThemeComboBox.getSelectionModel().selectFirst();
+        showFpsCheckBox.setSelected(false);
+        screenShakeEffectsCheckBox.setSelected(true);
+
+        volumeSlider.setValue(100);
+        musicVolumeSlider.setValue(100);
+        sfxVolumeSlider.setValue(100);
+        muteAllCheckBox.setSelected(false);
+        backgroundMusicCheckBox.setSelected(true);
+
+        modeComboBox.getSelectionModel().selectFirst();
+        languageComboBox.getSelectionModel().selectFirst();
+        punctuationCheckBox.setSelected(false);
+        numbersCheckBox.setSelected(false);
+
+        sessionTimeLimitComboBox.getSelectionModel().selectFirst();
+        restrictDifficultyCheckBox.setSelected(false);
+        requireBreaksCheckBox.setSelected(false);
+        progressReportsCheckBox.setSelected(true);
+
+        usePowerUp1Field.setText("L1");
+        usePowerUp2Field.setText("F2");
+        usePowerUp3Field.setText("F3");
+        soundOnKeypressCheckBox.setSelected(true);
+    }
+
+    public Button getResetDefaultsButton() {
+        return resetDefaultsButton;
+    }
+
+    public Button getChangeUsernameButton() {
+        return changeUsernameButton;
+    }
+
+    public Button getChangePinButton() {
+        return changePinButton;
+    }
+
+    public Button getViewActivityLogButton() {
+        return viewActivityLogButton;
+    }
+
+    public ComboBox<String> getScreenModeComboBox() {
+        return screenModeComboBox;
+    }
+
+    public ComboBox<String> getResolutionComboBox() {
+        return resolutionComboBox;
+    }
+
+    public Slider getMusicVolumeSlider() {
+        return musicVolumeSlider;
     }
 }
