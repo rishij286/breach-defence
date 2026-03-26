@@ -1,8 +1,11 @@
 package com.group24.app.view;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.group24.app.game.EndlessModeEngine;
+import com.group24.app.model.BreachGameplayEngine;
+import com.group24.app.model.GameplayState;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
 
@@ -12,10 +15,12 @@ import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
@@ -29,17 +34,15 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.Scene;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.util.Duration;
-import javafx.application.Platform;
 
 /**
- * Standalone gameplay screen demo for Breach Defense, including Endless Mode (survival, ramping difficulty).
+ * Gameplay: breach rounds (sliding hostiles) and Endless Mode (survival, ramping difficulty).
  */
 public class GameplayScreen extends StackPane {
     private static final GaussianBlur PAUSE_BLUR = new GaussianBlur(14);
@@ -54,7 +57,7 @@ public class GameplayScreen extends StackPane {
     private Runnable endlessGameOverHomeAction;
     private Label gameOverSurvivalLabel;
     private Label gameOverBestLabel;
-    private StackPane gameOverOverlay;
+    private final StackPane gameOverOverlay;
 
     private final TopHud topHud;
     private final WaveStatusView waveStatusView;
@@ -67,10 +70,13 @@ public class GameplayScreen extends StackPane {
     private Button pauseExitButton;
     private Button completeLevelSaveButton;
     private final ObjectProperty<GameplayState> stateProperty;
+    private final List<AttackLaneView> laneViews = new ArrayList<>();
+    private BreachGameplayEngine engine;
 
     public GameplayScreen() {
         setStyle("-fx-background-color: " + CyberTheme.BG + ";");
         setAlignment(Pos.CENTER);
+        setFocusTraversable(true);
 
         Canvas scanCanvas = new Canvas();
         scanCanvas.widthProperty().bind(widthProperty());
@@ -136,17 +142,92 @@ public class GameplayScreen extends StackPane {
         gameOverOverlay.setManaged(false);
         getChildren().add(gameOverOverlay);
 
-        setFocusTraversable(true);
-
         stateProperty = new SimpleObjectProperty<>();
         stateProperty.addListener((obs, oldState, newState) -> renderState(newState));
-        setState(createRoundOneState());
+
+        engine = BreachGameplayEngine.roundOneDefaults();
+        installInputHandlers();
+        startGameLoop();
+        syncStateFromEngine();
 
         topHud.getPauseButton().setOnAction(event -> showPauseOverlay());
+
+        sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                Platform.runLater(this::requestFocus);
+            }
+        });
+    }
+
+    private void installInputHandlers() {
+        addEventFilter(KeyEvent.KEY_TYPED, event -> {
+            if (endlessModeActive || pauseOverlay.isVisible() || engine.isGameOver()) {
+                return;
+            }
+            String ch = event.getCharacter();
+            if (ch != null && !ch.isEmpty()) {
+                char c = ch.charAt(0);
+                if (!Character.isISOControl(c)) {
+                    engine.onCharacterTyped(ch);
+                    event.consume();
+                }
+            }
+        });
+        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (endlessModeActive || pauseOverlay.isVisible() || engine.isGameOver()) {
+                return;
+            }
+            if (event.getCode() == KeyCode.BACK_SPACE) {
+                engine.onBackspace();
+                event.consume();
+            } else if (event.getCode() == KeyCode.TAB) {
+                engine.cycleActiveLane();
+                syncStateFromEngine();
+                event.consume();
+            }
+        });
+    }
+
+    private void startGameLoop() {
+        final long[] lastNanos = { System.nanoTime() };
+        AnimationTimer timer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (endlessModeActive) {
+                    return;
+                }
+                double dt = (now - lastNanos[0]) / 1_000_000_000.0;
+                lastNanos[0] = now;
+                if (dt > 0.2) {
+                    dt = 0.2;
+                }
+                long wallMs = System.currentTimeMillis();
+                engine.setPaused(pauseOverlay.isVisible());
+                if (!pauseOverlay.isVisible()) {
+                    engine.tick(dt, wallMs);
+                }
+                syncStateFromEngine();
+                boolean over = engine.isGameOver();
+                if (over) {
+                    gameOverSurvivalLabel.setText("CONTAINMENT FAILURE");
+                    gameOverBestLabel.setText("System integrity depleted.");
+                    gameOverOverlay.setVisible(true);
+                    gameOverOverlay.setManaged(true);
+                    shell.setEffect(PAUSE_BLUR);
+                } else if (!pauseOverlay.isVisible()) {
+                    shell.setEffect(null);
+                }
+            }
+        };
+        timer.start();
+    }
+
+    private void syncStateFromEngine() {
+        setState(engine.toGameplayState(System.currentTimeMillis()));
     }
 
     /**
-     * Resets to the static demo round (exits Endless Mode and stops the live loop).
+     * Resets breach demo and exits Endless Mode.
      */
     public void startDemoMode() {
         stopEndlessLoop();
@@ -155,10 +236,11 @@ public class GameplayScreen extends StackPane {
         endlessSession = null;
         endlessProgress = null;
         removeEndlessKeys();
-        setState(createRoundOneState());
+        engine = BreachGameplayEngine.roundOneDefaults();
+        syncStateFromEngine();
     }
 
-    /** Standard demo with two attack lanes (non-endless). */
+    /** Two-lane breach demo. */
     public void startTwoLaneDemoMode() {
         stopEndlessLoop();
         hideGameOverOverlay();
@@ -166,13 +248,10 @@ public class GameplayScreen extends StackPane {
         endlessSession = null;
         endlessProgress = null;
         removeEndlessKeys();
-        setState(createTwoLaneState());
+        engine = BreachGameplayEngine.twoLaneDefaults();
+        syncStateFromEngine();
     }
 
-    /**
-     * Begins Endless Mode: low difficulty, ramp every 60s, survive until health reaches zero.
-     * Requires a logged-in user for saving best survival time.
-     */
     public void startEndlessMode(PlayerSession session, ProgressSaveService progressSaveService) {
         if (session == null || session.getLoggedInUser() == null || session.getLoggedInUser().isBlank()) {
             return;
@@ -198,7 +277,7 @@ public class GameplayScreen extends StackPane {
 
     private void startEndlessLoop() {
         stopEndlessLoop();
-        final long[] lastNano = {System.nanoTime()};
+        final long[] lastNano = { System.nanoTime() };
         endlessLoopTimer = new AnimationTimer() {
             @Override
             public void handle(long now) {
@@ -342,9 +421,6 @@ public class GameplayScreen extends StackPane {
         return overlay;
     }
 
-    /**
-     * Keeps {@link PlayerSession} in sync whenever gameplay state changes (for logout saves).
-     */
     public void bindPlayerSession(PlayerSession session) {
         stateProperty.addListener((obs, oldState, newState) -> {
             if (newState != null) {
@@ -393,78 +469,23 @@ public class GameplayScreen extends StackPane {
     }
 
     public void hidePauseOverlay() {
-        shell.setEffect(null);
         pauseOverlay.setVisible(false);
         pauseOverlay.setManaged(false);
+        if (!gameOverOverlay.isVisible()) {
+            shell.setEffect(null);
+        }
     }
 
     public static GameplayState createRoundOneState() {
-        return new GameplayState(
-            0.92,
-            1850,
-            8420,
-            "ROUND 1",
-            1,
-            3,
-            0.22,
-            3,
-            "LOW",
-            61,
-            List.of("SHIELD", "BOOST"),
-            List.of(
-                new GameplayState.AttackLaneState(1, 0.28, true, List.of("encryption", "password", "protocol"), null, false)
-            ),
-            null,
-            null,
-            null
-        );
+        return BreachGameplayEngine.roundOneDefaults().toGameplayState(System.currentTimeMillis());
     }
 
     public static GameplayState createTwoLaneState() {
-        return new GameplayState(
-            0.74,
-            6240,
-            12450,
-            "ROUND 2",
-            2,
-            3,
-            0.58,
-            6,
-            "MEDIUM",
-            78,
-            List.of("EMP", "PATCH", "FREEZE"),
-            List.of(
-                new GameplayState.AttackLaneState(1, 0.52, false, List.of("firewall", "database"), null, false),
-                new GameplayState.AttackLaneState(2, 0.33, true, List.of("authentication", "malware", "exploit"), null, false)
-            ),
-            null,
-            null,
-            null
-        );
+        return BreachGameplayEngine.twoLaneDefaults().toGameplayState(System.currentTimeMillis());
     }
 
     public static GameplayState createThreeLaneState() {
-        return new GameplayState(
-            0.48,
-            12940,
-            18760,
-            "ROUND 3",
-            3,
-            3,
-            0.86,
-            10,
-            "HIGH",
-            92,
-            List.of("PURGE", "SCRAMBLE", "OVERCLOCK"),
-            List.of(
-                new GameplayState.AttackLaneState(1, 0.68, false, List.of("encryption", "phishing"), null, false),
-                new GameplayState.AttackLaneState(2, 0.39, false, List.of("database", "malware", "exploit"), null, false),
-                new GameplayState.AttackLaneState(3, 0.58, true, List.of("authentication", "firewall"), null, false)
-            ),
-            null,
-            null,
-            null
-        );
+        return BreachGameplayEngine.threeLaneDefaults().toGameplayState(System.currentTimeMillis());
     }
 
     private void renderState(GameplayState state) {
@@ -475,15 +496,23 @@ public class GameplayScreen extends StackPane {
         topHud.applyState(state);
         waveStatusView.applyState(state);
         systemCoreView.applyState(state);
-        lanesBox.getChildren().clear();
-        for (GameplayState.AttackLaneState laneState : state.lanes()) {
+
+        List<GameplayState.AttackLaneState> lanes = state.lanes();
+        while (laneViews.size() < lanes.size()) {
             AttackLaneView laneView = new AttackLaneView();
-            laneView.applyState(laneState);
             laneView.setMaxWidth(Double.MAX_VALUE);
             VBox.setVgrow(laneView, Priority.NEVER);
+            laneViews.add(laneView);
             lanesBox.getChildren().add(laneView);
         }
-        laneArea.setAlignment(state.lanes().size() < 3 ? Pos.CENTER : Pos.TOP_CENTER);
+        while (laneViews.size() > lanes.size()) {
+            AttackLaneView removed = laneViews.remove(laneViews.size() - 1);
+            lanesBox.getChildren().remove(removed);
+        }
+        for (int i = 0; i < lanes.size(); i++) {
+            laneViews.get(i).applyState(lanes.get(i));
+        }
+        laneArea.setAlignment(lanes.size() < 3 ? Pos.CENTER : Pos.TOP_CENTER);
     }
 
     private VBox buildSectionHeader() {
@@ -531,10 +560,15 @@ public class GameplayScreen extends StackPane {
         Label title = CyberTheme.hudLabel("GAME PAUSED", 24, CyberTheme.CYAN);
         title.setStyle(title.getStyle() + "-fx-letter-spacing: 2.2;");
 
+        Label hint = CyberTheme.metaLabel("TAB — switch lane  ·  BACKSPACE — clear prefix");
+
         Button resumeButton = CyberTheme.accentButton("RESUME");
         resumeButton.setMaxWidth(Double.MAX_VALUE);
         resumeButton.setPrefHeight(48);
         resumeButton.setOnAction(event -> hidePauseOverlay());
+
+        completeLevelSaveButton = CyberTheme.accentButton("END LEVEL & SAVE");
+        completeLevelSaveButton.setMaxWidth(Double.MAX_VALUE);
 
         pauseSettingsButton = CyberTheme.accentButton("SETTINGS");
         pauseSettingsButton.setMaxWidth(Double.MAX_VALUE);
@@ -542,11 +576,8 @@ public class GameplayScreen extends StackPane {
         pauseExitButton = CyberTheme.accentButton("EXIT TO HOME");
         pauseExitButton.setMaxWidth(Double.MAX_VALUE);
 
-        completeLevelSaveButton = CyberTheme.accentButton("END LEVEL & SAVE");
-        completeLevelSaveButton.setMaxWidth(Double.MAX_VALUE);
-
         modal.getChildren().addAll(
-            title, resumeButton, completeLevelSaveButton, pauseSettingsButton, pauseExitButton);
+            title, hint, resumeButton, completeLevelSaveButton, pauseSettingsButton, pauseExitButton);
         overlay.getChildren().add(modal);
         StackPane.setAlignment(modal, Pos.CENTER);
         return overlay;

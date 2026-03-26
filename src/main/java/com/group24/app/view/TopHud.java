@@ -3,6 +3,8 @@ package com.group24.app.view;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.group24.app.model.GameplayState;
+
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;

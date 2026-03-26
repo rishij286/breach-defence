@@ -1,0 +1,68 @@
+package com.group24.app.model;
+
+import java.util.List;
+
+/**
+ * Immutable snapshot of gameplay for HUD and lane rendering.
+ *
+ * @param survivalSeconds elapsed survival time in Endless Mode; {@code null} in demo / breach rounds
+ * @param endlessDifficultyTier zero-based difficulty step in Endless; {@code null} if not endless
+ * @param endlessWordTimeRemainingSeconds seconds until current word breaches in Endless; {@code null} if not endless
+ */
+public record GameplayState(
+    double systemIntegrity,
+    int score,
+    int highScore,
+    String level,
+    int currentWave,
+    int totalWaves,
+    double waveProgress,
+    int threatsRemaining,
+    String threatLevel,
+    int wordsPerMinute,
+    List<String> powerUps,
+    List<AttackLaneState> lanes,
+    Integer survivalSeconds,
+    Integer endlessDifficultyTier,
+    Double endlessWordTimeRemainingSeconds
+) {
+
+    /**
+     * Per-word visual state inside a lane (left → right motion uses {@code position01}).
+     *
+     * @param wrongKeyFlash red flash when the player mistyped (Endless)
+     * @param strictPerLetterHighlight per-character “next key” styling (Endless); otherwise prefix split only
+     */
+    public record WordTargetState(
+        String text,
+        double position01,
+        int highlightPrefixLength,
+        boolean wrongKeyFlash,
+        boolean strictPerLetterHighlight
+    ) {
+        public WordTargetState(String text, double position01, int highlightPrefixLength) {
+            this(text, position01, highlightPrefixLength, false, false);
+        }
+
+        public WordTargetState {
+            position01 = Math.max(0.0, Math.min(1.0, position01));
+            highlightPrefixLength = Math.max(0, highlightPrefixLength);
+        }
+    }
+
+    /**
+     * Lane UI state used by the gameplay view.
+     *
+     * @param laneNumber 1-based lane index
+     * @param attackProgress attack advancement from 0.0 to 1.0 (leading hostile)
+     * @param active whether this is the active input lane
+     * @param words word targets with positions along the lane
+     */
+    public record AttackLaneState(
+        int laneNumber,
+        double attackProgress,
+        boolean active,
+        List<WordTargetState> words
+    ) {
+    }
+}
