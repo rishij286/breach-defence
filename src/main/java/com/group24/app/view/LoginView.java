@@ -87,7 +87,7 @@ public class LoginView extends StackPane {
         VBox card = new VBox(0);
         card.setAlignment(Pos.TOP_CENTER);
         card.setFillWidth(true);
-        card.setMaxWidth(560);
+        card.setMaxWidth(460);
         card.prefWidthProperty().bind(Bindings.createDoubleBinding(
             () -> Math.min(Math.max(getWidth() * 0.5, 360), 760),
             widthProperty()));
@@ -129,6 +129,7 @@ public class LoginView extends StackPane {
         // Button area ───────────────────────────────────────────────────────────
         loginButton         = cyberButton("▶  INITIATE BREACH DEFENSE", true);
         createAccountButton = cyberButton("NEW OPERATIVE?  REQUEST CLEARANCE →", false);
+        loginButton.setDefaultButton(true);
 
         VBox btnArea = new VBox(10);
         btnArea.setPadding(new Insets(16, 28, 12, 28));

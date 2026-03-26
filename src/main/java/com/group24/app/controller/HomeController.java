@@ -64,6 +64,7 @@ public class HomeController {
         view.getCreditsButton().setOnAction(event -> handleCredits());
         view.getLogoutButton().setOnAction(event -> handleLogout());
         view.getProfileButton().setOnAction(event -> handleProfile());
+        view.getPlayerDashboardButton().setOnAction(event -> handleProfile());
     }
 
     /**
