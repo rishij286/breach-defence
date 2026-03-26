@@ -17,6 +17,9 @@ import java.util.List;
  * @param wordsPerMinute current typing speed
  * @param powerUps visible power-up slot labels
  * @param lanes visible attack lanes
+ * @param survivalSeconds elapsed survival time in Endless Mode; {@code null} in demo levels
+ * @param endlessDifficultyTier zero-based difficulty step (increases every 60s in Endless); {@code null} if not endless
+ * @param endlessWordTimeRemainingSeconds seconds until the current word times out (breach); {@code null} if not endless
  */
 public record GameplayState(
     double systemIntegrity,
@@ -30,7 +33,10 @@ public record GameplayState(
     String threatLevel,
     int wordsPerMinute,
     List<String> powerUps,
-    List<AttackLaneState> lanes
+    List<AttackLaneState> lanes,
+    Integer survivalSeconds,
+    Integer endlessDifficultyTier,
+    Double endlessWordTimeRemainingSeconds
 ) {
 
     /**
@@ -40,12 +46,16 @@ public record GameplayState(
      * @param attackProgress attack advancement from 0.0 to 1.0
      * @param active whether this is the active input lane
      * @param words current word targets in the lane
+     * @param typedPrefixLength for strict typing UIs (e.g. Endless): number of correct leading characters typed on the first word; {@code null} when unused
+     * @param wrongKeyFlash brief visual hint that the last key was incorrect (Endless)
      */
     public record AttackLaneState(
         int laneNumber,
         double attackProgress,
         boolean active,
-        List<String> words
+        List<String> words,
+        Integer typedPrefixLength,
+        boolean wrongKeyFlash
     ) {
     }
 }

@@ -1,4 +1,4 @@
-package com.group24.app;
+ package com.group24.app;
 
 import java.util.Objects;
 
@@ -7,16 +7,20 @@ import com.group24.app.controller.LoginController;
 import com.group24.app.controller.PlayerDashboardController;
 import com.group24.app.controller.RegisterController;
 import com.group24.app.controller.SettingsController;
+import com.group24.app.controller.TutorialController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.CsvAuthService;
 import com.group24.app.service.MenuMusicPlayer;
+import com.group24.app.service.PlayerSession;
+import com.group24.app.service.ProgressSaveService;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
 import com.group24.app.view.PlayerDashboardView;
 import com.group24.app.view.RegisterView;
 import com.group24.app.view.SettingsView;
+import com.group24.app.view.TutorialView;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
@@ -24,7 +28,7 @@ import javafx.stage.Stage;
 /**
  * Main entry point for the Breach Defense JavaFX application.
  * <p>
- * Initializes the multi-scene application (Login, Register, Home, Gameplay, Settings),
+ * Initializes the multi-scene application (Login, Register, Home, Gameplay, Settings, Tutorial),
  * CSV authentication, menu music via {@link SceneNavigator}, and launches the login flow.
  * </p>
  *
@@ -48,32 +52,66 @@ public class MainApp extends Application {
         CsvAuthService authService = new CsvAuthService();
         authService.ensureFileExists();
 
+        PlayerSession playerSession = new PlayerSession();
+        ProgressSaveService progressSaveService = new ProgressSaveService();
+
         LoginView loginView = new LoginView();
         RegisterView registerView = new RegisterView();
         HomeView homeView = new HomeView();
         PlayerDashboardView playerDashboardView = new PlayerDashboardView();
         SettingsView settingsView = new SettingsView();
+        TutorialView tutorialView = new TutorialView();
         GameplayScreen gameplayScreen = new GameplayScreen();
 
-        LoginController loginController = new LoginController(loginView, navigator, authService);
+        SettingsController settingsController =
+            new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer);
+
+        LoginController loginController =
+            new LoginController(loginView, navigator, authService, playerSession, progressSaveService);
         RegisterController registerController = new RegisterController(registerView, navigator, authService);
-        HomeController homeController = new HomeController(homeView, navigator);
-        PlayerDashboardController playerDashboardController = new PlayerDashboardController(playerDashboardView, navigator);
-        SettingsController settingsController = new SettingsController(settingsView, navigator);
+        HomeController homeController =
+            new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen,
+                settingsController);
+        PlayerDashboardController playerDashboardController =
+            new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
+                gameplayScreen, settingsController);
+        TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);
         Objects.requireNonNull(homeController);
         Objects.requireNonNull(playerDashboardController);
         Objects.requireNonNull(settingsController);
+        Objects.requireNonNull(tutorialController);
 
-        gameplayScreen.getExitButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
+        gameplayScreen.bindPlayerSession(playerSession);
+        gameplayScreen.setEndlessGameOverHomeAction(() -> navigator.goTo(SceneType.HOME));
+
+        gameplayScreen.getSaveButton().setOnAction(event -> {
+            playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+            progressSaveService.save(playerSession);
+        });
+
+        gameplayScreen.getCompleteLevelSaveButton().setOnAction(event -> {
+            playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+            progressSaveService.save(playerSession);
+            gameplayScreen.hidePauseOverlay();
+            gameplayScreen.startDemoMode();
+            navigator.goTo(SceneType.HOME);
+        });
+
+        gameplayScreen.getExitButton().setOnAction(event -> {
+            gameplayScreen.startDemoMode();
+            navigator.goTo(SceneType.HOME);
+        });
         gameplayScreen.getPauseExitButton().setOnAction(event -> {
             gameplayScreen.hidePauseOverlay();
+            gameplayScreen.startDemoMode();
             navigator.goTo(SceneType.HOME);
         });
         gameplayScreen.getPauseSettingsButton().setOnAction(event -> {
             gameplayScreen.hidePauseOverlay();
+            settingsController.prepareForShow();
             navigator.goTo(SceneType.SETTINGS);
         });
 
@@ -83,6 +121,7 @@ public class MainApp extends Application {
         navigator.register(SceneType.PLAYER_DASHBOARD, playerDashboardView, "Player Dashboard", 1280, 820);
         navigator.register(SceneType.GAMEPLAY, gameplayScreen, "Gameplay Demo", 1280, 820);
         navigator.register(SceneType.SETTINGS, settingsView, "Settings", 1280, 820);
+        navigator.register(SceneType.TUTORIAL, tutorialView, "Tutorial", 1280, 820);
 
         navigator.goTo(SceneType.LOGIN);
     }
