@@ -4,6 +4,7 @@ import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
+import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.PlayerDashboardView;
 
 /**
@@ -18,6 +19,7 @@ public class PlayerDashboardController {
     private final SceneNavigator navigator;
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
+    private final GameplayScreen gameplayScreen;
     private final SettingsController settingsController;
 
     /**
@@ -27,15 +29,17 @@ public class PlayerDashboardController {
      * @param navigator scene navigator for app transitions
      * @param playerSession current user and stats snapshot for persistence
      * @param progressSaveService writes progress on logout
+     * @param gameplayScreen used to launch Endless Mode
      * @param settingsController refreshes settings UI when opening the settings scene
      */
     public PlayerDashboardController(PlayerDashboardView view, SceneNavigator navigator,
                                      PlayerSession playerSession, ProgressSaveService progressSaveService,
-                                     SettingsController settingsController) {
+                                     GameplayScreen gameplayScreen, SettingsController settingsController) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
+        this.gameplayScreen = gameplayScreen;
         this.settingsController = settingsController;
         bindActions();
     }
@@ -53,6 +57,10 @@ public class PlayerDashboardController {
         });
 
         view.getChangeAvatarButton().setOnAction(event -> logPlaceholder("Change Avatar clicked"));
+        view.getEndlessModeButton().setOnAction(event -> {
+            gameplayScreen.startEndlessMode(playerSession, progressSaveService);
+            navigator.goTo(SceneType.GAMEPLAY);
+        });
     }
 
     private void logPlaceholder(String message) {

@@ -14,7 +14,7 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 
 /**
- * Word chip in a lane: breach mode uses a typed prefix split; endless mode uses per-letter “next key” styling.
+ * Word chip in a lane: breach mode uses a typed prefix split; endless mode uses per-letter "next key" styling.
  */
 public class WordTargetView extends StackPane {
 
@@ -49,6 +49,13 @@ public class WordTargetView extends StackPane {
         StackPane.setAlignment(simpleFlow, Pos.CENTER_LEFT);
         StackPane.setAlignment(letterFlow, Pos.CENTER_LEFT);
         applyState(state);
+    }
+
+    /**
+     * Updates strict typing visuals without recreating the node (tutorial / endless lanes).
+     */
+    public void updateEndlessVisual(String word, int typedPrefixLength, boolean wrongKeyFlash) {
+        applyState(new GameplayState.WordTargetState(word, 0, typedPrefixLength, wrongKeyFlash, true));
     }
 
     public void applyState(GameplayState.WordTargetState state) {
@@ -104,11 +111,12 @@ public class WordTargetView extends StackPane {
                 + "-fx-border-width: 2.5;");
             setEffect(CyberTheme.strongGlow());
         } else if (endlessVivid) {
+            // Same border width as wrongKeyFlash so inner TextFlow width does not shrink on error.
             setStyle("-fx-background-color: linear-gradient(to bottom, rgba(0,255,209,0.26), rgba(10,40,48,0.55));"
                 + "-fx-border-color: " + CyberTheme.CYAN_SOFT + ";"
                 + "-fx-border-radius: 18;"
                 + "-fx-background-radius: 18;"
-                + "-fx-border-width: 2;");
+                + "-fx-border-width: 2.5;");
             setEffect(CyberTheme.strongGlow());
         } else {
             setStyle("-fx-background-color: rgba(0,255,209,0.08);"

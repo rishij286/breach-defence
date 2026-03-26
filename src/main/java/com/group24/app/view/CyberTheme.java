@@ -69,6 +69,80 @@ public final class CyberTheme {
         return label;
     }
 
+    /** Short HUD ticks — slightly larger than {@link #metaLabel} for status rows. */
+    public static Label statTickLabel(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-font-family: 'Courier New';"
+            + "-fx-font-size: 10px;"
+            + "-fx-font-weight: bold;"
+            + "-fx-text-fill: " + TEXT_MID + ";"
+            + "-fx-letter-spacing: 0.9;");
+        return label;
+    }
+
+    /** Multiline tutorial / onboarding copy (readable, not micro-print). */
+    public static Label tutorialBodyLabel(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.setStyle("-fx-font-family: 'Courier New';"
+            + "-fx-font-size: 12px;"
+            + "-fx-text-fill: " + TEXT + ";"
+            + "-fx-line-spacing: 4px;");
+        return label;
+    }
+
+    /**
+     * Primary step text for the hands-on drill — high contrast, scaled for first-time players.
+     */
+    public static Label tutorialMissionLabel(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.setStyle("-fx-font-family: 'Courier New';"
+            + "-fx-font-size: 14px;"
+            + "-fx-font-weight: bold;"
+            + "-fx-text-fill: " + TEXT + ";"
+            + "-fx-line-spacing: 4px;");
+        label.setEffect(new DropShadow(10, Color.web(CYAN, 0.22)));
+        return label;
+    }
+
+    /** One-line helpers under the drill (queue / typing hint). */
+    public static Label tutorialHelperLabel(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.setStyle("-fx-font-family: 'Courier New';"
+            + "-fx-font-size: 12px;"
+            + "-fx-text-fill: " + TEXT_MID + ";"
+            + "-fx-line-spacing: 4px;"
+            + "-fx-letter-spacing: 0.25;");
+        return label;
+    }
+
+    /** Amber call-to-action (e.g. press CONTINUE). */
+    public static Label tutorialCalloutLabel(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.setStyle("-fx-font-family: 'Courier New';"
+            + "-fx-font-size: 11.5px;"
+            + "-fx-font-weight: bold;"
+            + "-fx-text-fill: " + AMBER + ";"
+            + "-fx-line-spacing: 3px;"
+            + "-fx-letter-spacing: 0.3;");
+        label.setEffect(new DropShadow(8, Color.web(AMBER, 0.28)));
+        return label;
+    }
+
+    /** Status row inside the drill (integrity / lives) — readable at a glance. */
+    public static Label drillStatLabel(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-font-family: 'Courier New';"
+            + "-fx-font-size: 10px;"
+            + "-fx-font-weight: bold;"
+            + "-fx-text-fill: " + TEXT_MID + ";"
+            + "-fx-letter-spacing: 0.55;");
+        return label;
+    }
+
     public static Button accentButton(String text) {
         Button button = new Button(text);
         button.setStyle("-fx-background-color: rgba(0,255,209,0.12);"

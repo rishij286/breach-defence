@@ -64,14 +64,11 @@ public class SettingsController {
         if (stage == null) {
             return;
         }
-
         if (stage.isFullScreen()) {
             view.getScreenModeComboBox().getSelectionModel().select("Fullscreen");
             return;
         }
-
         view.getScreenModeComboBox().getSelectionModel().select("Windowed");
-
         int w = (int) Math.round(stage.getWidth());
         int h = (int) Math.round(stage.getHeight());
         String current = w + " x " + h;
@@ -112,7 +109,7 @@ public class SettingsController {
         applyDisplaySettings();
         applyMenuMusicVolumeFromControls();
         progressSaveService.save(playerSession);
-        view.showInfo("Settings saved");
+        view.showInfo("Settings saved. Display and audio options apply now; progress file updated.");
     }
 
     private void applyDisplaySettings() {

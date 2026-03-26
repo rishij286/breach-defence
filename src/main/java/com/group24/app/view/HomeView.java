@@ -44,7 +44,6 @@ public class HomeView extends StackPane {
     private static final String TEXT_DIM  = "#4A7A8A";
     private static final String TEXT_MID  = "#8AB8C8";
     private static final String BORDER    = "rgba(0,255,209,0.25)";
-    private static final double MISSION_CONTENT_WIDTH = 960;
 
     // ── Public controls ────────────────────────────────────────────────────────
     private final Label         usernameLabel;
@@ -54,12 +53,12 @@ public class HomeView extends StackPane {
     private final Label         missionDescLabel;
     private final Button        startMissionButton;
     private final ComboBox<MissionMode> missionModeCombo;
+    private final Button        tutorialButton;
     private final Button        helpButton;
     private final Button        creditsButton;
     private final Button        logoutButton;
     private final Button        settingsButton;
     private final Button        profileButton;
-    private final Button        playerDashboardButton;
     private final ProgressBar   overallProgress;
     private final Label         overallPctLabel;
     private final Label         currentWpmLabel;
@@ -69,6 +68,7 @@ public class HomeView extends StackPane {
     private final Label         avgWpmLabel;
     private final Label         accuracyLabel;
     private final Label         totalTimeLabel;
+    private final Pane[]        achievementSlots = new Pane[3];
 
     public HomeView() {
         setStyle("-fx-background-color: " + BG + ";");
@@ -85,6 +85,13 @@ public class HomeView extends StackPane {
         CyberDecor.bindHexBackdrop(this, hexPane, CYAN);
         getChildren().add(hexPane);
 
+        Pane corners = CyberDecor.buildResizableFrameCorners();
+        StackPane.setAlignment(corners, Pos.TOP_LEFT);
+        corners.prefWidthProperty().bind(widthProperty());
+        corners.prefHeightProperty().bind(heightProperty());
+        corners.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        getChildren().add(corners);
+
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
         shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
@@ -93,38 +100,36 @@ public class HomeView extends StackPane {
 
         settingsButton      = iconButton("⚙");
         profileButton       = iconButton("👤");
-        playerDashboardButton = secondaryButton("OPEN PLAYER DASHBOARD");
         shell.setTop(buildTopNav());
 
-        usernameLabel     = cyberLabel("OPERATOR_7749", 17, CYAN);
-        highestWpmLabel   = cyberLabel("---",           15, CYAN);
-        missionsLabel     = cyberLabel("00/00",         15, CYAN);
-        missionTitleLabel = cyberLabel("OPERATION: DARK VECTOR", 20, CYAN);
+        usernameLabel     = cyberLabel("OPERATOR_7749", 13, CYAN);
+        highestWpmLabel   = cyberLabel("---",           12, CYAN);
+        missionsLabel     = cyberLabel("00/00",         12, CYAN);
+        missionTitleLabel = cyberLabel("OPERATION: DARK VECTOR", 15, CYAN);
         missionDescLabel  = cyberLabel(
             "Infiltrate the enemy subnet and neutralize all intrusion attempts before the firewall collapses.",
-            14, TEXT_MID);
+            11, TEXT_MID);
         missionDescLabel.setWrapText(true);
-        overallPctLabel   = cyberLabel("0%",     16, CYAN);
-        currentWpmLabel   = cyberLabel("## WPM", 15, CYAN);
+        overallPctLabel   = cyberLabel("0%",     11, CYAN);
+        currentWpmLabel   = cyberLabel("## WPM", 10, CYAN);
         bestSessionLabel  = statValueLabel("--- WPM");
         avgWpmLabel       = statValueLabel("--- WPM");
         accuracyLabel     = statValueLabel("---%");
         totalTimeLabel    = statValueLabel("-- hrs");
 
         for (int i = 0; i < 5; i++) {
-            levelWpmLabels[i] = cyberLabel("-- WPM", 19, CYAN);
+            levelWpmLabels[i] = cyberLabel("-- WPM", 13, CYAN);
             levelBars[i]      = cyberProgressBar(0.0);
         }
+        for (int i = 0; i < 3; i++) achievementSlots[i] = achievementSlot();
+
         startMissionButton = primaryButton("▶  PRIMARY: START MISSION");
-        startMissionButton.setPrefWidth(MISSION_CONTENT_WIDTH);
-        startMissionButton.setMaxWidth(MISSION_CONTENT_WIDTH);
         missionModeCombo = createMissionModeCombo();
-        missionModeCombo.setPrefWidth(MISSION_CONTENT_WIDTH);
-        missionModeCombo.setMaxWidth(MISSION_CONTENT_WIDTH);
         overallProgress    = cyberProgressBar(0.45);
 
         shell.setCenter(buildBody());
 
+        tutorialButton = ghostButton("TUTORIAL");
         helpButton    = ghostButton("HELP");
         creditsButton = ghostButton("CREDITS");
         logoutButton  = dangerButton("LOGOUT / EXIT");
@@ -171,12 +176,13 @@ public class HomeView extends StackPane {
         MissionMode m = missionModeCombo.getValue();
         return m != null ? m : MissionMode.STORY_OPS;
     }
+    public Button getTutorialButton()        { return tutorialButton; }
     public Button getHelpButton()            { return helpButton; }
     public Button getCreditsButton()         { return creditsButton; }
     public Button getLogoutButton()          { return logoutButton; }
     public Button getSettingsButton()        { return settingsButton; }
     public Button getProfileButton()         { return profileButton; }
-    public Button getPlayerDashboardButton() { return playerDashboardButton; }
+    public Pane   getAchievementSlot(int i)  { return achievementSlots[i]; }
 
     // ══════════════════════════════════════════════════════════════════════════
     // LAYOUT BUILDERS
@@ -185,8 +191,8 @@ public class HomeView extends StackPane {
     private HBox buildTopNav() {
         HBox nav = new HBox(12);
         nav.setAlignment(Pos.CENTER_LEFT);
-        nav.setPadding(new Insets(8, 8, 12, 8));
-        nav.setMinHeight(56);
+        nav.setPadding(new Insets(0, 20, 0, 16));
+        nav.setMinHeight(52);
         nav.setStyle(
             "-fx-background-color: " + PANEL + ";" +
             "-fx-border-color: transparent transparent " + CYAN + " transparent;" +
@@ -194,7 +200,7 @@ public class HomeView extends StackPane {
         );
 
         StackPane logoBox = new StackPane();
-        logoBox.setPrefSize(40, 34);
+        logoBox.setPrefSize(44, 36);
         logoBox.setStyle(
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
             "-fx-background-color: rgba(0,255,209,0.05);"
@@ -203,7 +209,7 @@ public class HomeView extends StackPane {
 
         Label title = new Label("BREACH DEFENSE");
         title.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 24px; -fx-font-weight: bold;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 15px; -fx-font-weight: bold;" +
             "-fx-text-fill: " + CYAN + "; -fx-letter-spacing: 3;"
         );
         title.setEffect(new DropShadow(8, Color.web(CYAN, 0.7)));
@@ -212,7 +218,7 @@ public class HomeView extends StackPane {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Label ping = new Label("● ONLINE");
-        ping.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 12.1px; -fx-text-fill: " + CYAN + ";");
+        ping.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 9px; -fx-text-fill: " + CYAN + ";");
 
         // FIX 1: Timeline is final — cannot use anonymous subclass {{ }} initializer
         Timeline blink = new Timeline(
@@ -229,22 +235,19 @@ public class HomeView extends StackPane {
     }
 
     private VBox buildBody() {
-        VBox body = new VBox(12);
+        VBox body = new VBox(10);
         body.setPadding(new Insets(12, 14, 10, 14));
         body.setStyle("-fx-background-color: transparent;");
 
-        HBox row1 = new HBox(12);
-        row1.setPrefHeight(324);
+        HBox row1 = new HBox(10);
+        row1.setPrefHeight(300);
 
         VBox leftCol = new VBox(10);
-        leftCol.setPrefWidth(270);
-        leftCol.setMinWidth(255);
-        VBox profileCard = buildProfileCard();
-        VBox.setVgrow(profileCard, Priority.ALWAYS);
-        leftCol.getChildren().add(profileCard);
+        leftCol.setPrefWidth(195);
+        leftCol.setMinWidth(195);
+        leftCol.getChildren().addAll(buildProfileCard(), buildAchievementsCard());
 
         VBox rightCol = new VBox(10);
-        rightCol.setAlignment(Pos.TOP_LEFT);
         HBox.setHgrow(rightCol, Priority.ALWAYS);
         rightCol.getChildren().addAll(buildMissionCard(), startMissionButton, buildMissionModeRow());
 
@@ -257,21 +260,20 @@ public class HomeView extends StackPane {
     }
 
     private VBox buildProfileCard() {
-        VBox card = new VBox(12);
-        card.setPadding(new Insets(14, 16, 14, 16));
+        VBox card = new VBox(10);
+        card.setPadding(new Insets(12, 14, 12, 14));
         card.setStyle(panelStyle());
         card.setEffect(subtleGlow());
-        card.setMaxHeight(Double.MAX_VALUE);
 
         StackPane avatar = new StackPane();
-        avatar.setPrefSize(84, 84);
-        avatar.setMaxSize(84, 84);
+        avatar.setPrefSize(72, 72);
+        avatar.setMaxSize(72, 72);
         avatar.setStyle(
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
             "-fx-background-color: rgba(0,255,209,0.04);"
         );
         Label avatarLbl = new Label("[ AVATAR ]");
-        avatarLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 11px; -fx-text-fill: " + TEXT_DIM + ";");
+        avatarLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 8px; -fx-text-fill: " + TEXT_DIM + ";");
         avatar.getChildren().add(avatarLbl);
 
         StackPane avatarWrap = new StackPane(avatar);
@@ -286,21 +288,34 @@ public class HomeView extends StackPane {
         );
         userBar.getChildren().add(usernameLabel);
 
-        playerDashboardButton.setMaxWidth(Double.MAX_VALUE);
         card.getChildren().addAll(sectionHeader("PLAYER PROFILE"), avatarWrap, userBar,
-            playerDashboardButton,
             statRow("Highest WPM:", highestWpmLabel),
             statRow("Missions:",    missionsLabel));
         return card;
     }
 
-    private VBox buildMissionCard() {
+    @SuppressWarnings("ManualArrayToCollectionCopy")
+    private VBox buildAchievementsCard() {
         VBox card = new VBox(10);
-        card.setPadding(new Insets(14, 18, 14, 18));
+        card.setPadding(new Insets(12, 14, 12, 14));
         card.setStyle(panelStyle());
         card.setEffect(subtleGlow());
         VBox.setVgrow(card, Priority.ALWAYS);
-        card.setMaxWidth(MISSION_CONTENT_WIDTH);
+
+        HBox slots = new HBox(8);
+        slots.setAlignment(Pos.CENTER_LEFT);
+        for (Pane slot : achievementSlots) slots.getChildren().add(slot);
+
+        card.getChildren().addAll(sectionHeader("ACHIEVEMENTS"), slots);
+        return card;
+    }
+
+    private VBox buildMissionCard() {
+        VBox card = new VBox(10);
+        card.setPadding(new Insets(12, 16, 12, 16));
+        card.setStyle(panelStyle());
+        card.setEffect(subtleGlow());
+        VBox.setVgrow(card, Priority.ALWAYS);
 
         StackPane hero = new StackPane();
         hero.setPrefHeight(110);
@@ -311,7 +326,7 @@ public class HomeView extends StackPane {
             "-fx-border-style: dashed;"
         );
         Label heroLbl = new Label("[ MISSION BRIEFING VISUAL ]");
-        heroLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 13.2px; -fx-text-fill: " + TEXT_DIM + ";");
+        heroLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-text-fill: " + TEXT_DIM + ";");
         hero.getChildren().add(heroLbl);
 
         card.getChildren().addAll(sectionHeader("FEATURED MISSION"), hero, missionTitleLabel, missionDescLabel);
@@ -320,7 +335,7 @@ public class HomeView extends StackPane {
 
     private VBox buildMissionModeRow() {
         VBox row = new VBox(6);
-        row.setMaxWidth(MISSION_CONTENT_WIDTH);
+        row.setMaxWidth(Double.MAX_VALUE);
         row.getChildren().addAll(sectionHeader("MISSION MODE"), missionModeCombo);
         return row;
     }
@@ -329,7 +344,7 @@ public class HomeView extends StackPane {
         ComboBox<MissionMode> combo = new ComboBox<>();
         combo.getItems().addAll(MissionMode.values());
         combo.getSelectionModel().select(MissionMode.STORY_OPS);
-        combo.setMaxWidth(MISSION_CONTENT_WIDTH);
+        combo.setMaxWidth(Double.MAX_VALUE);
         combo.setConverter(new StringConverter<>() {
             @Override
             public String toString(MissionMode object) {
@@ -357,12 +372,12 @@ public class HomeView extends StackPane {
     private void applyMissionModeComboStyle(ComboBox<MissionMode> combo) {
         combo.setStyle(
             "-fx-font-family: 'Courier New'; "
-                + "-fx-font-size: 14.3px; "
+                + "-fx-font-size: 11px; "
                 + "-fx-text-fill: " + CYAN + "; "
                 + "-fx-background-color: rgba(6,22,28,0.95); "
                 + "-fx-border-color: " + BORDER + "; "
                 + "-fx-border-width: 1; "
-                + "-fx-padding: 10 12 10 12; "
+                + "-fx-padding: 8 10 8 10; "
                 + "-fx-control-inner-background: rgba(6,22,28,0.95);"
         );
         combo.setButtonCell(new ListCell<MissionMode>() {
@@ -376,7 +391,7 @@ public class HomeView extends StackPane {
                 }
                 setStyle(
                     "-fx-text-fill: " + CYAN + "; -fx-background-color: transparent; "
-                        + "-fx-font-family: 'Courier New'; -fx-font-size: 14.3px;"
+                        + "-fx-font-family: 'Courier New'; -fx-font-size: 11px;"
                 );
             }
         });
@@ -391,7 +406,7 @@ public class HomeView extends StackPane {
                 }
                 setStyle(
                     "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: rgba(0,255,209,0.06); "
-                        + "-fx-font-family: 'Courier New'; -fx-font-size: 14.3px;"
+                        + "-fx-font-family: 'Courier New'; -fx-font-size: 11px;"
                 );
             }
         });
@@ -405,12 +420,23 @@ public class HomeView extends StackPane {
 
         HBox headerRow = new HBox();
         headerRow.setAlignment(Pos.CENTER_LEFT);
-        headerRow.getChildren().add(sectionHeader("WPM PROGRESS TRACKER"));
+        Region s = new Region(); HBox.setHgrow(s, Priority.ALWAYS);
+        HBox currentBadge = new HBox(6);
+        currentBadge.setAlignment(Pos.CENTER);
+        currentBadge.setPadding(new Insets(4, 10, 4, 10));
+        currentBadge.setStyle(
+            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
+            "-fx-background-color: rgba(0,255,209,0.05);"
+        );
+        Label curLbl = new Label("Current:");
+        curLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 9px; -fx-text-fill: " + TEXT_DIM + ";");
+        currentBadge.getChildren().addAll(curLbl, currentWpmLabel);
+        headerRow.getChildren().addAll(sectionHeader("WPM PROGRESS TRACKER"), s, currentBadge);
 
         HBox overallRow = new HBox(10);
         overallRow.setAlignment(Pos.CENTER_LEFT);
         Label overallLbl = new Label("Overall Progress");
-        overallLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 15px; -fx-text-fill: " + TEXT_MID + ";");
+        overallLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-text-fill: " + TEXT_MID + ";");
         HBox.setHgrow(overallProgress, Priority.ALWAYS);
         overallRow.getChildren().addAll(overallLbl, overallProgress, overallPctLabel);
 
@@ -425,7 +451,7 @@ public class HomeView extends StackPane {
             );
             HBox.setHgrow(tile, Priority.ALWAYS);
             Label lvLbl = new Label("Level " + (i + 1));
-            lvLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 14px; -fx-text-fill: " + TEXT_DIM + ";");
+            lvLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 9px; -fx-text-fill: " + TEXT_DIM + ";");
             levelBars[i].setMaxWidth(Double.MAX_VALUE);
             tile.getChildren().addAll(lvLbl, levelWpmLabels[i], levelBars[i]);
             levelRow.getChildren().add(tile);
@@ -452,7 +478,7 @@ public class HomeView extends StackPane {
             "-fx-border-color: " + CYAN + " transparent transparent transparent;" +
             "-fx-border-width: 1 0 0 0;"
         );
-        footer.getChildren().addAll(helpButton, creditsButton);
+        footer.getChildren().addAll(tutorialButton, helpButton, creditsButton);
         Region s = new Region(); HBox.setHgrow(s, Priority.ALWAYS);
         footer.getChildren().addAll(s, logoutButton);
         return footer;
@@ -465,7 +491,7 @@ public class HomeView extends StackPane {
     private Label sectionHeader(String text) {
         Label l = new Label(text);
         l.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 15px; -fx-font-weight: bold;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 9.5px; -fx-font-weight: bold;" +
             "-fx-text-fill: " + TEXT_DIM + "; -fx-letter-spacing: 2;"
         );
         return l;
@@ -480,7 +506,7 @@ public class HomeView extends StackPane {
     private Label statValueLabel(String text) {
         Label l = new Label(text);
         l.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 19.8px; -fx-font-weight: bold;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 18px; -fx-font-weight: bold;" +
             "-fx-text-fill: " + CYAN + ";"
         );
         l.setEffect(new DropShadow(6, Color.web(CYAN, 0.5)));
@@ -491,7 +517,7 @@ public class HomeView extends StackPane {
         HBox row = new HBox();
         row.setAlignment(Pos.CENTER_LEFT);
         Label lbl = new Label(labelText);
-        lbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 15px; -fx-text-fill: " + TEXT_DIM + ";");
+        lbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-text-fill: " + TEXT_DIM + ";");
         Region s = new Region(); HBox.setHgrow(s, Priority.ALWAYS);
         row.getChildren().addAll(lbl, s, valueLabel);
         return row;
@@ -507,9 +533,23 @@ public class HomeView extends StackPane {
         );
         HBox.setHgrow(tile, Priority.ALWAYS);
         Label h = new Label(heading);
-        h.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 14px; -fx-text-fill: " + TEXT_DIM + ";");
+        h.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 9px; -fx-text-fill: " + TEXT_DIM + ";");
         tile.getChildren().addAll(h, valueLabel);
         return tile;
+    }
+
+    private Pane achievementSlot() {
+        StackPane slot = new StackPane();
+        slot.setPrefSize(52, 52);
+        slot.setMinSize(52, 52);
+        slot.setStyle(
+            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
+            "-fx-background-color: rgba(0,255,209,0.03);"
+        );
+        Label q = new Label("?");
+        q.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 18px; -fx-text-fill: " + TEXT_DIM + ";");
+        slot.getChildren().add(q);
+        return slot;
     }
 
     // ── Buttons ────────────────────────────────────────────────────────────────
@@ -519,13 +559,13 @@ public class HomeView extends StackPane {
         btn.setMaxWidth(Double.MAX_VALUE);
         String base =
             "-fx-background-color: " + CYAN + "; -fx-text-fill: " + BG + ";" +
-            "-fx-font-family: 'Courier New'; -fx-font-size: 17.6px; -fx-font-weight: bold;" +
-            "-fx-background-radius: 0; -fx-padding: 15 0; -fx-cursor: hand;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13px; -fx-font-weight: bold;" +
+            "-fx-background-radius: 0; -fx-padding: 13 0; -fx-cursor: hand;" +
             "-fx-letter-spacing: 1.5;";
         String hover =
             "-fx-background-color: rgba(0,255,209,0.82); -fx-text-fill: " + BG + ";" +
-            "-fx-font-family: 'Courier New'; -fx-font-size: 17.6px; -fx-font-weight: bold;" +
-            "-fx-background-radius: 0; -fx-padding: 15 0; -fx-cursor: hand;";
+            "-fx-font-family: 'Courier New'; -fx-font-size: 13px; -fx-font-weight: bold;" +
+            "-fx-background-radius: 0; -fx-padding: 13 0; -fx-cursor: hand;";
         btn.setStyle(base);
         btn.setEffect(new DropShadow(20, Color.web(CYAN, 0.6)));
         btn.setOnMouseEntered(e -> btn.setStyle(hover));
@@ -538,14 +578,14 @@ public class HomeView extends StackPane {
         btn.setMaxWidth(Double.MAX_VALUE);
         String base =
             "-fx-background-color: rgba(0,255,209,0.06); -fx-text-fill: " + TEXT_MID + ";" +
-            "-fx-font-family: 'Courier New'; -fx-font-size: 14.3px;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 11px;" +
             "-fx-background-radius: 0; -fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
-            "-fx-padding: 11 0; -fx-cursor: hand; -fx-letter-spacing: 1.5;";
+            "-fx-padding: 9 0; -fx-cursor: hand; -fx-letter-spacing: 1.5;";
         String hover =
             "-fx-background-color: rgba(0,255,209,0.12); -fx-text-fill: " + CYAN + ";" +
-            "-fx-font-family: 'Courier New'; -fx-font-size: 14.3px;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 11px;" +
             "-fx-background-radius: 0; -fx-border-color: " + CYAN + "; -fx-border-width: 1;" +
-            "-fx-padding: 11 0; -fx-cursor: hand;";
+            "-fx-padding: 9 0; -fx-cursor: hand;";
         btn.setStyle(base);
         btn.setOnMouseEntered(e -> btn.setStyle(hover));
         btn.setOnMouseExited(e  -> btn.setStyle(base));
@@ -556,14 +596,14 @@ public class HomeView extends StackPane {
         Button btn = new Button(text);
         String base =
             "-fx-background-color: transparent; -fx-text-fill: " + TEXT_DIM + ";" +
-            "-fx-font-family: 'Courier New'; -fx-font-size: 13.2px;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 9.5px;" +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
-            "-fx-background-radius: 0; -fx-padding: 7 14; -fx-cursor: hand;";
+            "-fx-background-radius: 0; -fx-padding: 5 12; -fx-cursor: hand;";
         String hover =
             "-fx-background-color: rgba(0,255,209,0.07); -fx-text-fill: " + CYAN + ";" +
-            "-fx-font-family: 'Courier New'; -fx-font-size: 13.2px;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 9.5px;" +
             "-fx-border-color: " + CYAN + "; -fx-border-width: 1;" +
-            "-fx-background-radius: 0; -fx-padding: 7 14; -fx-cursor: hand;";
+            "-fx-background-radius: 0; -fx-padding: 5 12; -fx-cursor: hand;";
         btn.setStyle(base);
         btn.setOnMouseEntered(e -> btn.setStyle(hover));
         btn.setOnMouseExited(e  -> btn.setStyle(base));
@@ -574,14 +614,14 @@ public class HomeView extends StackPane {
         Button btn = new Button(text);
         String base =
             "-fx-background-color: transparent; -fx-text-fill: " + RED + ";" +
-            "-fx-font-family: 'Courier New'; -fx-font-size: 13.2px;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 9.5px;" +
             "-fx-border-color: rgba(255,45,85,0.4); -fx-border-width: 1;" +
-            "-fx-background-radius: 0; -fx-padding: 7 14; -fx-cursor: hand;";
+            "-fx-background-radius: 0; -fx-padding: 5 12; -fx-cursor: hand;";
         String hover =
             "-fx-background-color: rgba(255,45,85,0.1); -fx-text-fill: " + RED + ";" +
-            "-fx-font-family: 'Courier New'; -fx-font-size: 13.2px;" +
+            "-fx-font-family: 'Courier New'; -fx-font-size: 9.5px;" +
             "-fx-border-color: " + RED + "; -fx-border-width: 1;" +
-            "-fx-background-radius: 0; -fx-padding: 7 14; -fx-cursor: hand;";
+            "-fx-background-radius: 0; -fx-padding: 5 12; -fx-cursor: hand;";
         btn.setStyle(base);
         btn.setOnMouseEntered(e -> btn.setStyle(hover));
         btn.setOnMouseExited(e  -> btn.setStyle(base));
@@ -592,14 +632,14 @@ public class HomeView extends StackPane {
         Button btn = new Button(icon);
         String base =
             "-fx-background-color: rgba(0,255,209,0.05); -fx-text-fill: " + TEXT_MID + ";" +
-            "-fx-font-size: 17.6px; -fx-background-radius: 0;" +
+            "-fx-font-size: 13px; -fx-background-radius: 0;" +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
-            "-fx-padding: 7 11; -fx-cursor: hand;";
+            "-fx-padding: 5 9; -fx-cursor: hand;";
         String hover =
             "-fx-background-color: rgba(0,255,209,0.12); -fx-text-fill: " + CYAN + ";" +
-            "-fx-font-size: 17.6px; -fx-background-radius: 0;" +
+            "-fx-font-size: 13px; -fx-background-radius: 0;" +
             "-fx-border-color: " + CYAN + "; -fx-border-width: 1;" +
-            "-fx-padding: 7 11; -fx-cursor: hand;";
+            "-fx-padding: 5 9; -fx-cursor: hand;";
         btn.setStyle(base);
         btn.setOnMouseEntered(e -> btn.setStyle(hover));
         btn.setOnMouseExited(e  -> btn.setStyle(base));
