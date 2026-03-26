@@ -96,7 +96,7 @@ public class AttackLaneView extends VBox {
     public void applyState(GameplayState.AttackLaneState state) {
         headerLabel.setText("ATTACK PROGRESS - LANE " + state.laneNumber());
         setProgress(state.attackProgress());
-        setWords(state.words());
+        setWords(state.words(), state.typedPrefixLength(), state.wrongKeyFlash());
         setActive(state.active());
     }
 
@@ -108,10 +108,14 @@ public class AttackLaneView extends VBox {
         update.play();
     }
 
-    public void setWords(List<String> words) {
+    public void setWords(List<String> words, Integer typedPrefixLength, boolean wrongKeyFlash) {
         wordCloud.getChildren().clear();
-        for (String word : words) {
-            wordCloud.getChildren().add(new WordTargetView(word));
+        for (int i = 0; i < words.size(); i++) {
+            String word = words.get(i);
+            boolean first = i == 0;
+            Integer prefix = (typedPrefixLength != null && first) ? typedPrefixLength : null;
+            boolean flash = wrongKeyFlash && first;
+            wordCloud.getChildren().add(new WordTargetView(word, prefix, flash));
         }
     }
 

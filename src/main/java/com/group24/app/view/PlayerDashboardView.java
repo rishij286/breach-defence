@@ -37,6 +37,7 @@ public class PlayerDashboardView extends StackPane {
     private final Button settingsButton;
     private final Button changeAvatarButton;
     private final Button logoutButton;
+    private Button endlessModeButton;
 
     public PlayerDashboardView() {
         setStyle("-fx-background-color: " + BG + ";");
@@ -44,6 +45,9 @@ public class PlayerDashboardView extends StackPane {
 
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
+        shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        shell.prefWidthProperty().bind(widthProperty().subtract(16));
+        shell.prefHeightProperty().bind(heightProperty().subtract(16));
 
         changeAvatarButton = secondaryButton("Change Avatar");
         logoutButton = dangerButton("LOGOUT");
@@ -53,6 +57,7 @@ public class PlayerDashboardView extends StackPane {
         shell.setTop(buildTopNav());
         shell.setCenter(buildMainContent());
 
+        StackPane.setAlignment(shell, Pos.TOP_LEFT);
         getChildren().add(shell);
     }
 
@@ -89,10 +94,15 @@ public class PlayerDashboardView extends StackPane {
     private HBox buildMainContent() {
         HBox root = new HBox(8);
         root.setAlignment(Pos.TOP_LEFT);
+        root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         VBox left = new VBox(6);
         left.setFillWidth(true);
+        left.setMaxHeight(Double.MAX_VALUE);
         HBox.setHgrow(left, Priority.ALWAYS);
+
+        VBox endlessEntry = buildEndlessModeEntry();
+        left.getChildren().add(endlessEntry);
 
         GridPane stats = new GridPane();
         stats.setHgap(6);
@@ -120,6 +130,7 @@ public class PlayerDashboardView extends StackPane {
 
         VBox progressPanel = panel(6, 8);
         progressPanel.setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(progressPanel, Priority.ALWAYS);
         progressPanel.getChildren().add(sectionTitle("WPM PROGRESS OVER TIME"));
         progressPanel.getChildren().add(progressChart());
 
@@ -168,16 +179,37 @@ public class PlayerDashboardView extends StackPane {
         left.getChildren().addAll(stats, progressPanel, achievementsPanel);
 
         VBox right = buildProfileSettingsPanel();
-        right.setPrefWidth(250);
-        right.setMinWidth(250);
+        right.setPrefWidth(280);
+        right.setMinWidth(260);
+        right.setMaxWidth(340);
+        right.setMaxHeight(Double.MAX_VALUE);
 
         root.getChildren().addAll(left, right);
         return root;
     }
 
+    private VBox buildEndlessModeEntry() {
+        VBox box = panel(6, 8);
+        box.setMaxWidth(Double.MAX_VALUE);
+        HBox row = new HBox(10);
+        row.setAlignment(Pos.CENTER_LEFT);
+        Label title = sectionTitle("ENDLESS MODE");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        endlessModeButton = secondaryButton("PLAY ENDLESS");
+        endlessModeButton.setPrefWidth(180);
+        row.getChildren().addAll(title, spacer, endlessModeButton);
+        Label hint = dimLabel("Low difficulty at start. Speed and word length increase every 60s. Survive until health reaches 0.");
+        hint.setWrapText(true);
+        box.getChildren().addAll(row, hint);
+        return box;
+    }
+
     private VBox buildProfileSettingsPanel() {
         VBox profilePanel = panel(7, 8);
-        profilePanel.setPrefWidth(250);
+        profilePanel.setPrefWidth(280);
+        profilePanel.setMaxHeight(Double.MAX_VALUE);
+        profilePanel.setFillWidth(true);
 
         profilePanel.getChildren().add(sectionTitle("PROFILE SETTINGS"));
 
@@ -211,7 +243,10 @@ public class PlayerDashboardView extends StackPane {
         quickStats.getChildren().add(infoRow("Favorite Mode:", "Classic"));
         quickStats.getChildren().add(infoRow("Rank:", "#1,247"));
 
-        profilePanel.getChildren().addAll(quickStats, logoutButton);
+        Region profileStretch = new Region();
+        VBox.setVgrow(profileStretch, Priority.ALWAYS);
+
+        profilePanel.getChildren().addAll(quickStats, profileStretch, logoutButton);
         return profilePanel;
     }
 
@@ -237,42 +272,80 @@ public class PlayerDashboardView extends StackPane {
     private VBox progressChart() {
         VBox wrapper = panel(4, 6);
         wrapper.setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(wrapper, Priority.ALWAYS);
 
         Pane chart = new Pane();
-        chart.setPrefSize(548, 112);
-        chart.setMinHeight(112);
+        chart.setMinHeight(130);
+        chart.setPrefHeight(170);
+        chart.setMaxHeight(Double.MAX_VALUE);
+        VBox.setVgrow(chart, Priority.ALWAYS);
         chart.setStyle(
             "-fx-border-color: " + BORDER + ";" +
             "-fx-border-width: 1;" +
             "-fx-background-color: rgba(0,255,209,0.02);"
         );
+        Runnable redraw = () -> drawProgressChart(chart);
+        chart.widthProperty().addListener((obs, oldV, newV) -> redraw.run());
+        chart.heightProperty().addListener((obs, oldV, newV) -> redraw.run());
+
+        HBox monthsRow = new HBox();
+        monthsRow.setAlignment(Pos.CENTER_LEFT);
+        monthsRow.setMaxWidth(Double.MAX_VALUE);
+        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"};
+        for (String month : months) {
+            Label m = dimLabel(month);
+            m.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(m, Priority.ALWAYS);
+            m.setAlignment(Pos.CENTER);
+            monthsRow.getChildren().add(m);
+        }
+
+        wrapper.getChildren().addAll(chart, monthsRow, dimLabel("Account created: January 15, 2026"));
+        return wrapper;
+    }
+
+    private void drawProgressChart(Pane chart) {
+        double w = chart.getWidth();
+        double h = chart.getHeight();
+        if (w <= 40 || h <= 40) {
+            return;
+        }
+        chart.getChildren().clear();
+
+        double left = 20;
+        double right = 20;
+        double top = 16;
+        double bottom = 16;
+        double plotW = Math.max(1, w - left - right);
+        double plotH = Math.max(1, h - top - bottom);
 
         for (int i = 0; i < 4; i++) {
-            Line grid = new Line(22, 20 + i * 24, 532, 20 + i * 24);
+            double y = top + (plotH * i / 3.0);
+            Line grid = new Line(left, y, left + plotW, y);
             grid.setStroke(Color.web("#4A7A8A", 0.45));
             grid.getStrokeDashArray().addAll(4.0, 4.0);
             chart.getChildren().add(grid);
         }
 
-        double[] x = {28, 86, 142, 205, 267, 332, 394, 457, 520};
-        double[] y = {88, 84, 79, 72, 66, 59, 52, 47, 43};
-        for (int i = 0; i < x.length - 1; i++) {
-            Line segment = new Line(x[i], y[i], x[i + 1], y[i + 1]);
+        // Performance trend points normalized to [0..1] within the plot area.
+        double[] xN = {0.00, 0.12, 0.24, 0.36, 0.48, 0.62, 0.76, 0.88, 1.00};
+        double[] yN = {0.72, 0.68, 0.62, 0.56, 0.50, 0.42, 0.35, 0.30, 0.25};
+        for (int i = 0; i < xN.length - 1; i++) {
+            double x1 = left + (xN[i] * plotW);
+            double y1 = top + (yN[i] * plotH);
+            double x2 = left + (xN[i + 1] * plotW);
+            double y2 = top + (yN[i + 1] * plotH);
+            Line segment = new Line(x1, y1, x2, y2);
             segment.setStroke(Color.web(CYAN, 0.9));
             segment.setStrokeWidth(2.0);
             chart.getChildren().add(segment);
         }
-        for (int i = 0; i < x.length; i++) {
-            Circle dot = new Circle(x[i], y[i], 2.7, Color.web(CYAN));
+        for (int i = 0; i < xN.length; i++) {
+            double x = left + (xN[i] * plotW);
+            double y = top + (yN[i] * plotH);
+            Circle dot = new Circle(x, y, 2.7, Color.web(CYAN));
             chart.getChildren().add(dot);
         }
-
-        Label timeline = dimLabel("Jan      Feb      Mar      Apr      May      Jun      Jul");
-        timeline.setAlignment(Pos.CENTER);
-        timeline.setMaxWidth(Double.MAX_VALUE);
-
-        wrapper.getChildren().addAll(chart, timeline, dimLabel("Account created: January 15, 2026"));
-        return wrapper;
     }
 
     private VBox achievementCard(boolean unlocked, String title, String subtitle) {
@@ -448,5 +521,9 @@ public class PlayerDashboardView extends StackPane {
 
     public Button getLogoutButton() {
         return logoutButton;
+    }
+
+    public Button getEndlessModeButton() {
+        return endlessModeButton;
     }
 }

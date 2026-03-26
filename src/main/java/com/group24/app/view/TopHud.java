@@ -30,6 +30,7 @@ public class TopHud extends VBox {
     private final Label levelValue;
     private final Label wpmValue;
     private final List<StackPane> powerUpSlots;
+    private final Button saveButton;
     private final Button pauseButton;
     private final Button exitButton;
 
@@ -80,6 +81,7 @@ public class TopHud extends VBox {
         }
         powerUpBox.getChildren().add(slotsRow);
 
+        saveButton = CyberTheme.accentButton("SAVE");
         pauseButton = CyberTheme.accentButton("PAUSE");
         exitButton = CyberTheme.accentButton("EXIT");
         styleExitButton(false);
@@ -100,6 +102,10 @@ public class TopHud extends VBox {
         levelValue.setText(state.level());
         wpmValue.setText(Integer.toString(state.wordsPerMinute()));
         updatePowerUps(state.powerUps());
+    }
+
+    public Button getSaveButton() {
+        return saveButton;
     }
 
     public Button getPauseButton() {
