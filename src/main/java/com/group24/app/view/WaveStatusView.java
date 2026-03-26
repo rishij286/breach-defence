@@ -1,5 +1,7 @@
 package com.group24.app.view;
 
+import com.group24.app.model.GameplayState;
+
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -97,7 +99,11 @@ public class WaveStatusView extends VBox {
             wordTimeBox.setVisible(false);
             wordTimeBox.setManaged(false);
             waveValue.setText("WAVE " + state.currentWave() + " / " + state.totalWaves());
-            threatsValue.setText(String.format("%02d HOSTILES", state.threatsRemaining()));
+            // In breach/demo rounds, derive HOSTILES from the actual lane word chips
+            // to ensure the HUD stays consistent with what the player sees.
+            int hostileCount = state.lanes() == null ? 0
+                : state.lanes().stream().mapToInt(l -> l.words() == null ? 0 : l.words().size()).sum();
+            threatsValue.setText(String.format("%02d HOSTILES", hostileCount));
             threatLevelValue.setText(state.threatLevel());
         }
         threatLevelValue.setStyle("-fx-font-family: 'Courier New';"

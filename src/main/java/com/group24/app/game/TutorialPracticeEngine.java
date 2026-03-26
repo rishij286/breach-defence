@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import com.group24.app.view.GameplayState;
+import com.group24.app.model.GameplayState;
 
 /**
  * Self-contained practice simulation for the hands-on tutorial. Uses the same
@@ -185,23 +185,21 @@ public final class TutorialPracticeEngine {
      * Words for the lane: index 0 = active (typed), 1 = next, 2 = furthest queued (left on screen).
      */
     public GameplayState.AttackLaneState toLaneState() {
-        List<String> words = new ArrayList<>(QUEUE_LEN);
+        List<GameplayState.WordTargetState> chips = new ArrayList<>();
         if (currentWord != null) {
-            words.add(currentWord);
+            chips.add(new GameplayState.WordTargetState(
+                currentWord,
+                attackProgress,
+                typedIndex,
+                wrongKeyFeedbackRemainingSec > 1e-9,
+                true));
         }
         if (wordNext != null) {
-            words.add(wordNext);
+            chips.add(new GameplayState.WordTargetState(wordNext, 0.0, 0, false, false));
         }
         if (wordAfter != null) {
-            words.add(wordAfter);
+            chips.add(new GameplayState.WordTargetState(wordAfter, 0.0, 0, false, false));
         }
-        return new GameplayState.AttackLaneState(
-            1,
-            attackProgress,
-            true,
-            words,
-            typedIndex,
-            wrongKeyFeedbackRemainingSec > 1e-9
-        );
+        return new GameplayState.AttackLaneState(1, attackProgress, true, chips);
     }
 }

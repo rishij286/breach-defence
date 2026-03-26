@@ -1,132 +1,143 @@
 package com.group24.app.view;
 
+import com.group24.app.model.GameplayState;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
-import javafx.util.Duration;
-import javafx.animation.ScaleTransition;
 
 /**
- * Styled word chip used inside an attack lane.
- * In Endless mode, {@code typedPrefixLength} shows strict left-to-right progress (next key highlighted).
+ * Word chip in a lane: breach mode uses a typed prefix split; endless mode uses per-letter "next key" styling.
  */
 public class WordTargetView extends StackPane {
 
-    private final Label wordLabel;
+    private static final int ENDLESS_FONT_SIZE = 15;
+
+    private final TextFlow simpleFlow;
+    private final Text matched;
+    private final Text rest;
     private final TextFlow letterFlow;
-    private final int endlessFontSize;
-    private final int chipArc;
 
-    public WordTargetView(String word, Integer typedPrefixLength, boolean wrongKeyFlash) {
-        this(word, typedPrefixLength, wrongKeyFlash, true, false);
-    }
-
-    /**
-     * @param hoverScaleEffects when false, disables pointer hover scale (tutorial lane: avoids stray motion while typing).
-     * @param tutorialProminent larger type and padding for the hands-on tutorial only
-     */
-    public WordTargetView(String word, Integer typedPrefixLength, boolean wrongKeyFlash, boolean hoverScaleEffects,
-                          boolean tutorialProminent) {
-        setAlignment(Pos.CENTER);
-        boolean endless = typedPrefixLength != null;
-        int ghostLabelPx = tutorialProminent ? 13 : 12;
-        endlessFontSize = tutorialProminent ? 16 : 15;
-        chipArc = tutorialProminent ? 20 : 18;
-
-        if (endless) {
-            setPadding(tutorialProminent ? new Insets(10, 20, 10, 20) : new Insets(9, 18, 9, 18));
-        } else {
-            setPadding(tutorialProminent ? new Insets(8, 16, 8, 16) : new Insets(7, 14, 7, 14));
-        }
+    public WordTargetView(GameplayState.WordTargetState state) {
+        setAlignment(Pos.CENTER_LEFT);
         setMaxHeight(USE_PREF_SIZE);
-        applyChipStyle(wrongKeyFlash, endless);
+        // Ensure the chip can compute its preferred size from its TextFlow content.
+        setPrefWidth(Region.USE_COMPUTED_SIZE);
+        setPrefHeight(Region.USE_COMPUTED_SIZE);
 
-        wordLabel = CyberTheme.hudLabel(word, ghostLabelPx, CyberTheme.TEXT);
-        wordLabel.setStyle(wordLabel.getStyle() + "-fx-font-weight: normal;");
-        wordLabel.setVisible(typedPrefixLength == null);
-        wordLabel.setManaged(typedPrefixLength == null);
+        matched = new Text();
+        rest = new Text();
+        String fontCss = "-fx-font-family: 'Courier New'; -fx-font-size: 12px; -fx-font-weight: bold;";
+        matched.setStyle(fontCss + "-fx-fill: " + CyberTheme.CYAN + ";");
+        rest.setStyle(fontCss + "-fx-fill: " + CyberTheme.TEXT + ";");
+        simpleFlow = new TextFlow(matched, rest);
+        simpleFlow.setTextAlignment(javafx.scene.text.TextAlignment.LEFT);
 
         letterFlow = new TextFlow();
-        letterFlow.setVisible(typedPrefixLength != null);
-        letterFlow.setManaged(typedPrefixLength != null);
-        if (typedPrefixLength != null) {
-            buildLetterFlow(word, typedPrefixLength);
-        }
+        letterFlow.setLineSpacing(2);
 
-        getChildren().addAll(wordLabel, letterFlow);
-
-        if (hoverScaleEffects) {
-            ScaleTransition scaleUp = new ScaleTransition(Duration.millis(140), this);
-            scaleUp.setToX(1.04);
-            scaleUp.setToY(1.04);
-
-            ScaleTransition scaleDown = new ScaleTransition(Duration.millis(140), this);
-            scaleDown.setToX(1.0);
-            scaleDown.setToY(1.0);
-
-            setOnMouseEntered(event -> scaleUp.playFromStart());
-            setOnMouseExited(event -> scaleDown.playFromStart());
-        } else {
-            setMouseTransparent(true);
-        }
+        getChildren().addAll(simpleFlow, letterFlow);
+        // TextFlow is a StackPane child; without explicit alignment constraints,
+        // it can be centered within the capsule bounds even when the capsule moves.
+        StackPane.setAlignment(simpleFlow, Pos.CENTER_LEFT);
+        StackPane.setAlignment(letterFlow, Pos.CENTER_LEFT);
+        applyState(state);
     }
 
     /**
-     * Updates strict typing visuals without recreating the node (avoids lane flicker / layout thrash each keypress).
+     * Updates strict typing visuals without recreating the node (tutorial / endless lanes).
      */
     public void updateEndlessVisual(String word, int typedPrefixLength, boolean wrongKeyFlash) {
-        applyChipStyle(wrongKeyFlash, true);
-        wordLabel.setVisible(false);
-        wordLabel.setManaged(false);
-        letterFlow.setVisible(true);
-        letterFlow.setManaged(true);
-        buildLetterFlow(word, typedPrefixLength);
+        applyState(new GameplayState.WordTargetState(word, 0, typedPrefixLength, wrongKeyFlash, true));
+    }
+
+    public void applyState(GameplayState.WordTargetState state) {
+        boolean strict = state.strictPerLetterHighlight();
+        simpleFlow.setVisible(!strict);
+        simpleFlow.setManaged(!strict);
+        letterFlow.setVisible(strict);
+        letterFlow.setManaged(strict);
+
+        applyChipStyle(state.wrongKeyFlash(), strict);
+
+        if (strict) {
+            setPadding(new Insets(9, 18, 9, 18));
+            buildLetterFlow(state.text(), state.highlightPrefixLength());
+        } else {
+            setPadding(new Insets(7, 14, 7, 14));
+            String word = state.text();
+            int n = Math.min(state.highlightPrefixLength(), word.length());
+            matched.setText(word.substring(0, n));
+            rest.setText(word.substring(n));
+        }
+    }
+
+    @Override
+    protected void layoutChildren() {
+        double w = getWidth();
+        double h = getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+
+        // Respect the chip padding so the text starts where the capsule expects it.
+        // Previously we laid children at (0,0,w,h), which ignored padding and shifted alignment.
+        Insets pad = getInsets();
+        double x = pad.getLeft();
+        double y = pad.getTop();
+        double cw = Math.max(0, w - pad.getLeft() - pad.getRight());
+        double ch = Math.max(0, h - pad.getTop() - pad.getBottom());
+
+        // Ensure TextFlow gets sufficient width so it won't wrap into a vertical stack.
+        simpleFlow.resizeRelocate(x, y, cw, ch);
+        letterFlow.resizeRelocate(x, y, cw, ch);
+        simpleFlow.setPrefWidth(cw);
+        letterFlow.setPrefWidth(cw);
     }
 
     private void applyChipStyle(boolean wrongKeyFlash, boolean endlessVivid) {
-        String r = String.valueOf(chipArc);
         if (wrongKeyFlash) {
             setStyle("-fx-background-color: rgba(255,77,109,0.22);"
                 + "-fx-border-color: " + CyberTheme.RED + ";"
-                + "-fx-border-radius: " + r + ";"
-                + "-fx-background-radius: " + r + ";"
+                + "-fx-border-radius: 18;"
+                + "-fx-background-radius: 18;"
                 + "-fx-border-width: 2.5;");
             setEffect(CyberTheme.strongGlow());
         } else if (endlessVivid) {
-            setStyle("-fx-background-color: linear-gradient(to bottom, rgba(0,255,209,0.32), rgba(10,40,48,0.62));"
+            // Same border width as wrongKeyFlash so inner TextFlow width does not shrink on error.
+            setStyle("-fx-background-color: linear-gradient(to bottom, rgba(0,255,209,0.26), rgba(10,40,48,0.55));"
                 + "-fx-border-color: " + CyberTheme.CYAN_SOFT + ";"
-                + "-fx-border-radius: " + r + ";"
-                + "-fx-background-radius: " + r + ";"
+                + "-fx-border-radius: 18;"
+                + "-fx-background-radius: 18;"
                 + "-fx-border-width: 2.5;");
             setEffect(CyberTheme.strongGlow());
         } else {
-            setStyle("-fx-background-color: rgba(0,255,209,0.1);"
-                + "-fx-border-color: rgba(0,255,209,0.5);"
-                + "-fx-border-radius: " + r + ";"
-                + "-fx-background-radius: " + r + ";"
-                + "-fx-border-width: 1.2;");
+            setStyle("-fx-background-color: rgba(0,255,209,0.08);"
+                + "-fx-border-color: rgba(0,255,209,0.45);"
+                + "-fx-border-radius: 18;"
+                + "-fx-background-radius: 18;"
+                + "-fx-border-width: 1;");
             setEffect(CyberTheme.softGlow());
         }
     }
 
     private void buildLetterFlow(String word, int typedPrefixLength) {
         letterFlow.getChildren().clear();
-        letterFlow.setLineSpacing(2);
         int n = word.length();
-        DropShadow nextGlow = new DropShadow(12, Color.web(CyberTheme.AMBER, 0.9));
-        nextGlow.setSpread(0.22);
+        DropShadow nextGlow = new DropShadow(10, Color.web(CyberTheme.AMBER, 0.85));
+        nextGlow.setSpread(0.2);
 
         for (int i = 0; i < n; i++) {
             char ch = word.charAt(i);
             Text t = new Text(String.valueOf(ch));
-            t.setFont(Font.font("Courier New", FontWeight.BOLD, endlessFontSize));
+            t.setFont(Font.font("Courier New", FontWeight.BOLD, ENDLESS_FONT_SIZE));
             if (i < typedPrefixLength) {
                 t.setFill(Color.web(CyberTheme.CYAN_SOFT));
             } else if (i == typedPrefixLength) {
@@ -138,9 +149,5 @@ public class WordTargetView extends StackPane {
             }
             letterFlow.getChildren().add(t);
         }
-    }
-
-    public void setWord(String word) {
-        wordLabel.setText(word);
     }
 }

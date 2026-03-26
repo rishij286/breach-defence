@@ -90,9 +90,10 @@ public class RegisterView extends StackPane {
         // ── Card ───────────────────────────────────────────────────────────────
         VBox card = new VBox(0);
         card.setAlignment(Pos.TOP_CENTER);
-        card.setMaxWidth(920);
+        card.setFillWidth(true);
+        card.setMaxWidth(460);
         card.prefWidthProperty().bind(Bindings.createDoubleBinding(
-            () -> Math.min(Math.max(getWidth() * 0.58, 420), 920),
+            () -> Math.min(Math.max(getWidth() * 0.5, 360), 760),
             widthProperty()));
         card.setStyle(
             "-fx-background-color: " + PANEL + ";" +
@@ -131,13 +132,26 @@ public class RegisterView extends StackPane {
         // ── Buttons ────────────────────────────────────────────────────────────
         registerButton    = cyberButton("▶  REGISTER OPERATIVE", true);
         backToLoginButton = cyberButton("← BACK TO LOGIN", false);
+        registerButton.setDefaultButton(true);
 
         VBox btnArea = new VBox(10);
         btnArea.setPadding(new Insets(16, 28, 12, 28));
         btnArea.getChildren().addAll(registerButton, backToLoginButton);
         card.getChildren().add(btnArea);
 
+        Region registerCardFill = new Region();
+        VBox.setVgrow(registerCardFill, Priority.ALWAYS);
+        registerCardFill.setStyle("-fx-background-color: " + PANEL + ";");
+        card.getChildren().add(registerCardFill);
+
         card.getChildren().add(buildFooter());
+
+        var cardHeight = Bindings.createDoubleBinding(
+            () -> Math.max(520, getHeight() - 96),
+            heightProperty());
+        card.minHeightProperty().bind(cardHeight);
+        card.prefHeightProperty().bind(cardHeight);
+        card.setMaxHeight(Double.MAX_VALUE);
 
         // ── Entry animation ────────────────────────────────────────────────────
         card.setOpacity(0);
@@ -152,6 +166,7 @@ public class RegisterView extends StackPane {
         transition.play();
 
         StackPane.setAlignment(card, Pos.CENTER);
+    StackPane.setMargin(card, new Insets(46));
         getChildren().add(card);
     }
 
@@ -294,9 +309,10 @@ public class RegisterView extends StackPane {
     private HBox buildFooter() {
         HBox footer = new HBox();
         footer.setAlignment(Pos.CENTER);
-        footer.setPadding(new Insets(8, 16, 8, 16));
+        footer.setPadding(new Insets(16, 20, 22, 20));
+        footer.setMinHeight(52);
         footer.setStyle(
-            "-fx-background-color: rgba(0,255,209,0.03);" +
+            "-fx-background-color: rgba(0,255,209,0.05);" +
             "-fx-border-color: " + CYAN + " transparent transparent transparent;" +
             "-fx-border-width: 1 0 0 0;"
         );

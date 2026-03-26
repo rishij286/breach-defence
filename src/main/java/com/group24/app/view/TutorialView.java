@@ -1,5 +1,7 @@
 package com.group24.app.view;
 
+import com.group24.app.model.GameplayState;
+
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
@@ -306,7 +308,7 @@ public class TutorialView extends StackPane {
         VBox titles = new VBox(2);
         titles.getChildren().addAll(
             CyberTheme.hudLabel("HANDS-ON TUTORIAL", 13, CYAN),
-            CyberTheme.tutorialHelperLabel("Short drill — you’ll type on the next step.")
+            CyberTheme.tutorialHelperLabel("Short drill — you'll type on the next step.")
         );
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
@@ -547,7 +549,7 @@ public class TutorialView extends StackPane {
         VBox tips = new VBox(10);
         tips.getChildren().addAll(
             tipRow("◆", "WATCH THE BAR", "Wave progress and threat level sit above the lanes."),
-            tipRow("✓", "STAY AHEAD", "Keep clearing — pressure drops when you’re on top of the wave.")
+            tipRow("✓", "STAY AHEAD", "Keep clearing — pressure drops when you're on top of the wave.")
         );
         root.getChildren().add(tips);
         return root;
@@ -555,13 +557,13 @@ public class TutorialView extends StackPane {
 
     private VBox buildPageHealth() {
         VBox root = pageShell(
-            buildHero("♥", "YOUR HEALTH", "One integrity bar — don’t let it hit zero."),
+            buildHero("♥", "YOUR HEALTH", "One integrity bar — don't let it hit zero."),
             integrityPreview()
         );
         VBox tips = new VBox(10);
         tips.getChildren().addAll(
             tipRow("%", "INTEGRITY", "Cyan bar + percent = how much you can absorb."),
-            tipRow("0", "GAME OVER", "At 0% you’re out — reset and run again.")
+            tipRow("0", "GAME OVER", "At 0% you're out — reset and run again.")
         );
         root.getChildren().add(tips);
         return root;
@@ -659,7 +661,7 @@ public class TutorialView extends StackPane {
         return row;
     }
 
-    /** Slim “fake HUD” strip for context. */
+    /** Slim "fake HUD" strip for context. */
     private HBox miniHudStrip(String left, String mid, String right, String extra) {
         HBox strip = new HBox(8);
         strip.setAlignment(Pos.CENTER_LEFT);

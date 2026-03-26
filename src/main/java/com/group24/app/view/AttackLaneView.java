@@ -1,6 +1,9 @@
 package com.group24.app.view;
 
+import java.util.ArrayList;
 import java.util.List;
+
+import com.group24.app.model.GameplayState;
 
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
@@ -11,8 +14,8 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -22,14 +25,17 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 /**
- * Visual lane showing attack progress and word targets.
+ * Visual lane showing attack progress and horizontally sliding word targets.
  */
 public class AttackLaneView extends VBox {
+    private static final double LANE_PAD = 14;
+    private static final double RIGHT_RESERVE = 28;
+
     private final Label headerLabel;
     private final Label activeLabel;
     private final ProgressBar attackBar;
     private final StackPane laneShell;
-    private final FlowPane wordCloud;
+    private final WordLanePane wordTrack;
     private final Timeline activePulse;
     private final Rectangle activeRail;
 
@@ -58,16 +64,16 @@ public class AttackLaneView extends VBox {
         attackBar.setPrefHeight(7);
         attackBar.setStyle("-fx-accent: " + CyberTheme.RED + ";");
 
-        wordCloud = new FlowPane();
-        wordCloud.setHgap(8);
-        wordCloud.setVgap(8);
-        wordCloud.setAlignment(Pos.CENTER_LEFT);
-        wordCloud.setPadding(new Insets(14, 18, 14, 18));
-        wordCloud.setPrefWrapLength(640);
-        HBox laneContent = new HBox(wordCloud);
+        wordTrack = new WordLanePane();
+        wordTrack.setMinHeight(82);
+        wordTrack.setPrefHeight(82);
+        HBox laneContent = new HBox(wordTrack);
+        HBox.setHgrow(laneContent, Priority.ALWAYS);
         laneContent.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(wordCloud, Priority.ALWAYS);
+        laneContent.setMinHeight(82);
         laneContent.setPrefHeight(82);
+        wordTrack.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(wordTrack, Priority.ALWAYS);
 
         activeRail = new Rectangle(4, 62, Color.web(CyberTheme.CYAN, 0.7));
         activeRail.setArcWidth(4);
@@ -96,7 +102,7 @@ public class AttackLaneView extends VBox {
     public void applyState(GameplayState.AttackLaneState state) {
         headerLabel.setText("ATTACK PROGRESS - LANE " + state.laneNumber());
         setProgress(state.attackProgress());
-        setWords(state.words(), state.typedPrefixLength(), state.wrongKeyFlash());
+        wordTrack.setWordStates(state.words());
         setActive(state.active());
     }
 
@@ -106,17 +112,6 @@ public class AttackLaneView extends VBox {
                 new KeyValue(attackBar.progressProperty(), progress, Interpolator.EASE_BOTH))
         );
         update.play();
-    }
-
-    public void setWords(List<String> words, Integer typedPrefixLength, boolean wrongKeyFlash) {
-        wordCloud.getChildren().clear();
-        for (int i = 0; i < words.size(); i++) {
-            String word = words.get(i);
-            boolean first = i == 0;
-            Integer prefix = (typedPrefixLength != null && first) ? typedPrefixLength : null;
-            boolean flash = wrongKeyFlash && first;
-            wordCloud.getChildren().add(new WordTargetView(word, prefix, flash));
-        }
     }
 
     public void setActive(boolean active) {
@@ -135,6 +130,71 @@ public class AttackLaneView extends VBox {
             laneShell.setEffect(CyberTheme.softGlow());
             activePulse.stop();
             laneShell.setOpacity(1.0);
+        }
+    }
+
+    /**
+     * Positions word chips along the X axis from left (0) toward the defended core on the right (1).
+     */
+    private static final class WordLanePane extends Pane {
+        private final List<GameplayState.WordTargetState> states = new ArrayList<>();
+        private final List<WordTargetView> chips = new ArrayList<>();
+
+        void setWordStates(List<GameplayState.WordTargetState> words) {
+            states.clear();
+            states.addAll(words);
+            // Reuse chip nodes to keep layout stable and avoid flicker/disappearing text.
+            while (chips.size() < words.size()) {
+                WordTargetView chip = new WordTargetView(words.get(chips.size()));
+                chips.add(chip);
+                getChildren().add(chip);
+            }
+            while (chips.size() > words.size()) {
+                int lastIdx = chips.size() - 1;
+                WordTargetView removed = chips.remove(lastIdx);
+                getChildren().remove(removed);
+            }
+            for (int i = 0; i < words.size(); i++) {
+                chips.get(i).applyState(words.get(i));
+            }
+            requestLayout();
+        }
+
+        @Override
+        protected void layoutChildren() {
+            double w = getWidth();
+            double h = getHeight();
+            if (w <= 0 || h <= 0 || chips.isEmpty()) {
+                return;
+            }
+            double usable = Math.max(48, w - LANE_PAD - RIGHT_RESERVE - LANE_PAD);
+            for (int i = 0; i < chips.size(); i++) {
+                WordTargetView chip = chips.get(i);
+                GameplayState.WordTargetState st = states.get(i);
+                // In a Pane, children are not auto-resized. If we don't resizeRelocate,
+                // Region width/height can remain 0 and TextFlow will wrap vertically.
+                double pw = chip.prefWidth(-1);
+                double ph = chip.prefHeight(-1);
+
+                // If layout isn't done yet, pref sizes can still be ~0; fall back to an estimate
+                // based on word length so the text has room to render horizontally.
+                if (pw <= 1.0) {
+                    int len = Math.max(1, st.text().length());
+                    boolean strict = st.strictPerLetterHighlight();
+                    double perChar = strict ? 10.0 : 8.0;
+                    pw = len * perChar + 44;
+                }
+                if (ph <= 1.0) {
+                    ph = st.strictPerLetterHighlight() ? 34 : 28;
+                }
+
+                double x = LANE_PAD + st.position01() * usable;
+                if (x + pw > w - RIGHT_RESERVE) {
+                    x = Math.max(LANE_PAD, w - RIGHT_RESERVE - pw);
+                }
+                double y = Math.max(0, (h - ph) / 2);
+                chip.resizeRelocate(x, y, pw, ph);
+            }
         }
     }
 }

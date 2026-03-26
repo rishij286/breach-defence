@@ -1,6 +1,6 @@
 package com.group24.app.service;
 
-import com.group24.app.view.GameplayState;
+import com.group24.app.model.GameplayState;
 
 /**
  * Holds the logged-in account id and the latest gameplay stats to persist on logout.

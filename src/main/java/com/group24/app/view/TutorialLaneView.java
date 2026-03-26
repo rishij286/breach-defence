@@ -3,6 +3,7 @@ package com.group24.app.view;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import com.group24.app.model.GameplayState;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -115,8 +116,8 @@ public class TutorialLaneView extends VBox {
         attackBar.setProgress(ap);
         lastProgress = ap;
 
-        List<String> words = state.words();
-        if (words.isEmpty()) {
+        List<GameplayState.WordTargetState> wordStates = state.words();
+        if (wordStates.isEmpty()) {
             slideTrack.getChildren().clear();
             chips.clear();
             lastWords = List.of();
@@ -125,27 +126,30 @@ public class TutorialLaneView extends VBox {
             return;
         }
 
-        lastActiveWord = words.get(0);
+        lastActiveWord = wordStates.get(0).text();
 
-        Integer pfx = state.typedPrefixLength();
-        boolean flash = state.wrongKeyFlash();
+        Integer pfx = null;
+        boolean flash = false;
+        GameplayState.WordTargetState first = wordStates.get(0);
+        if (first.strictPerLetterHighlight()) {
+            pfx = first.highlightPrefixLength();
+        }
+        flash = first.wrongKeyFlash();
 
-        boolean structureChanged = !words.equals(lastWords);
+        List<String> texts = wordStates.stream().map(GameplayState.WordTargetState::text).toList();
+        boolean structureChanged = !texts.equals(lastWords);
 
         if (structureChanged) {
-            lastWords = new ArrayList<>(words);
+            lastWords = new ArrayList<>(texts);
             lastPfx = pfx;
             lastFlash = flash;
             slideTrack.getChildren().clear();
             chips.clear();
 
-            for (int i = 0; i < words.size(); i++) {
-                String w = words.get(i);
-                boolean active = i == 0;
-                Integer typed = active ? pfx : null;
-                boolean wrongFlash = active && flash;
-                WordTargetView chip = new WordTargetView(w, typed, wrongFlash, false, true);
-                if (!active) {
+            for (int i = 0; i < wordStates.size(); i++) {
+                GameplayState.WordTargetState ws = wordStates.get(i);
+                WordTargetView chip = new WordTargetView(ws);
+                if (i != 0) {
                     chip.setOpacity(0.45);
                 }
                 chips.add(chip);
@@ -159,7 +163,7 @@ public class TutorialLaneView extends VBox {
         } else if (!Objects.equals(pfx, lastPfx) || flash != lastFlash) {
             lastPfx = pfx;
             lastFlash = flash;
-            if (!chips.isEmpty() && chips.get(0) instanceof WordTargetView) {
+            if (!chips.isEmpty()) {
                 WordTargetView activeChip = chips.get(0);
                 int ti = pfx != null ? pfx : 0;
                 activeChip.updateEndlessVisual(lastActiveWord, ti, flash);

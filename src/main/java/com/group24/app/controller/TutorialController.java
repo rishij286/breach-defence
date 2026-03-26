@@ -242,10 +242,10 @@ public class TutorialController {
             case WELCOME -> {
                 view.setPracticeInstruction(
                     "Welcome.\n\n"
-                        + "You’ll see a lane: queue on the left, SERVER on the right. "
-                        + "Only the bright word accepts your keys. When the red bar fills, that’s a breach — "
+                        + "You'll see a lane: queue on the left, SERVER on the right. "
+                        + "Only the bright word accepts your keys. When the red bar fills, that's a breach — "
                         + "so type it in time.\n\n"
-                        + "We’ll walk through one clear, one breach, then a short final drill."
+                        + "We'll walk through one clear, one breach, then a short final drill."
                 );
                 engine.resetLesson(0.11);
                 engine.setFrozen(true);
@@ -281,7 +281,7 @@ public class TutorialController {
             }
             case BREACH_INTRO -> {
                 view.setPracticeInstruction(
-                    "Next step: hands off the keyboard. Watch one word hit the server — that’s a breach."
+                    "Next step: hands off the keyboard. Watch one word hit the server — that's a breach."
                 );
                 view.setContinueLessonVisible(true);
             }
@@ -300,7 +300,7 @@ public class TutorialController {
                         + " / "
                         + engine.getMaxHealth()
                         + " left.\n\n"
-                        + "In the real game, same idea: don’t let words through."
+                        + "In the real game, same idea: don't let words through."
                 );
                 engine.setFrozen(true);
                 refreshUi();
@@ -328,7 +328,7 @@ public class TutorialController {
             }
             case COMPLETE -> {
                 view.setPracticeInstruction(
-                    "You’re set.\n\n"
+                    "You're set.\n\n"
                         + "Home → TUTORIAL to replay this drill. HUD REFERENCE is there for a quick refresher anytime."
                 );
                 engine.setFrozen(true);

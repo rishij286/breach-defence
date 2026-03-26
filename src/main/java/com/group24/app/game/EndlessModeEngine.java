@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import com.group24.app.view.GameplayState;
+import com.group24.app.model.GameplayState;
 
 /**
  * Endless Mode: low starting difficulty, speed and word length scale every 60 seconds,
@@ -294,8 +294,12 @@ public final class EndlessModeEngine {
         int score = sec;
         int high = Math.max(bestSurvivalSecondsStored, sec);
 
-        List<String> displayWords = new ArrayList<>();
-        displayWords.add(currentWord);
+        var wordChip = new GameplayState.WordTargetState(
+            currentWord,
+            attackProgress,
+            typedIndex,
+            wrongKeyFeedbackRemainingSec > 1e-9,
+            true);
 
         return new GameplayState(
             integrity,
@@ -309,13 +313,7 @@ public final class EndlessModeEngine {
             threatLevelLabel(),
             wpm,
             List.of(),
-            List.of(new GameplayState.AttackLaneState(
-                1,
-                attackProgress,
-                true,
-                displayWords,
-                typedIndex,
-                wrongKeyFeedbackRemainingSec > 1e-9)),
+            List.of(new GameplayState.AttackLaneState(1, attackProgress, true, List.of(wordChip))),
             sec,
             difficultyTier,
             getSecondsUntilWordBreach()
