@@ -1,4 +1,4 @@
- package com.group24.app;
+package com.group24.app;
 
 import java.util.Objects;
 
@@ -69,13 +69,13 @@ public class MainApp extends Application {
         LoginController loginController =
             new LoginController(loginView, navigator, authService, playerSession, progressSaveService);
         RegisterController registerController = new RegisterController(registerView, navigator, authService);
+        TutorialController tutorialController = new TutorialController(tutorialView, navigator);
         HomeController homeController =
             new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen,
-                settingsController);
+                settingsController, tutorialController);
         PlayerDashboardController playerDashboardController =
             new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
                 gameplayScreen, settingsController);
-        TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);

@@ -25,6 +25,7 @@ public class HomeController {
     private final ProgressSaveService progressSaveService;
     private final GameplayScreen gameplayScreen;
     private final SettingsController settingsController;
+    private final TutorialController tutorialController;
 
     /**
      * Creates a new HomeController and binds view actions.
@@ -35,16 +36,19 @@ public class HomeController {
      * @param progressSaveService writes progress on logout
      * @param gameplayScreen used to reset demo state before starting the standard mission
      * @param settingsController refreshes settings UI when opening the settings scene
+     * @param tutorialController hands-on tutorial and static HUD reference
      */
     public HomeController(HomeView view, SceneNavigator navigator,
                           PlayerSession playerSession, ProgressSaveService progressSaveService,
-                          GameplayScreen gameplayScreen, SettingsController settingsController) {
+                          GameplayScreen gameplayScreen, SettingsController settingsController,
+                          TutorialController tutorialController) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
         this.gameplayScreen = gameplayScreen;
         this.settingsController = settingsController;
+        this.tutorialController = tutorialController;
         bindActions();
     }
 
@@ -60,6 +64,7 @@ public class HomeController {
             navigator.goTo(SceneType.SETTINGS);
         });
         view.getStartMissionButton().setOnAction(event -> handleStartMission());
+        view.getTutorialButton().setOnAction(event -> handleTutorial());
         view.getHelpButton().setOnAction(event -> handleHelp());
         view.getCreditsButton().setOnAction(event -> handleCredits());
         view.getLogoutButton().setOnAction(event -> handleLogout());
@@ -84,13 +89,19 @@ public class HomeController {
     }
 
     /**
-     * Handles help button action.
-     * <p>
-     * Placeholder for help display functionality.
-     * </p>
+     * Opens the interactive hands-on tutorial (typing drill).
+     */
+    private void handleTutorial() {
+        navigator.goTo(SceneType.TUTORIAL);
+        tutorialController.openHandsOnTutorial();
+    }
+
+    /**
+     * Opens the static multi-page HUD reference guide.
      */
     private void handleHelp() {
         navigator.goTo(SceneType.TUTORIAL);
+        tutorialController.openReferenceGuideOnly();
     }
 
     /**

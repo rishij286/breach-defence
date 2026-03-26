@@ -53,6 +53,7 @@ public class HomeView extends StackPane {
     private final Label         missionDescLabel;
     private final Button        startMissionButton;
     private final ComboBox<MissionMode> missionModeCombo;
+    private final Button        tutorialButton;
     private final Button        helpButton;
     private final Button        creditsButton;
     private final Button        logoutButton;
@@ -128,6 +129,7 @@ public class HomeView extends StackPane {
 
         shell.setCenter(buildBody());
 
+        tutorialButton = ghostButton("TUTORIAL");
         helpButton    = ghostButton("HELP");
         creditsButton = ghostButton("CREDITS");
         logoutButton  = dangerButton("LOGOUT / EXIT");
@@ -174,6 +176,7 @@ public class HomeView extends StackPane {
         MissionMode m = missionModeCombo.getValue();
         return m != null ? m : MissionMode.STORY_OPS;
     }
+    public Button getTutorialButton()        { return tutorialButton; }
     public Button getHelpButton()            { return helpButton; }
     public Button getCreditsButton()         { return creditsButton; }
     public Button getLogoutButton()          { return logoutButton; }
@@ -475,7 +478,7 @@ public class HomeView extends StackPane {
             "-fx-border-color: " + CYAN + " transparent transparent transparent;" +
             "-fx-border-width: 1 0 0 0;"
         );
-        footer.getChildren().addAll(helpButton, creditsButton);
+        footer.getChildren().addAll(tutorialButton, helpButton, creditsButton);
         Region s = new Region(); HBox.setHgrow(s, Priority.ALWAYS);
         footer.getChildren().addAll(s, logoutButton);
         return footer;
