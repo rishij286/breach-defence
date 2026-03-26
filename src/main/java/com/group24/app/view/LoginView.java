@@ -87,9 +87,9 @@ public class LoginView extends StackPane {
         VBox card = new VBox(0);
         card.setAlignment(Pos.TOP_CENTER);
         card.setFillWidth(true);
-        card.setMaxWidth(900);
+        card.setMaxWidth(560);
         card.prefWidthProperty().bind(Bindings.createDoubleBinding(
-            () -> Math.min(Math.max(getWidth() * 0.58, 420), 900),
+            () -> Math.min(Math.max(getWidth() * 0.5, 360), 760),
             widthProperty()));
         card.setStyle(
             "-fx-background-color: " + PANEL + ";" +
@@ -137,7 +137,7 @@ public class LoginView extends StackPane {
 
         Region loginCardFill = new Region();
         VBox.setVgrow(loginCardFill, Priority.ALWAYS);
-        loginCardFill.setStyle("-fx-background-color: rgba(0,255,209,0.025);");
+        loginCardFill.setStyle("-fx-background-color: " + PANEL + ";");
 
         card.getChildren().add(loginCardFill);
 
@@ -145,7 +145,7 @@ public class LoginView extends StackPane {
         card.getChildren().add(buildFooter());
 
         var cardHeight = Bindings.createDoubleBinding(
-            () -> Math.max(420, getHeight() - 28),
+            () -> Math.max(520, getHeight() - 96),
             heightProperty());
         card.minHeightProperty().bind(cardHeight);
         card.prefHeightProperty().bind(cardHeight);
@@ -164,6 +164,7 @@ public class LoginView extends StackPane {
         pt.play();
 
         StackPane.setAlignment(card, Pos.CENTER);
+        StackPane.setMargin(card, new Insets(46));
         getChildren().add(card);
     }
 

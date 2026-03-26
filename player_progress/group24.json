@@ -1,9 +1,9 @@
 {
   "username": "group24",
-  "wpm": 0,
-  "score": 0,
-  "level": "ROUND 1",
-  "highScore": 0,
+  "wpm": 3,
+  "score": 35,
+  "level": "ENDLESS",
+  "highScore": 37,
   "bestSurvivalSeconds": 37,
-  "savedAtEpochMs": 1774483286185
+  "savedAtEpochMs": 1774484560315
 }
