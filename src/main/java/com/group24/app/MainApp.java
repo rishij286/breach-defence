@@ -74,7 +74,7 @@ public class MainApp extends Application {
                 settingsController);
         PlayerDashboardController playerDashboardController =
             new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
-                gameplayScreen, settingsController);
+                settingsController);
         TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         Objects.requireNonNull(loginController);

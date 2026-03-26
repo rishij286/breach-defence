@@ -55,7 +55,30 @@ public class SettingsController {
     public void prepareForShow() {
         String u = playerSession.getLoggedInUser();
         view.getUsernameField().setText(u != null && !u.isBlank() ? u : "");
+        syncDisplayControlsFromStage();
         applyMenuMusicVolumeFromControls();
+    }
+
+    private void syncDisplayControlsFromStage() {
+        Stage stage = navigator.getStage();
+        if (stage == null) {
+            return;
+        }
+
+        if (stage.isFullScreen()) {
+            view.getScreenModeComboBox().getSelectionModel().select("Fullscreen");
+            return;
+        }
+
+        view.getScreenModeComboBox().getSelectionModel().select("Windowed");
+
+        int w = (int) Math.round(stage.getWidth());
+        int h = (int) Math.round(stage.getHeight());
+        String current = w + " x " + h;
+        if (!view.getResolutionComboBox().getItems().contains(current)) {
+            view.getResolutionComboBox().getItems().add(0, current);
+        }
+        view.getResolutionComboBox().getSelectionModel().select(current);
     }
 
     private void bindActions() {
@@ -89,7 +112,7 @@ public class SettingsController {
         applyDisplaySettings();
         applyMenuMusicVolumeFromControls();
         progressSaveService.save(playerSession);
-        view.showInfo("Settings saved. Display and audio options apply now; progress file updated.");
+        view.showInfo("Settings saved");
     }
 
     private void applyDisplaySettings() {
