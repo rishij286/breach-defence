@@ -20,6 +20,7 @@ public class PlayerDashboardController {
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
     private final GameplayScreen gameplayScreen;
+    private final SettingsController settingsController;
 
     /**
      * Creates a new PlayerDashboardController and binds view actions.
@@ -29,21 +30,26 @@ public class PlayerDashboardController {
      * @param playerSession current user and stats snapshot for persistence
      * @param progressSaveService writes progress on logout
      * @param gameplayScreen used to launch Endless Mode
+     * @param settingsController refreshes settings UI when opening the settings scene
      */
     public PlayerDashboardController(PlayerDashboardView view, SceneNavigator navigator,
                                      PlayerSession playerSession, ProgressSaveService progressSaveService,
-                                     GameplayScreen gameplayScreen) {
+                                     GameplayScreen gameplayScreen, SettingsController settingsController) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
         this.gameplayScreen = gameplayScreen;
+        this.settingsController = settingsController;
         bindActions();
     }
 
     private void bindActions() {
         view.getBackToMenuButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
-        view.getSettingsButton().setOnAction(event -> navigator.goTo(SceneType.SETTINGS));
+        view.getSettingsButton().setOnAction(event -> {
+            settingsController.prepareForShow();
+            navigator.goTo(SceneType.SETTINGS);
+        });
         view.getLogoutButton().setOnAction(event -> {
             progressSaveService.save(playerSession);
             playerSession.clearLoggedInUser();

@@ -24,6 +24,7 @@ public class HomeController {
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
     private final GameplayScreen gameplayScreen;
+    private final SettingsController settingsController;
 
     /**
      * Creates a new HomeController and binds view actions.
@@ -33,15 +34,17 @@ public class HomeController {
      * @param playerSession current user and stats snapshot for persistence
      * @param progressSaveService writes progress on logout
      * @param gameplayScreen used to reset demo state before starting the standard mission
+     * @param settingsController refreshes settings UI when opening the settings scene
      */
     public HomeController(HomeView view, SceneNavigator navigator,
                           PlayerSession playerSession, ProgressSaveService progressSaveService,
-                          GameplayScreen gameplayScreen) {
+                          GameplayScreen gameplayScreen, SettingsController settingsController) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
         this.gameplayScreen = gameplayScreen;
+        this.settingsController = settingsController;
         bindActions();
     }
 
@@ -52,7 +55,10 @@ public class HomeController {
      * </p>
      */
     private void bindActions() {
-        view.getSettingsButton().setOnAction(event -> navigator.goTo(SceneType.SETTINGS));
+        view.getSettingsButton().setOnAction(event -> {
+            settingsController.prepareForShow();
+            navigator.goTo(SceneType.SETTINGS);
+        });
         view.getStartMissionButton().setOnAction(event -> handleStartMission());
         view.getHelpButton().setOnAction(event -> handleHelp());
         view.getCreditsButton().setOnAction(event -> handleCredits());

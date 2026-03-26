@@ -198,6 +198,7 @@ public class SettingsView extends StackPane {
         Canvas scanCanvas = new Canvas();
         scanCanvas.widthProperty().bind(widthProperty());
         scanCanvas.heightProperty().bind(heightProperty());
+        scanCanvas.setMouseTransparent(true);
         StackPane.setAlignment(scanCanvas, Pos.TOP_LEFT);
         startScanlines(scanCanvas);
         getChildren().add(scanCanvas);
@@ -964,8 +965,91 @@ public class SettingsView extends StackPane {
     public void showInfo(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Settings");
-        alert.setHeaderText("Success");
+        alert.setHeaderText(null);
         alert.setContentText(message);
+        alert.setResizable(true);
+        alert.getDialogPane().setPrefWidth(480);
         alert.showAndWait();
+    }
+
+    /** Shows a notice dialog (e.g. feature not available). */
+    public void showNotice(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.setResizable(true);
+        alert.getDialogPane().setPrefWidth(460);
+        alert.showAndWait();
+    }
+
+    /**
+     * Resets gameplay, display, audio, parent/teacher, and typing controls to defaults.
+     * The username field is set to {@code usernameForField} (typically the logged-in id).
+     */
+    public void resetControlsToDefaults(String usernameForField) {
+        usernameField.setText(usernameForField != null && !usernameForField.isBlank() ? usernameForField : "");
+
+        difficultyComboBox.getSelectionModel().select("Normal");
+        startingLivesSlider.setValue(3);
+        wordSpeedSlider.setValue(5.5);
+        powerUpsEnabledCheckBox.setSelected(true);
+        showAttackProgressCheckBox.setSelected(false);
+        tutorialModeCheckBox.setSelected(false);
+
+        screenModeComboBox.getSelectionModel().selectFirst();
+        resolutionComboBox.getSelectionModel().selectFirst();
+        colorThemeComboBox.getSelectionModel().selectFirst();
+        showFpsCheckBox.setSelected(false);
+        screenShakeEffectsCheckBox.setSelected(true);
+
+        volumeSlider.setValue(100);
+        musicVolumeSlider.setValue(100);
+        sfxVolumeSlider.setValue(100);
+        muteAllCheckBox.setSelected(false);
+        backgroundMusicCheckBox.setSelected(true);
+
+        modeComboBox.getSelectionModel().selectFirst();
+        languageComboBox.getSelectionModel().selectFirst();
+        punctuationCheckBox.setSelected(false);
+        numbersCheckBox.setSelected(false);
+
+        sessionTimeLimitComboBox.getSelectionModel().selectFirst();
+        restrictDifficultyCheckBox.setSelected(false);
+        requireBreaksCheckBox.setSelected(false);
+        progressReportsCheckBox.setSelected(true);
+
+        usePowerUp1Field.setText("L1");
+        usePowerUp2Field.setText("F2");
+        usePowerUp3Field.setText("F3");
+        soundOnKeypressCheckBox.setSelected(true);
+    }
+
+    public Button getResetDefaultsButton() {
+        return resetDefaultsButton;
+    }
+
+    public Button getChangeUsernameButton() {
+        return changeUsernameButton;
+    }
+
+    public Button getChangePinButton() {
+        return changePinButton;
+    }
+
+    public Button getViewActivityLogButton() {
+        return viewActivityLogButton;
+    }
+
+    public ComboBox<String> getScreenModeComboBox() {
+        return screenModeComboBox;
+    }
+
+    public ComboBox<String> getResolutionComboBox() {
+        return resolutionComboBox;
+    }
+
+    public Slider getMusicVolumeSlider() {
+        return musicVolumeSlider;
     }
 }

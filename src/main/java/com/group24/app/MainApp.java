@@ -1,4 +1,4 @@
-package com.group24.app;
+ package com.group24.app;
 
 import java.util.Objects;
 
@@ -63,16 +63,18 @@ public class MainApp extends Application {
         TutorialView tutorialView = new TutorialView();
         GameplayScreen gameplayScreen = new GameplayScreen();
 
+        SettingsController settingsController =
+            new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer);
+
         LoginController loginController =
             new LoginController(loginView, navigator, authService, playerSession, progressSaveService);
         RegisterController registerController = new RegisterController(registerView, navigator, authService);
         HomeController homeController =
-            new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen);
+            new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen,
+                settingsController);
         PlayerDashboardController playerDashboardController =
             new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
-                gameplayScreen);
-        SettingsController settingsController =
-            new SettingsController(settingsView, navigator, playerSession, progressSaveService);
+                gameplayScreen, settingsController);
         TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         Objects.requireNonNull(loginController);
@@ -109,6 +111,7 @@ public class MainApp extends Application {
         });
         gameplayScreen.getPauseSettingsButton().setOnAction(event -> {
             gameplayScreen.hidePauseOverlay();
+            settingsController.prepareForShow();
             navigator.goTo(SceneType.SETTINGS);
         });
 

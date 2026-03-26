@@ -46,12 +46,16 @@ public record GameplayState(
      * @param attackProgress attack advancement from 0.0 to 1.0
      * @param active whether this is the active input lane
      * @param words current word targets in the lane
+     * @param typedPrefixLength for strict typing UIs (e.g. Endless): number of correct leading characters typed on the first word; {@code null} when unused
+     * @param wrongKeyFlash brief visual hint that the last key was incorrect (Endless)
      */
     public record AttackLaneState(
         int laneNumber,
         double attackProgress,
         boolean active,
-        List<String> words
+        List<String> words,
+        Integer typedPrefixLength,
+        boolean wrongKeyFlash
     ) {
     }
 }

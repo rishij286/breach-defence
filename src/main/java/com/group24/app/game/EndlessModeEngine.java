@@ -138,6 +138,8 @@ public final class EndlessModeEngine {
     private int typedIndex;
     private String currentWord;
     private int wordsNeutralized;
+    /** Seconds left to show wrong-key feedback in the UI (strict sequential typing). */
+    private double wrongKeyFeedbackRemainingSec;
 
     public void reset() {
         healthUnits = MAX_HEALTH_UNITS;
@@ -147,6 +149,7 @@ public final class EndlessModeEngine {
         difficultyTier = 0;
         typedIndex = 0;
         wordsNeutralized = 0;
+        wrongKeyFeedbackRemainingSec = 0;
         applyDifficultyTier();
         pickNewWord();
     }
@@ -168,6 +171,9 @@ public final class EndlessModeEngine {
     public boolean tick(double deltaSec) {
         survivalSeconds += deltaSec;
         timeSinceDifficultyStep += deltaSec;
+        if (wrongKeyFeedbackRemainingSec > 0) {
+            wrongKeyFeedbackRemainingSec = Math.max(0, wrongKeyFeedbackRemainingSec - deltaSec);
+        }
         attackProgress = Math.min(1.0, attackProgress + attackSpeed * deltaSec);
         if (attackProgress >= 1.0 - 1e-9) {
             onBreach();
@@ -185,6 +191,7 @@ public final class EndlessModeEngine {
         attackProgress = 0;
         healthUnits = Math.max(0, healthUnits - 1);
         typedIndex = 0;
+        wrongKeyFeedbackRemainingSec = 0;
         pickNewWord();
     }
 
@@ -225,16 +232,19 @@ public final class EndlessModeEngine {
         }
         char expect = currentWord.charAt(typedIndex);
         if (Character.toLowerCase(c) == Character.toLowerCase(expect)) {
+            wrongKeyFeedbackRemainingSec = 0;
             typedIndex++;
             if (typedIndex >= currentWord.length()) {
                 neutralizeThreat();
             }
             return true;
         }
+        wrongKeyFeedbackRemainingSec = 0.45;
         return false;
     }
 
     public void handleBackspace() {
+        wrongKeyFeedbackRemainingSec = 0;
         if (typedIndex > 0) {
             typedIndex--;
         }
@@ -244,6 +254,7 @@ public final class EndlessModeEngine {
         attackProgress = 0;
         wordsNeutralized++;
         typedIndex = 0;
+        wrongKeyFeedbackRemainingSec = 0;
         pickNewWord();
     }
 
@@ -298,7 +309,13 @@ public final class EndlessModeEngine {
             threatLevelLabel(),
             wpm,
             List.of(),
-            List.of(new GameplayState.AttackLaneState(1, attackProgress, true, displayWords)),
+            List.of(new GameplayState.AttackLaneState(
+                1,
+                attackProgress,
+                true,
+                displayWords,
+                typedIndex,
+                wrongKeyFeedbackRemainingSec > 1e-9)),
             sec,
             difficultyTier,
             getSecondsUntilWordBreach()
