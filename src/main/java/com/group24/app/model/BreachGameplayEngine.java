@@ -2,18 +2,27 @@ package com.group24.app.model;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
+
+import com.group24.app.game.MissionDefinition;
+import com.group24.app.game.MissionDifficulty;
 
 /**
  * Core typing-defense logic: hostiles drift toward the core, correct typing neutralizes them,
  * breaches reduce system integrity. Pure Java (no JavaFX) for unit testing.
+ * Supports both demo mode (static spawns) and mission mode (continuous spawning).
  */
 public final class BreachGameplayEngine {
 
     private static final long WPM_WINDOW_MS = 60_000L;
+    private static final double SPAWN_INTERVAL_BASE_MS = 2500.0; // base interval for EASY difficulty
+    private static final double WRONG_KEY_FLASH_SECONDS = 0.18;
 
     private final double moveSpeedPerSecond;
     private final double damagePerBreach;
@@ -31,6 +40,8 @@ public final class BreachGameplayEngine {
     private final List<List<Hostile>> lanes;
     private int activeLaneIndex;
     private String typedBuffer = "";
+    private String incorrectLettersBuffer = "";
+    private Long typingTargetId;
 
     private boolean gameOver;
     private boolean paused;
@@ -39,6 +50,19 @@ public final class BreachGameplayEngine {
     private final int initialHostileCount;
 
     private long nextHostileId = 1L;
+
+    // Mission-mode fields (null in demo mode)
+    private Double missionElapsedSeconds;
+    private Double missionDurationSeconds;
+    private double[] laneSpawnTimersMs; // countdown timer per lane, in milliseconds
+    private double[] laneSpawnIntervalMs; // base spawn interval per lane, based on difficulty
+    private Set<String> usedWords; // words already spawned in this mission
+    private List<String> availableWords; // word pool for continuous spawning
+    private List<MissionDifficulty> missionLaneDifficulties;
+    private int maxHostilesOnScreen;
+    private double wrongKeyFlashRemainingSec;
+    private Integer missionNumber;
+    private boolean missionCompleted;
 
     private static final class Hostile {
         final long id;
@@ -104,6 +128,120 @@ public final class BreachGameplayEngine {
         this.lanes = built;
         this.initialHostileCount = Math.max(1, count);
         this.activeLaneIndex = 0;
+        this.typingTargetId = null;
+
+        // Mission fields remain null for demo mode
+        this.missionElapsedSeconds = null;
+        this.missionDurationSeconds = null;
+        this.laneSpawnTimersMs = null;
+        this.laneSpawnIntervalMs = null;
+        this.usedWords = null;
+        this.availableWords = null;
+        this.missionLaneDifficulties = null;
+        this.maxHostilesOnScreen = Integer.MAX_VALUE;
+        this.wrongKeyFlashRemainingSec = 0.0;
+        this.missionNumber = null;
+        this.missionCompleted = false;
+    }
+
+    /**
+     * Private constructor for mission mode with continuous spawning.
+     */
+    private BreachGameplayEngine(
+        double systemIntegrity,
+        List<List<Hostile>> initialLanes,
+        List<MissionDifficulty> laneDifficulties,
+        double moveSpeedPerSecond,
+        double damagePerBreach,
+        int pointsPerLetter,
+        int missionDuration,
+        List<String> availableWords
+    ) {
+        this.systemIntegrity = systemIntegrity;
+        this.score = 0;
+        this.highScore = 0;
+        this.levelLabel = "MISSION";
+        this.currentWave = 1;
+        this.totalWaves = 1;
+        this.threatLevel = "MISSION";
+        this.powerUps = List.of();
+        this.moveSpeedPerSecond = moveSpeedPerSecond;
+        this.damagePerBreach = damagePerBreach;
+        this.pointsPerLetter = pointsPerLetter;
+        this.lanes = initialLanes;
+        this.initialHostileCount = 1;
+        this.activeLaneIndex = 0;
+        this.typingTargetId = null;
+
+        // Mission-specific initialization
+        this.missionElapsedSeconds = 0.0;
+        this.missionDurationSeconds = (double) missionDuration;
+        this.laneSpawnTimersMs = new double[laneDifficulties.size()];
+        this.laneSpawnIntervalMs = new double[laneDifficulties.size()];
+        this.usedWords = new HashSet<>();
+        this.availableWords = new ArrayList<>(availableWords);
+        this.missionLaneDifficulties = List.copyOf(laneDifficulties);
+        this.maxHostilesOnScreen = calculateMaxHostilesForLaneCount(laneDifficulties.size());
+        Collections.shuffle(this.availableWords);
+
+        // Pre-calculate spawn intervals based on difficulty multipliers.
+        for (int i = 0; i < laneDifficulties.size(); i++) {
+            double multiplier = laneDifficulties.get(i).getSpeedMultiplierVsLow();
+            this.laneSpawnIntervalMs[i] = SPAWN_INTERVAL_BASE_MS / multiplier;
+        }
+        // Stagger initial lane timers so multi-lane missions do not burst all lanes at once.
+        for (int i = 0; i < laneDifficulties.size(); i++) {
+            if (i == 0) {
+                // Keep one lane immediate so the mission still starts instantly.
+                this.laneSpawnTimersMs[i] = 0.0;
+            } else {
+                this.laneSpawnTimersMs[i] = initialStaggerOffsetMs(i, laneDifficulties.size());
+            }
+        }
+        this.wrongKeyFlashRemainingSec = 0.0;
+        this.missionNumber = null;
+        this.missionCompleted = false;
+    }
+
+    /**
+     * Factory: Create a mission-mode engine with continuous spawning per lane.
+     *
+     * @param mission the mission definition (lane count, difficulties, duration)
+     * @param availableWords pool of words to draw from; must not be empty
+     * @return engine ready for mission gameplay with continuous spawning
+     */
+    public static BreachGameplayEngine fromMissionDefinition(
+        MissionDefinition mission,
+        List<String> availableWords
+    ) {
+        if (mission == null) {
+            throw new IllegalArgumentException("mission cannot be null");
+        }
+        if (availableWords == null || availableWords.isEmpty()) {
+            throw new IllegalArgumentException("availableWords must not be null or empty");
+        }
+
+        // Initialize empty lanes for mission mode (words spawn continuously during tick)
+        List<List<Hostile>> initialLanes = new ArrayList<>();
+        for (int i = 0; i < mission.laneCount(); i++) {
+            initialLanes.add(new ArrayList<>());
+        }
+
+        return new BreachGameplayEngine(
+            1.00,        // start with high integrity for mission
+            initialLanes,
+            mission.laneDifficulties(),
+            0.10,        // moderate move speed
+            0.10,        // modest breach damage
+            50,          // points per letter
+            mission.durationSeconds(),
+            availableWords
+        ).withMissionNumber(mission.missionNumber());
+    }
+
+    private BreachGameplayEngine withMissionNumber(int missionNumber) {
+        this.missionNumber = missionNumber;
+        return this;
     }
 
     /**
@@ -133,33 +271,6 @@ public final class BreachGameplayEngine {
                     new LaneWordSpawn("encryption", 0.0),
                     new LaneWordSpawn("password", 0.14),
                     new LaneWordSpawn("protocol", 0.28)
-                )
-            )
-        );
-    }
-
-    public static BreachGameplayEngine twoLaneDefaults() {
-        return new BreachGameplayEngine(
-            0.74,
-            6240,
-            12450,
-            "ROUND 2",
-            2,
-            3,
-            "MEDIUM",
-            List.of("EMP", "PATCH", "FREEZE"),
-            0.10,
-            0.07,
-            55,
-            List.of(
-                List.of(
-                    new LaneWordSpawn("firewall", 0.05),
-                    new LaneWordSpawn("database", 0.22)
-                ),
-                List.of(
-                    new LaneWordSpawn("authentication", 0.0),
-                    new LaneWordSpawn("malware", 0.12),
-                    new LaneWordSpawn("exploit", 0.26)
                 )
             )
         );
@@ -222,6 +333,7 @@ public final class BreachGameplayEngine {
         }
         activeLaneIndex = (activeLaneIndex + 1) % lanes.size();
         typedBuffer = "";
+        typingTargetId = null;
     }
 
     /**
@@ -234,6 +346,25 @@ public final class BreachGameplayEngine {
         if (paused || gameOver || deltaSeconds <= 0) {
             return;
         }
+
+        wrongKeyFlashRemainingSec = Math.max(0.0, wrongKeyFlashRemainingSec - deltaSeconds);
+
+        // Track mission elapsed time if in mission mode
+        if (missionElapsedSeconds != null) {
+            missionElapsedSeconds += deltaSeconds;
+
+            // Check mission expiration
+            if (missionElapsedSeconds >= missionDurationSeconds) {
+                missionElapsedSeconds = missionDurationSeconds;
+                missionCompleted = systemIntegrity > 0;
+                gameOver = true;
+                return;
+            }
+
+            // Continuous spawn logic for each lane
+            spawnWordsForMission(deltaSeconds);
+        }
+
         pruneWpmWindow(nowMillis);
         double step = moveSpeedPerSecond * deltaSeconds;
         for (List<Hostile> lane : lanes) {
@@ -254,20 +385,152 @@ public final class BreachGameplayEngine {
         }
     }
 
+    /**
+     * Mission-mode: spawn new words for each lane based on spawn timers and available words.
+     * Respects max hostile count to prevent screen overwhelm.
+     */
+    private void spawnWordsForMission(double deltaSeconds) {
+        if (laneSpawnTimersMs == null || usedWords == null || availableWords == null) {
+            return;
+        }
+
+        double deltaMsec = deltaSeconds * 1000.0;
+
+        for (int laneIndex = 0; laneIndex < laneSpawnTimersMs.length; laneIndex++) {
+            laneSpawnTimersMs[laneIndex] -= deltaMsec;
+
+            while (laneSpawnTimersMs[laneIndex] <= 0) {
+                // Check if we've hit the max hostiles limit before spawning.
+                int currentHostileCount = countHostiles();
+                if (currentHostileCount >= maxHostilesOnScreen) {
+                    // At capacity; skip spawn for now and reset timer.
+                    laneSpawnTimersMs[laneIndex] += laneSpawnIntervalMs[laneIndex];
+                    break;
+                }
+                
+                // Pick a word that matches lane difficulty word-length bounds when possible.
+                MissionDifficulty laneDifficulty = missionLaneDifficulties != null
+                    ? missionLaneDifficulties.get(laneIndex)
+                    : MissionDifficulty.EASY;
+                
+                // Get all initial letters of words currently on screen across all lanes.
+                Set<Character> blockedInitials = activeInitialLettersOnScreen();
+                String nextWord = findUnusedWordForDifficulty(laneDifficulty, blockedInitials);
+                if (nextWord != null) {
+                    List<Hostile> lane = lanes.get(laneIndex);
+                    // Spawn at position 0.0 (far left, plenty of time to type)
+                    lane.add(new Hostile(nextHostileId++, nextWord, 0.0));
+                    usedWords.add(nextWord);
+                    // Reset timer for next spawn
+                    laneSpawnTimersMs[laneIndex] += laneSpawnIntervalMs[laneIndex];
+                } else {
+                    // No more words available; pause this lane's spawning
+                    laneSpawnTimersMs[laneIndex] = laneSpawnIntervalMs[laneIndex];
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * Computes a lane-specific initial spawn delay to stagger first spawns across lanes.
+     */
+    private double initialStaggerOffsetMs(int laneIndex, int laneCount) {
+        if (laneIndex <= 0 || laneCount <= 1) {
+            return 0.0;
+        }
+        // Spread offsets over roughly the first 70% of the base interval to avoid synchronized bursts.
+        double spreadFraction = 0.70;
+        double normalized = laneIndex / (double) laneCount;
+        return SPAWN_INTERVAL_BASE_MS * spreadFraction * normalized;
+    }
+
+    /**
+     * Find an unused word matching lane difficulty word-length bounds.
+     * Falls back to the closest unused length if no exact-range word remains.
+     */
+    private String findUnusedWordForDifficulty(MissionDifficulty difficulty) {
+        return findUnusedWordForDifficulty(difficulty, new HashSet<>());
+    }
+
+    /**
+     * Find an unused word matching lane difficulty word-length bounds,
+     * excluding words that start with any letter in blockedInitials.
+     * Falls back to the closest unused length if no exact-range word remains.
+     */
+    private String findUnusedWordForDifficulty(MissionDifficulty difficulty, Set<Character> blockedInitials) {
+        int minLen = difficulty.getMinWordLength();
+        int maxLen = difficulty.getMaxWordLength();
+
+        for (String word : availableWords) {
+            if (usedWords.contains(word)) {
+                continue;
+            }
+            // Skip words whose first letter is already on screen.
+            if (!word.isEmpty() && blockedInitials.contains(Character.toLowerCase(word.charAt(0)))) {
+                continue;
+            }
+            int len = word.length();
+            if (len >= minLen && len <= maxLen) {
+                return word;
+            }
+        }
+
+        String closest = null;
+        int closestDistance = Integer.MAX_VALUE;
+        for (String word : availableWords) {
+            if (usedWords.contains(word)) {
+                continue;
+            }
+            // Skip words whose first letter is already on screen.
+            if (!word.isEmpty() && blockedInitials.contains(Character.toLowerCase(word.charAt(0)))) {
+                continue;
+            }
+            int distance = wordLengthDistanceFromRange(word.length(), minLen, maxLen);
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                closest = word;
+            }
+        }
+        return closest;
+    }
+
+    private int wordLengthDistanceFromRange(int length, int minLen, int maxLen) {
+        if (length < minLen) {
+            return minLen - length;
+        }
+        if (length > maxLen) {
+            return length - maxLen;
+        }
+        return 0;
+    }
+
     private void applyBreach(Hostile hostile, List<Hostile> lane) {
         lane.remove(hostile);
         systemIntegrity = Math.max(0, systemIntegrity - damagePerBreach);
         Hostile target = currentTypingTarget();
         if (target != null && target.id == hostile.id) {
             typedBuffer = "";
+            incorrectLettersBuffer = "";
+            typingTargetId = null;
         }
     }
 
     public void onBackspace() {
-        if (paused || gameOver || typedBuffer.isEmpty()) {
+        if (paused || gameOver) {
+            return;
+        }
+        if (!incorrectLettersBuffer.isEmpty()) {
+            incorrectLettersBuffer = incorrectLettersBuffer.substring(0, incorrectLettersBuffer.length() - 1);
+            return;
+        }
+        if (typedBuffer.isEmpty()) {
             return;
         }
         typedBuffer = typedBuffer.substring(0, typedBuffer.length() - 1);
+        if (typedBuffer.isEmpty() && incorrectLettersBuffer.isEmpty()) {
+            typingTargetId = null;
+        }
     }
 
     /**
@@ -284,20 +547,81 @@ public final class BreachGameplayEngine {
         if (Character.isISOControl(c)) {
             return;
         }
-        Hostile target = currentTypingTarget();
-        if (target == null) {
+        char lowerTyped = Character.toLowerCase(c);
+        String nextPrefix = (typedBuffer + lowerTyped).toLowerCase(Locale.ROOT);
+
+        // While user is in an error chain, keep collecting wrong letters unless they retarget another word.
+        if (!incorrectLettersBuffer.isEmpty()) {
+            Hostile recovered = findBestTargetForPrefix(String.valueOf(lowerTyped));
+            if (recovered != null) {
+                typingTargetId = recovered.id;
+                int targetLane = findLaneIndexByHostileId(recovered.id);
+                if (targetLane >= 0) {
+                    activeLaneIndex = targetLane;
+                }
+                typedBuffer = String.valueOf(lowerTyped);
+                incorrectLettersBuffer = "";
+                wrongKeyFlashRemainingSec = 0.0;
+                if (typedBuffer.equalsIgnoreCase(recovered.word)) {
+                    neutralize(recovered);
+                }
+                return;
+            }
+            incorrectLettersBuffer += c;
+            wrongKeyFlashRemainingSec = WRONG_KEY_FLASH_SECONDS;
             return;
         }
-        String word = target.word;
-        String wLower = word.toLowerCase(Locale.ROOT);
-        String nextPrefix = (typedBuffer + c).toLowerCase(Locale.ROOT);
+
+        // If no target lock yet (or lock got invalid), acquire one from any lane.
+        Hostile target = currentTypingTarget();
+        if (target == null || !target.word.toLowerCase(Locale.ROOT).startsWith(typedBuffer.toLowerCase(Locale.ROOT))) {
+            target = findBestTargetForPrefix(nextPrefix);
+            if (target != null) {
+                typingTargetId = target.id;
+                int targetLane = findLaneIndexByHostileId(target.id);
+                if (targetLane >= 0) {
+                    activeLaneIndex = targetLane;
+                }
+                typedBuffer = nextPrefix;
+                incorrectLettersBuffer = "";
+                wrongKeyFlashRemainingSec = 0.0;
+                if (typedBuffer.equalsIgnoreCase(target.word)) {
+                    neutralize(target);
+                }
+                return;
+            }
+            incorrectLettersBuffer += c;
+            wrongKeyFlashRemainingSec = WRONG_KEY_FLASH_SECONDS;
+            return;
+        }
+
+        String wLower = target.word.toLowerCase(Locale.ROOT);
         if (wLower.startsWith(nextPrefix)) {
-            typedBuffer = typedBuffer + c;
-            if (typedBuffer.equalsIgnoreCase(word)) {
+            typedBuffer = nextPrefix;
+            incorrectLettersBuffer = "";
+            wrongKeyFlashRemainingSec = 0.0;
+            if (typedBuffer.equalsIgnoreCase(target.word)) {
                 neutralize(target);
             }
         } else {
-            typedBuffer = "";
+            // Wrong key for current lock: try to recover to another target first, else store wrong letter.
+            Hostile recovered = findBestTargetForPrefix(String.valueOf(lowerTyped));
+            if (recovered != null) {
+                typingTargetId = recovered.id;
+                int targetLane = findLaneIndexByHostileId(recovered.id);
+                if (targetLane >= 0) {
+                    activeLaneIndex = targetLane;
+                }
+                typedBuffer = String.valueOf(lowerTyped);
+                incorrectLettersBuffer = "";
+                wrongKeyFlashRemainingSec = 0.0;
+                if (typedBuffer.equalsIgnoreCase(recovered.word)) {
+                    neutralize(recovered);
+                }
+                return;
+            }
+            incorrectLettersBuffer += c;
+            wrongKeyFlashRemainingSec = WRONG_KEY_FLASH_SECONDS;
         }
     }
 
@@ -308,6 +632,8 @@ public final class BreachGameplayEngine {
             }
         }
         typedBuffer = "";
+        incorrectLettersBuffer = "";
+        typingTargetId = null;
         score += hostile.word.length() * pointsPerLetter;
         highScore = Math.max(highScore, score);
         long now = System.currentTimeMillis();
@@ -328,6 +654,15 @@ public final class BreachGameplayEngine {
     }
 
     private Hostile currentTypingTarget() {
+        if (typingTargetId != null) {
+            Hostile byId = findHostileById(typingTargetId);
+            if (byId != null) {
+                return byId;
+            }
+            typingTargetId = null;
+            typedBuffer = "";
+            incorrectLettersBuffer = "";
+        }
         if (activeLaneIndex < 0 || activeLaneIndex >= lanes.size()) {
             return null;
         }
@@ -336,6 +671,48 @@ public final class BreachGameplayEngine {
             .filter(h -> h.x < 1.0)
             .max(Comparator.comparingDouble(h -> h.x))
             .orElse(null);
+    }
+
+    private Hostile findHostileById(long hostileId) {
+        for (List<Hostile> lane : lanes) {
+            for (Hostile hostile : lane) {
+                if (hostile.id == hostileId && hostile.x < 1.0) {
+                    return hostile;
+                }
+            }
+        }
+        return null;
+    }
+
+    private int findLaneIndexByHostileId(long hostileId) {
+        for (int laneIdx = 0; laneIdx < lanes.size(); laneIdx++) {
+            for (Hostile hostile : lanes.get(laneIdx)) {
+                if (hostile.id == hostileId) {
+                    return laneIdx;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private Hostile findBestTargetForPrefix(String prefixLower) {
+        Hostile best = null;
+        int bestLane = Integer.MAX_VALUE;
+        for (int laneIdx = 0; laneIdx < lanes.size(); laneIdx++) {
+            for (Hostile hostile : lanes.get(laneIdx)) {
+                if (hostile.x >= 1.0) {
+                    continue;
+                }
+                if (!hostile.word.toLowerCase(Locale.ROOT).startsWith(prefixLower)) {
+                    continue;
+                }
+                if (best == null || hostile.x > best.x || (hostile.x == best.x && laneIdx < bestLane)) {
+                    best = hostile;
+                    bestLane = laneIdx;
+                }
+            }
+        }
+        return best;
     }
 
     public GameplayState toGameplayState(long nowMillis) {
@@ -353,12 +730,36 @@ public final class BreachGameplayEngine {
             List<GameplayState.WordTargetState> chips = new ArrayList<>();
             for (Hostile h : lane) {
                 int highlight = 0;
+                boolean wrongFlash = false;
+                boolean strictHighlight = missionElapsedSeconds != null;
                 if (active && typingTarget != null && h.id == typingTarget.id) {
                     highlight = Math.min(typedBuffer.length(), h.word.length());
+                    wrongFlash = wrongKeyFlashRemainingSec > 1e-9;
                 }
-                chips.add(new GameplayState.WordTargetState(h.word, h.x, highlight));
+                String incorrectChain = active && typingTarget != null && h.id == typingTarget.id
+                    ? incorrectLettersBuffer
+                    : "";
+                chips.add(new GameplayState.WordTargetState(
+                    h.word,
+                    h.x,
+                    highlight,
+                    wrongFlash,
+                    strictHighlight,
+                    incorrectChain
+                ));
             }
             laneStates.add(new GameplayState.AttackLaneState(i + 1, maxX, active, List.copyOf(chips)));
+        }
+
+        // Calculate mission progress if in mission mode
+        Integer missionElapsedInt = null;
+        Integer missionDurationInt = null;
+        Double missionProgress = null;
+        if (missionElapsedSeconds != null && missionDurationSeconds != null) {
+            missionElapsedInt = (int) Math.round(missionElapsedSeconds);
+            missionDurationInt = (int) Math.round(missionDurationSeconds);
+            missionProgress = missionElapsedSeconds / missionDurationSeconds;
+            missionProgress = Math.max(0, Math.min(1, missionProgress));
         }
 
         return new GameplayState(
@@ -376,7 +777,10 @@ public final class BreachGameplayEngine {
             List.copyOf(laneStates),
             null,
             null,
-            null
+            null,
+            missionElapsedInt,
+            missionDurationInt,
+            missionProgress
         );
     }
 
@@ -390,5 +794,45 @@ public final class BreachGameplayEngine {
 
     private static double clamp01(double v) {
         return Math.max(0, Math.min(1, v));
+    }
+
+    public boolean isMissionMode() {
+        return missionElapsedSeconds != null && missionDurationSeconds != null;
+    }
+
+    public boolean isMissionCompleted() {
+        return isMissionMode() && gameOver && missionCompleted;
+    }
+
+    public boolean isMissionFailed() {
+        return isMissionMode() && gameOver && !missionCompleted;
+    }
+
+    public Integer getMissionNumber() {
+        return missionNumber;
+    }
+
+    /**
+     * Get the set of initial letters of all words currently on screen across all lanes.
+     * Used to prevent spawning words with the same starting letter.
+     */
+    private Set<Character> activeInitialLettersOnScreen() {
+        Set<Character> initials = new HashSet<>();
+        for (List<Hostile> lane : lanes) {
+            for (Hostile hostile : lane) {
+                if (!hostile.word.isEmpty()) {
+                    initials.add(Character.toLowerCase(hostile.word.charAt(0)));
+                }
+            }
+        }
+        return initials;
+    }
+
+    /**
+     * Max concurrent mission hostiles by lane count.
+     * Update these values to tune on-screen word density.
+     */
+    private int calculateMaxHostilesForLaneCount(int laneCount) {
+        return laneCount * 2;
     }
 }

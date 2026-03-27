@@ -1,12 +1,25 @@
 package com.group24.app.controller;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.group24.app.game.MissionCatalog;
+import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionMode;
+import com.group24.app.game.MissionResult;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
+import com.group24.app.view.MissionCardState;
 
 /**
  * Controller for the Home view.
@@ -18,6 +31,12 @@ import com.group24.app.view.HomeView;
  * @version 1.0
  */
 public class HomeController {
+
+    private static final Pattern QUOTED_STRING_PATTERN = Pattern.compile("\\\"([^\\\"]+)\\\"");
+    private static final List<String> FALLBACK_MISSION_WORDS = List.of(
+        "firewall", "encryption", "protocol", "malware", "phishing", "database", "packet", "cipher",
+        "exploit", "sandbox", "security", "identity", "network", "intrusion", "checksum", "gateway"
+    );
 
     private final HomeView view;
     private final SceneNavigator navigator;
@@ -48,8 +67,9 @@ public class HomeController {
         this.progressSaveService = progressSaveService;
         this.gameplayScreen = gameplayScreen;
         this.settingsController = settingsController;
-        this.tutorialController = tutorialController;
+        this.gameplayScreen.setMissionResultListener(this::handleMissionResult);
         bindActions();
+        refreshMissionHomeState();
     }
 
     /**
@@ -69,6 +89,13 @@ public class HomeController {
         view.getCreditsButton().setOnAction(event -> handleCredits());
         view.getLogoutButton().setOnAction(event -> handleLogout());
         view.getProfileButton().setOnAction(event -> handleProfile());
+        view.getPlayerDashboardButton().setOnAction(event -> handleProfile());
+
+        // Wire up mission card click handlers
+        for (int i = 1; i <= MissionCatalog.totalMissions(); i++) {
+            final int missionNum = i;
+            view.setMissionCardClickHandler(missionNum, event -> handleMissionCardClicked(missionNum));
+        }
     }
 
     /**
@@ -80,12 +107,125 @@ public class HomeController {
     private void handleStartMission() {
         MissionMode mode = view.getSelectedMissionMode();
         switch (mode) {
-            case STORY_OPS -> gameplayScreen.startDemoMode();
-            case WAVE_ASSAULT -> gameplayScreen.startTwoLaneDemoMode();
+            case STORY_OPS -> {
+                int nextMission = playerSession.getCurrentMissionNumber();
+                int total = MissionCatalog.totalMissions();
+                int clamped = Math.max(1, Math.min(total, nextMission));
+                MissionDefinition mission = MissionCatalog.mission(clamped);
+                gameplayScreen.startMissionMode(mission, loadMissionWordPool());
+            }
             case ENDLESS -> gameplayScreen.startEndlessMode(playerSession, progressSaveService);
             default -> gameplayScreen.startDemoMode();
         }
         navigator.goTo(SceneType.GAMEPLAY);
+    }
+
+    private void handleMissionResult(MissionResult result) {
+        if (result == null) {
+            return;
+        }
+        int total = MissionCatalog.totalMissions();
+        if (result.success()) {
+            playerSession.recordMissionSuccess(result.missionNumber(), total);
+        } else {
+            playerSession.recordMissionFailure(result.missionNumber());
+        }
+        progressSaveService.save(playerSession);
+        refreshMissionHomeState();
+    }
+
+    private void refreshMissionHomeState() {
+        int total = MissionCatalog.totalMissions();
+        int done = Math.min(playerSession.getHighestCompletedMission(), total);
+        int next = Math.max(1, Math.min(total, playerSession.getCurrentMissionNumber()));
+        MissionDefinition mission = MissionCatalog.mission(next);
+
+        view.setMissions(done, total);
+        view.setMissionTitle(mission.operationName());
+        view.setMissionDesc(mission.briefing());
+        view.setStartMissionLabel("Primary: Start Mission " + next);
+
+        // Update mission card states based on player progression
+        updateMissionCardStates(next, total);
+    }
+
+    /**
+     * Refreshes Home mission labels/cards right before the scene is shown.
+     */
+    public void prepareForShow() {
+        refreshMissionHomeState();
+    }
+
+    /**
+     * Updates the visual state of all mission cards based on player progression.
+     * <p>
+     * Unlock rule: A mission is UNLOCKED if mission_number <= highestCompletedMission + 1
+     * - Completed missions (1 to highestCompleted): shown as UNLOCKED (replayable)
+     * - Next mission (highestCompleted + 1): shown as UNLOCKED (currently playable)
+     * - Future missions: shown as LOCKED (not yet available)
+     * </p>
+     *
+     * @param nextUncompleted highest completed mission + 1 (the next to play)
+     * @param total total number of missions
+     */
+    private void updateMissionCardStates(int nextUncompleted, int total) {
+        for (int i = 1; i <= total; i++) {
+            MissionCardState state;
+            boolean clickable;
+
+            if (i <= nextUncompleted) {
+                // Completed missions and the next playable mission should both show as unlocked.
+                state = MissionCardState.UNLOCKED;
+                clickable = true;
+            } else {
+                // Future locked missions
+                state = MissionCardState.LOCKED;
+                clickable = false;
+            }
+
+            view.setMissionCardState(i, state);
+            view.setMissionCardClickable(i, clickable);
+        }
+    }
+
+    /**
+     * Handles a mission card click from the tracker panel.
+     * <p>
+     * Clicked mission must be either UNLOCKED (current) or COMPLETED (replay).
+     * Locked missions have no click handler registered.
+     * </p>
+     *
+     * @param missionNumber the mission number (1-10) that was clicked
+     */
+    private void handleMissionCardClicked(int missionNumber) {
+        int total = MissionCatalog.totalMissions();
+        if (missionNumber < 1 || missionNumber > total) {
+            return;
+        }
+        MissionDefinition mission = MissionCatalog.mission(missionNumber);
+        gameplayScreen.startMissionMode(mission, loadMissionWordPool());
+        navigator.goTo(SceneType.GAMEPLAY);
+    }
+
+    private List<String> loadMissionWordPool() {
+        Path path = Path.of("words.json");
+        if (!Files.exists(path)) {
+            return FALLBACK_MISSION_WORDS;
+        }
+        try {
+            String json = Files.readString(path, StandardCharsets.UTF_8);
+            Matcher matcher = QUOTED_STRING_PATTERN.matcher(json);
+            List<String> words = new ArrayList<>();
+            while (matcher.find()) {
+                String value = matcher.group(1).trim();
+                if (!value.isEmpty() && !"words".equals(value)) {
+                    words.add(value);
+                }
+            }
+            return words.isEmpty() ? FALLBACK_MISSION_WORDS : words;
+        } catch (IOException ex) {
+            return FALLBACK_MISSION_WORDS;
+        }
     }
 
     /**

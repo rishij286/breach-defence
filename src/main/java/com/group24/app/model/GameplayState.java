@@ -8,6 +8,9 @@ import java.util.List;
  * @param survivalSeconds elapsed survival time in Endless Mode; {@code null} in demo / breach rounds
  * @param endlessDifficultyTier zero-based difficulty step in Endless; {@code null} if not endless
  * @param endlessWordTimeRemainingSeconds seconds until current word breaches in Endless; {@code null} if not endless
+ * @param missionElapsedSeconds elapsed time in seconds for mission mode; {@code null} if not a mission
+ * @param missionDurationSeconds total duration in seconds for mission mode; {@code null} if not a mission
+ * @param missionProgress progress 0.0-1.0 for mission completion; {@code null} if not a mission
  */
 public record GameplayState(
     double systemIntegrity,
@@ -24,7 +27,10 @@ public record GameplayState(
     List<AttackLaneState> lanes,
     Integer survivalSeconds,
     Integer endlessDifficultyTier,
-    Double endlessWordTimeRemainingSeconds
+    Double endlessWordTimeRemainingSeconds,
+    Integer missionElapsedSeconds,
+    Integer missionDurationSeconds,
+    Double missionProgress
 ) {
 
     /**
@@ -38,15 +44,17 @@ public record GameplayState(
         double position01,
         int highlightPrefixLength,
         boolean wrongKeyFlash,
-        boolean strictPerLetterHighlight
+        boolean strictPerLetterHighlight,
+        String incorrectLettersChain
     ) {
         public WordTargetState(String text, double position01, int highlightPrefixLength) {
-            this(text, position01, highlightPrefixLength, false, false);
+            this(text, position01, highlightPrefixLength, false, false, "");
         }
 
         public WordTargetState {
             position01 = Math.max(0.0, Math.min(1.0, position01));
             highlightPrefixLength = Math.max(0, highlightPrefixLength);
+            incorrectLettersChain = incorrectLettersChain == null ? "" : incorrectLettersChain;
         }
     }
 

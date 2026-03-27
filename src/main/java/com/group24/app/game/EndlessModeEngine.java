@@ -136,6 +136,7 @@ public final class EndlessModeEngine {
     private int minWordLen;
     private int maxWordLen;
     private int typedIndex;
+    private String incorrectLettersBuffer = "";
     private String currentWord;
     private int wordsNeutralized;
     /** Seconds left to show wrong-key feedback in the UI (strict sequential typing). */
@@ -148,6 +149,7 @@ public final class EndlessModeEngine {
         timeSinceDifficultyStep = 0;
         difficultyTier = 0;
         typedIndex = 0;
+        incorrectLettersBuffer = "";
         wordsNeutralized = 0;
         wrongKeyFeedbackRemainingSec = 0;
         applyDifficultyTier();
@@ -191,6 +193,7 @@ public final class EndlessModeEngine {
         attackProgress = 0;
         healthUnits = Math.max(0, healthUnits - 1);
         typedIndex = 0;
+        incorrectLettersBuffer = "";
         wrongKeyFeedbackRemainingSec = 0;
         pickNewWord();
     }
@@ -230,6 +233,11 @@ public final class EndlessModeEngine {
         if (currentWord == null || currentWord.isEmpty() || isGameOver()) {
             return false;
         }
+        if (!incorrectLettersBuffer.isEmpty()) {
+            incorrectLettersBuffer += c;
+            wrongKeyFeedbackRemainingSec = 0.45;
+            return false;
+        }
         char expect = currentWord.charAt(typedIndex);
         if (Character.toLowerCase(c) == Character.toLowerCase(expect)) {
             wrongKeyFeedbackRemainingSec = 0;
@@ -239,12 +247,17 @@ public final class EndlessModeEngine {
             }
             return true;
         }
+        incorrectLettersBuffer += c;
         wrongKeyFeedbackRemainingSec = 0.45;
         return false;
     }
 
     public void handleBackspace() {
         wrongKeyFeedbackRemainingSec = 0;
+        if (!incorrectLettersBuffer.isEmpty()) {
+            incorrectLettersBuffer = incorrectLettersBuffer.substring(0, incorrectLettersBuffer.length() - 1);
+            return;
+        }
         if (typedIndex > 0) {
             typedIndex--;
         }
@@ -254,6 +267,7 @@ public final class EndlessModeEngine {
         attackProgress = 0;
         wordsNeutralized++;
         typedIndex = 0;
+        incorrectLettersBuffer = "";
         wrongKeyFeedbackRemainingSec = 0;
         pickNewWord();
     }
@@ -299,7 +313,8 @@ public final class EndlessModeEngine {
             attackProgress,
             typedIndex,
             wrongKeyFeedbackRemainingSec > 1e-9,
-            true);
+            true,
+            incorrectLettersBuffer);
 
         return new GameplayState(
             integrity,
@@ -316,7 +331,10 @@ public final class EndlessModeEngine {
             List.of(new GameplayState.AttackLaneState(1, attackProgress, true, List.of(wordChip))),
             sec,
             difficultyTier,
-            getSecondsUntilWordBreach()
+            getSecondsUntilWordBreach(),
+            null,  // missionElapsedSeconds
+            null,  // missionDurationSeconds
+            null   // missionProgress
         );
     }
 }

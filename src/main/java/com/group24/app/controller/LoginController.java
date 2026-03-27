@@ -24,6 +24,7 @@ public class LoginController {
     private final CsvAuthService authService;
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
+    private final Runnable homePrepareForShow;
 
     /**
      * Creates a new LoginController and binds view actions.
@@ -35,12 +36,14 @@ public class LoginController {
      * @param progressSaveService loads persisted best survival time for Endless Mode
      */
     public LoginController(LoginView view, SceneNavigator navigator, CsvAuthService authService,
-                           PlayerSession playerSession, ProgressSaveService progressSaveService) {
+                           PlayerSession playerSession, ProgressSaveService progressSaveService,
+                           Runnable homePrepareForShow) {
         this.view = view;
         this.navigator = navigator;
         this.authService = authService;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
+        this.homePrepareForShow = homePrepareForShow;
         bindActions();
     }
 
@@ -79,8 +82,15 @@ public class LoginController {
             return;
         }
 
-        playerSession.setLoggedInUser(usernameOrEmail);
-        playerSession.setBestSurvivalSeconds(progressSaveService.loadBestSurvivalSeconds(usernameOrEmail));
+        String canonicalIdentity = authService.resolveCanonicalIdentity(usernameOrEmail);
+        if (canonicalIdentity == null || canonicalIdentity.isBlank()) {
+            canonicalIdentity = usernameOrEmail;
+        }
+        playerSession.setLoggedInUser(canonicalIdentity);
+        playerSession.applyLoadedProgress(progressSaveService.loadProgress(canonicalIdentity, usernameOrEmail));
+        if (homePrepareForShow != null) {
+            homePrepareForShow.run();
+        }
         navigator.goTo(SceneType.HOME);
     }
 }

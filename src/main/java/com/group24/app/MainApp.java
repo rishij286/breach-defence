@@ -66,13 +66,14 @@ public class MainApp extends Application {
         SettingsController settingsController =
             new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer);
 
-        LoginController loginController =
-            new LoginController(loginView, navigator, authService, playerSession, progressSaveService);
-        RegisterController registerController = new RegisterController(registerView, navigator, authService);
-        TutorialController tutorialController = new TutorialController(tutorialView, navigator);
         HomeController homeController =
             new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen,
-                settingsController, tutorialController);
+                settingsController);
+        settingsController.setHomePrepareForShow(homeController::prepareForShow);
+        LoginController loginController =
+            new LoginController(loginView, navigator, authService, playerSession, progressSaveService,
+                homeController::prepareForShow);
+        RegisterController registerController = new RegisterController(registerView, navigator, authService);
         PlayerDashboardController playerDashboardController =
             new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
                 gameplayScreen, settingsController);
@@ -85,7 +86,11 @@ public class MainApp extends Application {
         Objects.requireNonNull(tutorialController);
 
         gameplayScreen.bindPlayerSession(playerSession);
-        gameplayScreen.setEndlessGameOverHomeAction(() -> navigator.goTo(SceneType.HOME));
+        gameplayScreen.setEndlessGameOverHomeAction(() -> {
+            playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+            progressSaveService.save(playerSession);
+            navigator.goTo(SceneType.HOME);
+        });
 
         gameplayScreen.getSaveButton().setOnAction(event -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
@@ -101,15 +106,21 @@ public class MainApp extends Application {
         });
 
         gameplayScreen.getExitButton().setOnAction(event -> {
+            playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+            progressSaveService.save(playerSession);
             gameplayScreen.startDemoMode();
             navigator.goTo(SceneType.HOME);
         });
         gameplayScreen.getPauseExitButton().setOnAction(event -> {
+            playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+            progressSaveService.save(playerSession);
             gameplayScreen.hidePauseOverlay();
             gameplayScreen.startDemoMode();
             navigator.goTo(SceneType.HOME);
         });
         gameplayScreen.getPauseSettingsButton().setOnAction(event -> {
+            playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+            progressSaveService.save(playerSession);
             gameplayScreen.hidePauseOverlay();
             settingsController.prepareForShow();
             navigator.goTo(SceneType.SETTINGS);

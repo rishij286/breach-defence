@@ -22,6 +22,7 @@ public class WordTargetView extends StackPane {
 
     private final TextFlow simpleFlow;
     private final Text matched;
+    private final Text wrong;
     private final Text rest;
     private final TextFlow letterFlow;
 
@@ -33,11 +34,13 @@ public class WordTargetView extends StackPane {
         setPrefHeight(Region.USE_COMPUTED_SIZE);
 
         matched = new Text();
+        wrong = new Text();
         rest = new Text();
         String fontCss = "-fx-font-family: 'Courier New'; -fx-font-size: 12px; -fx-font-weight: bold;";
         matched.setStyle(fontCss + "-fx-fill: " + CyberTheme.CYAN + ";");
+        wrong.setStyle(fontCss + "-fx-fill: " + CyberTheme.RED + ";");
         rest.setStyle(fontCss + "-fx-fill: " + CyberTheme.TEXT + ";");
-        simpleFlow = new TextFlow(matched, rest);
+        simpleFlow = new TextFlow(matched, wrong, rest);
         simpleFlow.setTextAlignment(javafx.scene.text.TextAlignment.LEFT);
 
         letterFlow = new TextFlow();
@@ -69,13 +72,17 @@ public class WordTargetView extends StackPane {
 
         if (strict) {
             setPadding(new Insets(9, 18, 9, 18));
-            buildLetterFlow(state.text(), state.highlightPrefixLength());
+            buildLetterFlow(state.text(), state.highlightPrefixLength(), state.incorrectLettersChain());
         } else {
             setPadding(new Insets(7, 14, 7, 14));
             String word = state.text();
-            int n = Math.min(state.highlightPrefixLength(), word.length());
-            matched.setText(word.substring(0, n));
-            rest.setText(word.substring(n));
+            int typedCorrect = Math.min(state.highlightPrefixLength(), word.length());
+            String incorrectChain = state.incorrectLettersChain();
+            int replaced = Math.min(incorrectChain.length(), Math.max(0, word.length() - typedCorrect));
+
+            matched.setText(word.substring(0, typedCorrect));
+            wrong.setText(incorrectChain);
+            rest.setText(word.substring(Math.min(word.length(), typedCorrect + replaced)));
         }
     }
 
@@ -128,26 +135,53 @@ public class WordTargetView extends StackPane {
         }
     }
 
-    private void buildLetterFlow(String word, int typedPrefixLength) {
+    private void buildLetterFlow(String word, int typedPrefixLength, String incorrectLettersChain) {
         letterFlow.getChildren().clear();
         int n = word.length();
+        int correctPrefix = Math.min(typedPrefixLength, n);
+        String wrongChain = incorrectLettersChain == null ? "" : incorrectLettersChain;
+        int replacedCount = Math.min(wrongChain.length(), Math.max(0, n - correctPrefix));
+
         DropShadow nextGlow = new DropShadow(10, Color.web(CyberTheme.AMBER, 0.85));
         nextGlow.setSpread(0.2);
 
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < correctPrefix; i++) {
             char ch = word.charAt(i);
             Text t = new Text(String.valueOf(ch));
             t.setFont(Font.font("Courier New", FontWeight.BOLD, ENDLESS_FONT_SIZE));
-            if (i < typedPrefixLength) {
-                t.setFill(Color.web(CyberTheme.CYAN_SOFT));
-            } else if (i == typedPrefixLength) {
-                t.setFill(Color.web("#FFF4CC"));
-                t.setUnderline(true);
-                t.setEffect(nextGlow);
-            } else {
-                t.setFill(Color.web(CyberTheme.TEXT));
-            }
+            t.setFill(Color.web(CyberTheme.CYAN_SOFT));
             letterFlow.getChildren().add(t);
+        }
+
+        if (wrongChain.isEmpty() && correctPrefix < n) {
+            Text next = new Text(String.valueOf(word.charAt(correctPrefix)));
+            next.setFont(Font.font("Courier New", FontWeight.BOLD, ENDLESS_FONT_SIZE));
+            next.setFill(Color.web("#FFF4CC"));
+            next.setUnderline(true);
+            next.setEffect(nextGlow);
+            letterFlow.getChildren().add(next);
+
+            for (int i = correctPrefix + 1; i < n; i++) {
+                Text future = new Text(String.valueOf(word.charAt(i)));
+                future.setFont(Font.font("Courier New", FontWeight.BOLD, ENDLESS_FONT_SIZE));
+                future.setFill(Color.web(CyberTheme.TEXT));
+                letterFlow.getChildren().add(future);
+            }
+            return;
+        }
+
+        for (int i = 0; i < wrongChain.length(); i++) {
+            Text wrongLetter = new Text(String.valueOf(wrongChain.charAt(i)));
+            wrongLetter.setFont(Font.font("Courier New", FontWeight.BOLD, ENDLESS_FONT_SIZE));
+            wrongLetter.setFill(Color.web(CyberTheme.RED));
+            letterFlow.getChildren().add(wrongLetter);
+        }
+
+        for (int i = correctPrefix + replacedCount; i < n; i++) {
+            Text future = new Text(String.valueOf(word.charAt(i)));
+            future.setFont(Font.font("Courier New", FontWeight.BOLD, ENDLESS_FONT_SIZE));
+            future.setFill(Color.web(CyberTheme.TEXT));
+            letterFlow.getChildren().add(future);
         }
     }
 }
