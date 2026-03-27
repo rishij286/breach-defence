@@ -65,10 +65,11 @@ public class MainApp extends Application {
 
         SettingsController settingsController =
             new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer);
+        TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         HomeController homeController =
             new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen,
-                settingsController);
+                settingsController, tutorialController);
         settingsController.setHomePrepareForShow(homeController::prepareForShow);
         LoginController loginController =
             new LoginController(loginView, navigator, authService, playerSession, progressSaveService,

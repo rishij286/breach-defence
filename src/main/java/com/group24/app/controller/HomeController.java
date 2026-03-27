@@ -67,6 +67,7 @@ public class HomeController {
         this.progressSaveService = progressSaveService;
         this.gameplayScreen = gameplayScreen;
         this.settingsController = settingsController;
+        this.tutorialController = tutorialController;
         this.gameplayScreen.setMissionResultListener(this::handleMissionResult);
         bindActions();
         refreshMissionHomeState();
@@ -89,7 +90,6 @@ public class HomeController {
         view.getCreditsButton().setOnAction(event -> handleCredits());
         view.getLogoutButton().setOnAction(event -> handleLogout());
         view.getProfileButton().setOnAction(event -> handleProfile());
-        view.getPlayerDashboardButton().setOnAction(event -> handleProfile());
 
         // Wire up mission card click handlers
         for (int i = 1; i <= MissionCatalog.totalMissions(); i++) {
@@ -139,8 +139,11 @@ public class HomeController {
         int done = Math.min(playerSession.getHighestCompletedMission(), total);
         int next = Math.max(1, Math.min(total, playerSession.getCurrentMissionNumber()));
         MissionDefinition mission = MissionCatalog.mission(next);
+        int unlocked = total > 0 ? Math.min(total, done + 1) : 0;
+        double overallProgress = total > 0 ? unlocked / (double) total : 0.0;
 
         view.setMissions(done, total);
+        view.setOverallProgress(overallProgress);
         view.setMissionTitle(mission.operationName());
         view.setMissionDesc(mission.briefing());
         view.setStartMissionLabel("Primary: Start Mission " + next);

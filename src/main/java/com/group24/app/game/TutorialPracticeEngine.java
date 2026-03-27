@@ -192,13 +192,14 @@ public final class TutorialPracticeEngine {
                 attackProgress,
                 typedIndex,
                 wrongKeyFeedbackRemainingSec > 1e-9,
-                true));
+                true,
+                ""));
         }
         if (wordNext != null) {
-            chips.add(new GameplayState.WordTargetState(wordNext, 0.0, 0, false, false));
+            chips.add(new GameplayState.WordTargetState(wordNext, 0.0, 0, false, false, ""));
         }
         if (wordAfter != null) {
-            chips.add(new GameplayState.WordTargetState(wordAfter, 0.0, 0, false, false));
+            chips.add(new GameplayState.WordTargetState(wordAfter, 0.0, 0, false, false, ""));
         }
         return new GameplayState.AttackLaneState(1, attackProgress, true, chips);
     }

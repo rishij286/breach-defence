@@ -58,7 +58,7 @@ public class WordTargetView extends StackPane {
      * Updates strict typing visuals without recreating the node (tutorial / endless lanes).
      */
     public void updateEndlessVisual(String word, int typedPrefixLength, boolean wrongKeyFlash) {
-        applyState(new GameplayState.WordTargetState(word, 0, typedPrefixLength, wrongKeyFlash, true));
+        applyState(new GameplayState.WordTargetState(word, 0, typedPrefixLength, wrongKeyFlash, true, ""));
     }
 
     public void applyState(GameplayState.WordTargetState state) {

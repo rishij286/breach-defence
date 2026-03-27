@@ -8,6 +8,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.TextAlignment;
 
 /**
  * Reusable mission card component for displaying individual mission status in the tracker.
@@ -57,6 +58,7 @@ public class MissionCardComponent extends StackPane {
     private void buildContent() {
         VBox content = new VBox(6);
         content.setAlignment(Pos.CENTER);
+        content.setFillWidth(true);
         content.setStyle("-fx-background-color: transparent;");
 
         Label numberLabel = new Label("M" + missionNumber);
@@ -64,6 +66,9 @@ public class MissionCardComponent extends StackPane {
             "-fx-font-family: 'Courier New'; -fx-font-size: 14px; -fx-font-weight: bold;" +
             "-fx-text-fill: " + TEXT_DIM + ";"
         );
+        numberLabel.setMaxWidth(Double.MAX_VALUE);
+        numberLabel.setAlignment(Pos.CENTER);
+        numberLabel.setTextAlignment(TextAlignment.CENTER);
 
         Label nameLabel = new Label(missionName);
         nameLabel.setStyle(
@@ -71,10 +76,15 @@ public class MissionCardComponent extends StackPane {
             "-fx-text-fill: " + TEXT_MID + ";" +
             "-fx-wrap-text: true;"
         );
-        nameLabel.setMaxWidth(100);
+        nameLabel.setMaxWidth(Double.MAX_VALUE);
+        nameLabel.setAlignment(Pos.CENTER);
+        nameLabel.setTextAlignment(TextAlignment.CENTER);
         nameLabel.setWrapText(true);
 
         stateLabel = new Label("LOCKED");
+        stateLabel.setMaxWidth(Double.MAX_VALUE);
+        stateLabel.setAlignment(Pos.CENTER);
+        stateLabel.setTextAlignment(TextAlignment.CENTER);
         updateStateLabel();
 
         content.getChildren().addAll(numberLabel, nameLabel, stateLabel);

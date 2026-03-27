@@ -6,6 +6,7 @@ import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
@@ -25,6 +26,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
@@ -84,13 +86,6 @@ public class HomeView extends StackPane {
         CyberDecor.bindHexBackdrop(this, hexPane, CYAN);
         getChildren().add(hexPane);
 
-        Pane corners = CyberDecor.buildResizableFrameCorners();
-        StackPane.setAlignment(corners, Pos.TOP_LEFT);
-        corners.prefWidthProperty().bind(widthProperty());
-        corners.prefHeightProperty().bind(heightProperty());
-        corners.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        getChildren().add(corners);
-
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
         shell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
@@ -126,7 +121,7 @@ public class HomeView extends StackPane {
 
         startMissionButton = primaryButton("▶  PRIMARY: START MISSION");
         missionModeCombo = createMissionModeCombo();
-        overallProgress    = cyberProgressBar(0.45);
+        overallProgress    = cyberProgressBar(0.0);
 
         shell.setCenter(buildBody());
 
@@ -158,7 +153,11 @@ public class HomeView extends StackPane {
     public void setMissionTitle(String t)          { missionTitleLabel.setText("OPERATION: " + t.toUpperCase()); }
     public void setMissionDesc(String d)           { missionDescLabel.setText(d); }
     public void setCurrentWpm(int wpm)             { currentWpmLabel.setText(wpm + " WPM"); }
-    public void setOverallProgress(double pct)     { overallProgress.setProgress(pct); overallPctLabel.setText((int)(pct*100) + "%"); }
+    public void setOverallProgress(double pct)     {
+        double clamped = Math.max(0.0, Math.min(1.0, pct));
+        overallProgress.setProgress(clamped);
+        overallPctLabel.setText((int) Math.round(clamped * 100) + "%");
+    }
     public void setBestSession(int wpm)            { bestSessionLabel.setText(wpm + " WPM"); }
     public void setAvgWpm(int wpm)                 { avgWpmLabel.setText(wpm + " WPM"); }
     public void setAccuracy(double pct)            { accuracyLabel.setText((int)pct + "%"); }
@@ -666,11 +665,38 @@ public class HomeView extends StackPane {
     private ProgressBar cyberProgressBar(double progress) {
         ProgressBar pb = new ProgressBar(progress);
         pb.setMaxWidth(Double.MAX_VALUE);
+        pb.setMinHeight(10);
+        pb.setPrefHeight(10);
         pb.setStyle(
             "-fx-accent: " + CYAN + ";" +
-            "-fx-background-color: rgba(0,255,209,0.1);" +
+            "-fx-control-inner-background: rgba(0,255,209,0.08);" +
             "-fx-background-radius: 0; -fx-pref-height: 6;"
         );
+
+        Runnable restyle = () -> {
+            Node track = pb.lookup(".track");
+            if (track != null) {
+                track.setStyle(
+                    "-fx-background-color: rgba(0,255,209,0.12);" +
+                    "-fx-background-insets: 0;" +
+                    "-fx-background-radius: 0;" +
+                    "-fx-border-color: rgba(0,255,209,0.28);" +
+                    "-fx-border-width: 1;"
+                );
+            }
+
+            Node bar = pb.lookup(".bar");
+            if (bar != null) {
+                bar.setStyle(
+                    "-fx-background-color: linear-gradient(to right, #00FFD1, #0BE7C0);" +
+                    "-fx-background-insets: 0;" +
+                    "-fx-background-radius: 0;"
+                );
+            }
+        };
+
+        pb.skinProperty().addListener((obs, oldSkin, newSkin) -> Platform.runLater(restyle));
+        Platform.runLater(restyle);
         return pb;
     }
 
