@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  */
 public final class UiSettingsService {
 
-    public static final int SCHEMA = 1;
+    public static final int SCHEMA = 2;
 
     public record UiSettings(
         String difficulty,
@@ -30,7 +30,11 @@ public final class UiSettingsService {
         boolean muteAll,
         String sessionTimeLimit,
         boolean requireBreaks,
-        boolean progressReports
+        boolean progressReports,
+        boolean soundOnKeypress,
+        String powerUpKey1,
+        String powerUpKey2,
+        String powerUpKey3
     ) {
         public static UiSettings defaults() {
             return new UiSettings(
@@ -46,7 +50,11 @@ public final class UiSettingsService {
                 false,
                 "30 minutes",
                 false,
-                true
+                true,
+                true,
+                "F1",
+                "F2",
+                "F3"
             );
         }
     }
@@ -162,7 +170,11 @@ public final class UiSettingsService {
             + "  \"muteAll\": " + s.muteAll() + ",\n"
             + "  \"sessionTimeLimit\": \"" + jsonEscape(s.sessionTimeLimit()) + "\",\n"
             + "  \"requireBreaks\": " + s.requireBreaks() + ",\n"
-            + "  \"progressReports\": " + s.progressReports() + "\n"
+            + "  \"progressReports\": " + s.progressReports() + ",\n"
+            + "  \"soundOnKeypress\": " + s.soundOnKeypress() + ",\n"
+            + "  \"powerUpKey1\": \"" + jsonEscape(s.powerUpKey1()) + "\",\n"
+            + "  \"powerUpKey2\": \"" + jsonEscape(s.powerUpKey2()) + "\",\n"
+            + "  \"powerUpKey3\": \"" + jsonEscape(s.powerUpKey3()) + "\"\n"
             + "}\n";
     }
 
@@ -184,7 +196,11 @@ public final class UiSettingsService {
             parseBool(json, "muteAll", d.muteAll()),
             parseString(json, "sessionTimeLimit", d.sessionTimeLimit()),
             parseBool(json, "requireBreaks", d.requireBreaks()),
-            parseBool(json, "progressReports", d.progressReports())
+            parseBool(json, "progressReports", d.progressReports()),
+            parseBool(json, "soundOnKeypress", d.soundOnKeypress()),
+            parseString(json, "powerUpKey1", d.powerUpKey1()),
+            parseString(json, "powerUpKey2", d.powerUpKey2()),
+            parseString(json, "powerUpKey3", d.powerUpKey3())
         );
     }
 

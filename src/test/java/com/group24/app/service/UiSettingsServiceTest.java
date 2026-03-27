@@ -28,7 +28,11 @@ class UiSettingsServiceTest {
             true,
             "60 minutes",
             true,
-            false
+            false,
+            false,
+            "F4",
+            "F5",
+            "F6"
         );
         assertTrue(svc.save("alice", in));
         UiSettingsService.UiSettings out = svc.load("alice");
@@ -45,6 +49,10 @@ class UiSettingsServiceTest {
         assertEquals("60 minutes", out.sessionTimeLimit());
         assertEquals(true, out.requireBreaks());
         assertEquals(false, out.progressReports());
+        assertEquals(false, out.soundOnKeypress());
+        assertEquals("F4", out.powerUpKey1());
+        assertEquals("F5", out.powerUpKey2());
+        assertEquals("F6", out.powerUpKey3());
     }
 
     @Test

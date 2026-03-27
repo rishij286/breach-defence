@@ -10,8 +10,11 @@ import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionResult;
 import com.group24.app.model.BreachGameplayEngine;
 import com.group24.app.model.GameplayState;
+import com.group24.app.service.KeybindMatch;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
+import com.group24.app.service.TypingSfx;
+import com.group24.app.service.UiSettingsService;
 
 import javafx.animation.Animation;
 import javafx.animation.AnimationTimer;
@@ -57,7 +60,6 @@ public class GameplayScreen extends StackPane {
     private int endlessStoredBest;
     private PlayerSession endlessSession;
     private ProgressSaveService endlessProgress;
-    private javafx.event.EventHandler<KeyEvent> endlessKeyHandler;
     private Runnable endlessGameOverHomeAction;
     private Label gameOverTitleLabel;
     private Label gameOverSurvivalLabel;
@@ -79,6 +81,14 @@ public class GameplayScreen extends StackPane {
     private BreachGameplayEngine engine;
     private Consumer<MissionResult> missionResultListener;
     private boolean missionResultPublished;
+
+    private UiSettingsService uiSettingsService;
+    private PlayerSession playerSession;
+
+    public void setUiSettingsService(UiSettingsService ui) {
+        this.uiSettingsService = ui;
+        applyUiSettingsToEngines();
+    }
 
     public GameplayScreen() {
         setStyle("-fx-background-color: " + CyberTheme.BG + ";");
@@ -144,6 +154,17 @@ public class GameplayScreen extends StackPane {
         pauseOverlay.setManaged(false);
         getChildren().add(pauseOverlay);
 
+        shell.setOnMouseClicked(e -> {
+            if (!pauseOverlay.isVisible()) {
+                requestFocus();
+            }
+        });
+        laneArea.setOnMouseClicked(e -> {
+            if (!pauseOverlay.isVisible()) {
+                requestFocus();
+            }
+        });
+
         gameOverOverlay = buildGameOverOverlay();
         gameOverOverlay.setVisible(false);
         gameOverOverlay.setManaged(false);
@@ -153,6 +174,7 @@ public class GameplayScreen extends StackPane {
         stateProperty.addListener((obs, oldState, newState) -> renderState(newState));
 
         engine = BreachGameplayEngine.roundOneDefaults();
+        applyUiSettingsToEngines();
         installInputHandlers();
         startGameLoop();
         syncStateFromEngine();
@@ -166,32 +188,114 @@ public class GameplayScreen extends StackPane {
         });
     }
 
+    private UiSettingsService.UiSettings currentUiSettings() {
+        String u = playerSession != null ? playerSession.getLoggedInUser() : null;
+        if (uiSettingsService != null && u != null && !u.isBlank()) {
+            return uiSettingsService.load(u);
+        }
+        return UiSettingsService.UiSettings.defaults();
+    }
+
+    private void applyUiSettingsToEngines() {
+        UiSettingsService.UiSettings s = currentUiSettings();
+        if (engine != null) {
+            engine.setPowerUpsUiEnabled(s.powerUpsEnabled());
+        }
+        endlessEngine.setPowerUpsUiEnabled(s.powerUpsEnabled());
+    }
+
+    private void tryPowerUpSlot(int slotIndex) {
+        if (endlessModeActive) {
+            if (endlessEngine.tryPowerUp(slotIndex)) {
+                setState(endlessEngine.toGameplayState(endlessStoredBest));
+            }
+        } else if (engine != null && engine.tryPowerUp(slotIndex)) {
+            syncStateFromEngine();
+        }
+    }
+
+    private void playTypingSoundIfNeeded(boolean wrong) {
+        UiSettingsService.UiSettings s = currentUiSettings();
+        if (!s.soundOnKeypress() || s.muteAll()) {
+            return;
+        }
+        double vol = (s.volume() / 100.0) * (s.sfxVolume() / 100.0);
+        TypingSfx.playTyping(wrong, vol);
+    }
+
     private void installInputHandlers() {
-        addEventFilter(KeyEvent.KEY_TYPED, event -> {
-            if (endlessModeActive || pauseOverlay.isVisible() || engine.isGameOver()) {
+        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (pauseOverlay.isVisible() || gameOverOverlay.isVisible()) {
                 return;
             }
-            String ch = event.getCharacter();
-            if (ch != null && !ch.isEmpty()) {
-                char c = ch.charAt(0);
-                if (!Character.isISOControl(c)) {
-                    engine.onCharacterTyped(ch);
+            UiSettingsService.UiSettings s = currentUiSettings();
+            if (s.powerUpsEnabled()) {
+                if (KeybindMatch.matches(event, s.powerUpKey1())) {
+                    tryPowerUpSlot(0);
                     event.consume();
+                    return;
+                }
+                if (KeybindMatch.matches(event, s.powerUpKey2())) {
+                    tryPowerUpSlot(1);
+                    event.consume();
+                    return;
+                }
+                if (KeybindMatch.matches(event, s.powerUpKey3())) {
+                    tryPowerUpSlot(2);
+                    event.consume();
+                    return;
                 }
             }
-        });
-        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (endlessModeActive || pauseOverlay.isVisible() || engine.isGameOver()) {
+            if (endlessModeActive) {
+                if (!endlessEngine.isGameOver() && event.getCode() == KeyCode.BACK_SPACE) {
+                    endlessEngine.handleBackspace();
+                    setState(endlessEngine.toGameplayState(endlessStoredBest));
+                    event.consume();
+                }
+                return;
+            }
+            if (engine.isGameOver()) {
                 return;
             }
             if (event.getCode() == KeyCode.BACK_SPACE) {
                 engine.onBackspace();
+                syncStateFromEngine();
                 event.consume();
             } else if (event.getCode() == KeyCode.TAB) {
                 engine.cycleActiveLane();
                 syncStateFromEngine();
                 event.consume();
             }
+        });
+        addEventFilter(KeyEvent.KEY_TYPED, event -> {
+            if (pauseOverlay.isVisible() || gameOverOverlay.isVisible()) {
+                return;
+            }
+            String ch = event.getCharacter();
+            if (ch == null || ch.isEmpty()) {
+                return;
+            }
+            char c = ch.charAt(0);
+            if (Character.isISOControl(c)) {
+                return;
+            }
+            if (endlessModeActive) {
+                if (endlessEngine.isGameOver()) {
+                    return;
+                }
+                endlessEngine.handleTypedChar(c);
+                setState(endlessEngine.toGameplayState(endlessStoredBest));
+                playTypingSoundIfNeeded(endlessEngine.isWrongKeyFeedbackActive());
+                event.consume();
+                return;
+            }
+            if (engine.isGameOver()) {
+                return;
+            }
+            engine.onCharacterTyped(ch);
+            syncStateFromEngine();
+            playTypingSoundIfNeeded(engine.isWrongKeyFlashActive());
+            event.consume();
         });
     }
 
@@ -257,8 +361,8 @@ public class GameplayScreen extends StackPane {
         endlessModeActive = false;
         endlessSession = null;
         endlessProgress = null;
-        removeEndlessKeys();
         engine = BreachGameplayEngine.roundOneDefaults();
+        applyUiSettingsToEngines();
         syncStateFromEngine();
     }
 
@@ -279,8 +383,8 @@ public class GameplayScreen extends StackPane {
         endlessModeActive = false;
         endlessSession = null;
         endlessProgress = null;
-        removeEndlessKeys();
         engine = BreachGameplayEngine.fromMissionDefinition(mission, availableWords, tuning);
+        applyUiSettingsToEngines();
         syncStateFromEngine();
         Platform.runLater(this::requestFocus);
     }
@@ -305,8 +409,8 @@ public class GameplayScreen extends StackPane {
         endlessEngine.setPlayerAttackSpeedScale(t.endlessAttackSpeedScale());
         endlessEngine.reset();
         endlessModeActive = true;
+        applyUiSettingsToEngines();
         setState(endlessEngine.toGameplayState(endlessStoredBest));
-        installEndlessKeys();
         startEndlessLoop();
         Platform.runLater(this::requestFocus);
     }
@@ -380,38 +484,6 @@ public class GameplayScreen extends StackPane {
         if (endlessLoopTimer != null) {
             endlessLoopTimer.stop();
             endlessLoopTimer = null;
-        }
-    }
-
-    private void installEndlessKeys() {
-        removeEndlessKeys();
-        endlessKeyHandler = event -> {
-            if (!endlessModeActive || pauseOverlay.isVisible() || gameOverOverlay.isVisible()) {
-                return;
-            }
-            if (event.getCode() == KeyCode.BACK_SPACE) {
-                endlessEngine.handleBackspace();
-                setState(endlessEngine.toGameplayState(endlessStoredBest));
-                event.consume();
-                return;
-            }
-            String text = event.getText();
-            if (text != null && !text.isEmpty()) {
-                char c = text.charAt(0);
-                if (Character.isLetterOrDigit(c) || c == '_' || c == '-') {
-                    endlessEngine.handleTypedChar(c);
-                    setState(endlessEngine.toGameplayState(endlessStoredBest));
-                    event.consume();
-                }
-            }
-        };
-        addEventFilter(KeyEvent.KEY_PRESSED, endlessKeyHandler);
-    }
-
-    private void removeEndlessKeys() {
-        if (endlessKeyHandler != null) {
-            removeEventFilter(KeyEvent.KEY_PRESSED, endlessKeyHandler);
-            endlessKeyHandler = null;
         }
     }
 
@@ -632,7 +704,8 @@ public class GameplayScreen extends StackPane {
         Label title = CyberTheme.hudLabel("GAME PAUSED", 24, CyberTheme.CYAN);
         title.setStyle(title.getStyle() + "-fx-letter-spacing: 2.2;");
 
-        Label hint = CyberTheme.metaLabel("TAB — switch lane  ·  BACKSPACE — clear prefix");
+        Label hint = CyberTheme.metaLabel(
+            "TAB — switch lane  ·  BACKSPACE — clear prefix  ·  F1 / F2 / F3 — power-ups (see Settings)");
 
         Button resumeButton = CyberTheme.accentButton("RESUME");
         resumeButton.setMaxWidth(Double.MAX_VALUE);

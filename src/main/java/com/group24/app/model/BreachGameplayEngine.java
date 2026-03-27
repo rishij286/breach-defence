@@ -24,6 +24,11 @@ public final class BreachGameplayEngine {
     private static final long WPM_WINDOW_MS = 60_000L;
     private static final double SPAWN_INTERVAL_BASE_MS = 2500.0; // base interval for EASY difficulty
     private static final double WRONG_KEY_FLASH_SECONDS = 0.18;
+    private static final String[] POWER_UP_LABELS = {"SHIELD", "PURGE", "SLOW"};
+    private static final double POWER_UP_COOLDOWN_SEC = 25.0;
+    private static final double SLOW_DURATION_SEC = 4.0;
+    private static final double SLOW_MOVE_FACTOR = 0.42;
+    private static final double SHIELD_INTEGRITY = 0.12;
 
     private final double moveSpeedPerSecond;
     private final double damagePerBreach;
@@ -36,7 +41,6 @@ public final class BreachGameplayEngine {
     private final int currentWave;
     private final int totalWaves;
     private final String threatLevel;
-    private final List<String> powerUps;
 
     private final List<List<Hostile>> lanes;
     private int activeLaneIndex;
@@ -65,6 +69,10 @@ public final class BreachGameplayEngine {
     private Integer missionNumber;
     private boolean missionCompleted;
 
+    private final double[] powerUpCooldownRemaining = new double[3];
+    private double slowTimeRemainingSec;
+    private boolean powerUpsUiEnabled = true;
+
     private static final class Hostile {
         final long id;
         final String word;
@@ -89,7 +97,6 @@ public final class BreachGameplayEngine {
         int currentWave,
         int totalWaves,
         String threatLevel,
-        List<String> powerUps,
         double moveSpeedPerSecond,
         double damagePerBreach,
         int pointsPerLetter,
@@ -111,7 +118,6 @@ public final class BreachGameplayEngine {
         this.currentWave = currentWave;
         this.totalWaves = totalWaves;
         this.threatLevel = Objects.requireNonNull(threatLevel);
-        this.powerUps = List.copyOf(powerUps);
         this.moveSpeedPerSecond = moveSpeedPerSecond;
         this.damagePerBreach = damagePerBreach;
         this.pointsPerLetter = pointsPerLetter;
@@ -166,7 +172,6 @@ public final class BreachGameplayEngine {
         this.currentWave = 1;
         this.totalWaves = 1;
         this.threatLevel = "MISSION";
-        this.powerUps = List.of();
         this.moveSpeedPerSecond = moveSpeedPerSecond;
         this.damagePerBreach = damagePerBreach;
         this.pointsPerLetter = pointsPerLetter;
@@ -279,7 +284,6 @@ public final class BreachGameplayEngine {
             1,
             3,
             "LOW",
-            List.of("SHIELD", "BOOST"),
             0.09,
             0.06,
             50,
@@ -302,7 +306,6 @@ public final class BreachGameplayEngine {
             3,
             3,
             "HIGH",
-            List.of("PURGE", "SCRAMBLE", "OVERCLOCK"),
             0.11,
             0.08,
             60,
@@ -328,8 +331,96 @@ public final class BreachGameplayEngine {
         this.paused = paused;
     }
 
+    public void setPowerUpsUiEnabled(boolean enabled) {
+        this.powerUpsUiEnabled = enabled;
+    }
+
+    /**
+     * Uses a power-up slot (0 = shield integrity, 1 = purge leading threat, 2 = slow hostiles).
+     *
+     * @return true if the power-up fired
+     */
+    public boolean tryPowerUp(int slotIndex) {
+        if (paused || gameOver || !powerUpsUiEnabled) {
+            return false;
+        }
+        if (slotIndex < 0 || slotIndex > 2) {
+            return false;
+        }
+        if (powerUpCooldownRemaining[slotIndex] > 1e-6) {
+            return false;
+        }
+        boolean ok = switch (slotIndex) {
+            case 0 -> tryShield();
+            case 1 -> tryPurgeThreat();
+            case 2 -> trySlowField();
+            default -> false;
+        };
+        if (ok) {
+            powerUpCooldownRemaining[slotIndex] = POWER_UP_COOLDOWN_SEC;
+        }
+        return ok;
+    }
+
+    private boolean tryShield() {
+        if (systemIntegrity >= 1.0 - 1e-9) {
+            return false;
+        }
+        systemIntegrity = Math.min(1.0, systemIntegrity + SHIELD_INTEGRITY);
+        return true;
+    }
+
+    private boolean tryPurgeThreat() {
+        Hostile worst = null;
+        for (List<Hostile> lane : lanes) {
+            for (Hostile h : lane) {
+                if (h.x >= 1.0) {
+                    continue;
+                }
+                if (worst == null || h.x > worst.x) {
+                    worst = h;
+                }
+            }
+        }
+        if (worst == null) {
+            return false;
+        }
+        neutralize(worst);
+        return true;
+    }
+
+    private boolean trySlowField() {
+        slowTimeRemainingSec = SLOW_DURATION_SEC;
+        return true;
+    }
+
+    private List<String> buildPowerUpDisplay() {
+        if (!powerUpsUiEnabled) {
+            return List.of("—", "—", "—");
+        }
+        List<String> out = new ArrayList<>(3);
+        for (int i = 0; i < 3; i++) {
+            String label = POWER_UP_LABELS[i];
+            if (i == 2 && slowTimeRemainingSec > 1e-6) {
+                out.add(label + " · ACTIVE " + (int) Math.ceil(slowTimeRemainingSec) + "s");
+                continue;
+            }
+            if (powerUpCooldownRemaining[i] > 1e-6) {
+                out.add(label + " · " + (int) Math.ceil(powerUpCooldownRemaining[i]) + "s");
+            } else {
+                out.add(label + " · READY");
+            }
+        }
+        return List.copyOf(out);
+    }
+
     public boolean isPaused() {
         return paused;
+    }
+
+    /** For UI/SFX: true immediately after a mistyped character for the active target. */
+    public boolean isWrongKeyFlashActive() {
+        return wrongKeyFlashRemainingSec > 1e-9;
     }
 
     public boolean isGameOver() {
@@ -365,6 +456,12 @@ public final class BreachGameplayEngine {
         }
 
         wrongKeyFlashRemainingSec = Math.max(0.0, wrongKeyFlashRemainingSec - deltaSeconds);
+        for (int i = 0; i < powerUpCooldownRemaining.length; i++) {
+            powerUpCooldownRemaining[i] = Math.max(0.0, powerUpCooldownRemaining[i] - deltaSeconds);
+        }
+        if (slowTimeRemainingSec > 0) {
+            slowTimeRemainingSec = Math.max(0.0, slowTimeRemainingSec - deltaSeconds);
+        }
 
         // Track mission elapsed time if in mission mode
         if (missionElapsedSeconds != null) {
@@ -383,7 +480,8 @@ public final class BreachGameplayEngine {
         }
 
         pruneWpmWindow(nowMillis);
-        double step = moveSpeedPerSecond * deltaSeconds;
+        double slowMul = slowTimeRemainingSec > 1e-9 ? SLOW_MOVE_FACTOR : 1.0;
+        double step = moveSpeedPerSecond * slowMul * deltaSeconds;
         for (List<Hostile> lane : lanes) {
             List<Hostile> breached = new ArrayList<>();
             for (Hostile h : lane) {
@@ -790,7 +888,7 @@ public final class BreachGameplayEngine {
             remaining,
             threatLevel,
             computeWpm(nowMillis),
-            powerUps,
+            buildPowerUpDisplay(),
             List.copyOf(laneStates),
             null,
             null,

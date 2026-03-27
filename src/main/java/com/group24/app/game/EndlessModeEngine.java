@@ -1,6 +1,7 @@
 package com.group24.app.game;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -14,6 +15,10 @@ public final class EndlessModeEngine {
 
     private static final int MAX_HEALTH_UNITS = 3;
     private static final double DIFFICULTY_INTERVAL_SEC = 60.0;
+    private static final String[] POWER_UP_LABELS = {"SHIELD", "PURGE", "SLOW"};
+    private static final double POWER_UP_COOLDOWN_SEC = 25.0;
+    private static final double SLOW_ATTACK_DURATION_SEC = 4.0;
+    private static final double SLOW_ATTACK_FACTOR = 0.42;
 
     private static final String[] WORD_BANK = {
         "byte", "code", "data", "disk", "file", "fire", "gate", "hack", "host", "http",
@@ -145,6 +150,10 @@ public final class EndlessModeEngine {
     /** From Settings (Easy/Hard + word speed); scales attack bar fill rate. */
     private double playerAttackSpeedScale = 1.0;
 
+    private final double[] powerUpCooldownRemaining = new double[3];
+    private double slowAttackRemainingSec;
+    private boolean powerUpsUiEnabled = true;
+
     /**
      * Sets how fast the attack meter fills relative to default (1.0). Clamped for stability.
      */
@@ -166,6 +175,8 @@ public final class EndlessModeEngine {
         incorrectLettersBuffer = "";
         wordsNeutralized = 0;
         wrongKeyFeedbackRemainingSec = 0;
+        Arrays.fill(powerUpCooldownRemaining, 0.0);
+        slowAttackRemainingSec = 0.0;
         applyDifficultyTier();
         pickNewWord();
     }
@@ -179,6 +190,85 @@ public final class EndlessModeEngine {
         }
     }
 
+    public void setPowerUpsUiEnabled(boolean enabled) {
+        this.powerUpsUiEnabled = enabled;
+    }
+
+    /**
+     * Endless power-ups: shield (+1 health), purge (reset attack meter + new word), slow (attack bar fills slower).
+     */
+    public boolean tryPowerUp(int slotIndex) {
+        if (isGameOver() || !powerUpsUiEnabled) {
+            return false;
+        }
+        if (slotIndex < 0 || slotIndex > 2) {
+            return false;
+        }
+        if (powerUpCooldownRemaining[slotIndex] > 1e-6) {
+            return false;
+        }
+        boolean ok = switch (slotIndex) {
+            case 0 -> tryShieldHealth();
+            case 1 -> tryPurgeAttack();
+            case 2 -> trySlowAttack();
+            default -> false;
+        };
+        if (ok) {
+            powerUpCooldownRemaining[slotIndex] = POWER_UP_COOLDOWN_SEC;
+        }
+        return ok;
+    }
+
+    private boolean tryShieldHealth() {
+        if (healthUnits >= MAX_HEALTH_UNITS) {
+            return false;
+        }
+        healthUnits++;
+        return true;
+    }
+
+    private boolean tryPurgeAttack() {
+        attackProgress = 0;
+        typedIndex = 0;
+        incorrectLettersBuffer = "";
+        wrongKeyFeedbackRemainingSec = 0;
+        pickNewWord();
+        return true;
+    }
+
+    private boolean trySlowAttack() {
+        slowAttackRemainingSec = SLOW_ATTACK_DURATION_SEC;
+        return true;
+    }
+
+    private double effectiveAttackSpeed() {
+        double s = attackSpeed;
+        if (slowAttackRemainingSec > 1e-9) {
+            s *= SLOW_ATTACK_FACTOR;
+        }
+        return s;
+    }
+
+    private List<String> buildPowerUpDisplay() {
+        if (!powerUpsUiEnabled) {
+            return List.of("—", "—", "—");
+        }
+        List<String> out = new ArrayList<>(3);
+        for (int i = 0; i < 3; i++) {
+            String label = POWER_UP_LABELS[i];
+            if (i == 2 && slowAttackRemainingSec > 1e-6) {
+                out.add(label + " · ACTIVE " + (int) Math.ceil(slowAttackRemainingSec) + "s");
+                continue;
+            }
+            if (powerUpCooldownRemaining[i] > 1e-6) {
+                out.add(label + " · " + (int) Math.ceil(powerUpCooldownRemaining[i]) + "s");
+            } else {
+                out.add(label + " · READY");
+            }
+        }
+        return List.copyOf(out);
+    }
+
     /**
      * Advances simulation by {@code deltaSec} seconds.
      *
@@ -190,7 +280,13 @@ public final class EndlessModeEngine {
         if (wrongKeyFeedbackRemainingSec > 0) {
             wrongKeyFeedbackRemainingSec = Math.max(0, wrongKeyFeedbackRemainingSec - deltaSec);
         }
-        attackProgress = Math.min(1.0, attackProgress + attackSpeed * deltaSec);
+        for (int i = 0; i < powerUpCooldownRemaining.length; i++) {
+            powerUpCooldownRemaining[i] = Math.max(0.0, powerUpCooldownRemaining[i] - deltaSec);
+        }
+        if (slowAttackRemainingSec > 0) {
+            slowAttackRemainingSec = Math.max(0.0, slowAttackRemainingSec - deltaSec);
+        }
+        attackProgress = Math.min(1.0, attackProgress + effectiveAttackSpeed() * deltaSec);
         if (attackProgress >= 1.0 - 1e-9) {
             onBreach();
         }
@@ -216,6 +312,11 @@ public final class EndlessModeEngine {
         return healthUnits <= 0;
     }
 
+    /** For SFX: true while wrong-key feedback is shown on the current word. */
+    public boolean isWrongKeyFeedbackActive() {
+        return wrongKeyFeedbackRemainingSec > 1e-9;
+    }
+
     public int getSurvivalSecondsInt() {
         return (int) survivalSeconds;
     }
@@ -236,11 +337,12 @@ public final class EndlessModeEngine {
      * Estimated seconds until the current word breaches (attack bar reaches 100%).
      */
     public double getSecondsUntilWordBreach() {
-        if (isGameOver() || attackSpeed <= 1e-9) {
+        double eff = effectiveAttackSpeed();
+        if (isGameOver() || eff <= 1e-9) {
             return 0;
         }
         double remaining = 1.0 - attackProgress;
-        return Math.max(0, remaining / attackSpeed);
+        return Math.max(0, remaining / eff);
     }
 
     public boolean handleTypedChar(char c) {
@@ -341,7 +443,7 @@ public final class EndlessModeEngine {
             healthUnits,
             threatLevelLabel(),
             wpm,
-            List.of(),
+            buildPowerUpDisplay(),
             List.of(new GameplayState.AttackLaneState(1, attackProgress, true, List.of(wordChip))),
             sec,
             difficultyTier,

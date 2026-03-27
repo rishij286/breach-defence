@@ -345,7 +345,7 @@ public class SettingsView extends StackPane {
         viewActivityLogButton = smallActionButton("VIEW ACTIVITY LOG");
         changePinButton = smallActionButton("CHANGE PIN");
 
-        usePowerUp1Field = keybindField("L1");
+        usePowerUp1Field = keybindField("F1");
         usePowerUp2Field = keybindField("F2");
         usePowerUp3Field = keybindField("F3");
         soundOnKeypressCheckBox = new CheckBox();
@@ -408,6 +408,16 @@ public class SettingsView extends StackPane {
         selectComboValue(sessionTimeLimitComboBox, s.sessionTimeLimit());
         requireBreaksCheckBox.setSelected(s.requireBreaks());
         progressReportsCheckBox.setSelected(s.progressReports());
+        soundOnKeypressCheckBox.setSelected(s.soundOnKeypress());
+        if (s.powerUpKey1() != null && !s.powerUpKey1().isBlank()) {
+            usePowerUp1Field.setText(s.powerUpKey1());
+        }
+        if (s.powerUpKey2() != null && !s.powerUpKey2().isBlank()) {
+            usePowerUp2Field.setText(s.powerUpKey2());
+        }
+        if (s.powerUpKey3() != null && !s.powerUpKey3().isBlank()) {
+            usePowerUp3Field.setText(s.powerUpKey3());
+        }
     }
 
     private static void selectComboValue(ComboBox<String> combo, String value) {
@@ -1094,7 +1104,7 @@ public class SettingsView extends StackPane {
         requireBreaksCheckBox.setSelected(false);
         progressReportsCheckBox.setSelected(true);
 
-        usePowerUp1Field.setText("L1");
+        usePowerUp1Field.setText("F1");
         usePowerUp2Field.setText("F2");
         usePowerUp3Field.setText("F3");
         soundOnKeypressCheckBox.setSelected(true);
@@ -1158,6 +1168,22 @@ public class SettingsView extends StackPane {
 
     public CheckBox getProgressReportsCheckBox() {
         return progressReportsCheckBox;
+    }
+
+    public CheckBox getSoundOnKeypressCheckBox() {
+        return soundOnKeypressCheckBox;
+    }
+
+    public TextField getUsePowerUp1Field() {
+        return usePowerUp1Field;
+    }
+
+    public TextField getUsePowerUp2Field() {
+        return usePowerUp2Field;
+    }
+
+    public TextField getUsePowerUp3Field() {
+        return usePowerUp3Field;
     }
 
     public Button getResetAccountButton() {

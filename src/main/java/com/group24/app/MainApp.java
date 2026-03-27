@@ -95,6 +95,7 @@ public class MainApp extends Application {
         Objects.requireNonNull(settingsController);
         Objects.requireNonNull(tutorialController);
 
+        gameplayScreen.setUiSettingsService(uiSettingsService);
         gameplayScreen.bindPlayerSession(playerSession);
         gameplayScreen.setEndlessGameOverHomeAction(() -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());

@@ -45,7 +45,11 @@ public class SettingsController {
         boolean muteAll,
         String sessionTimeLimit,
         boolean requireBreaks,
-        boolean progressReports
+        boolean progressReports,
+        boolean soundOnKeypress,
+        String powerUpKey1,
+        String powerUpKey2,
+        String powerUpKey3
     ) { }
 
     /**
@@ -275,7 +279,11 @@ public class SettingsController {
             view.getMuteAllCheckBox().isSelected(),
             sessionLimit != null ? sessionLimit : "30 minutes",
             view.getRequireBreaksCheckBox().isSelected(),
-            view.getProgressReportsCheckBox().isSelected()
+            view.getProgressReportsCheckBox().isSelected(),
+            view.getSoundOnKeypressCheckBox().isSelected(),
+            view.getUsePowerUp1Field().getText(),
+            view.getUsePowerUp2Field().getText(),
+            view.getUsePowerUp3Field().getText()
         );
     }
 
@@ -292,7 +300,11 @@ public class SettingsController {
             view.getMuteAllCheckBox().isSelected(),
             view.getSessionTimeLimitComboBox().getValue(),
             view.getRequireBreaksCheckBox().isSelected(),
-            view.getProgressReportsCheckBox().isSelected()
+            view.getProgressReportsCheckBox().isSelected(),
+            view.getSoundOnKeypressCheckBox().isSelected(),
+            view.getUsePowerUp1Field().getText(),
+            view.getUsePowerUp2Field().getText(),
+            view.getUsePowerUp3Field().getText()
         );
     }
 
