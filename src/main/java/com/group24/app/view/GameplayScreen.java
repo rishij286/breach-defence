@@ -2,8 +2,11 @@ package com.group24.app.view;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import com.group24.app.game.EndlessModeEngine;
+import com.group24.app.game.MissionDefinition;
+import com.group24.app.game.MissionResult;
 import com.group24.app.model.BreachGameplayEngine;
 import com.group24.app.model.GameplayState;
 import com.group24.app.service.PlayerSession;
@@ -55,6 +58,7 @@ public class GameplayScreen extends StackPane {
     private ProgressSaveService endlessProgress;
     private javafx.event.EventHandler<KeyEvent> endlessKeyHandler;
     private Runnable endlessGameOverHomeAction;
+    private Label gameOverTitleLabel;
     private Label gameOverSurvivalLabel;
     private Label gameOverBestLabel;
     private final StackPane gameOverOverlay;
@@ -72,6 +76,8 @@ public class GameplayScreen extends StackPane {
     private final ObjectProperty<GameplayState> stateProperty;
     private final List<AttackLaneView> laneViews = new ArrayList<>();
     private BreachGameplayEngine engine;
+    private Consumer<MissionResult> missionResultListener;
+    private boolean missionResultPublished;
 
     public GameplayScreen() {
         setStyle("-fx-background-color: " + CyberTheme.BG + ";");
@@ -209,8 +215,22 @@ public class GameplayScreen extends StackPane {
                 syncStateFromEngine();
                 boolean over = engine.isGameOver();
                 if (over) {
-                    gameOverSurvivalLabel.setText("CONTAINMENT FAILURE");
-                    gameOverBestLabel.setText("System integrity depleted.");
+                    if (engine.isMissionMode()) {
+                        GameplayState state = getState();
+                        boolean success = engine.isMissionCompleted();
+                        gameOverTitleLabel.setText(success ? "MISSION COMPLETED" : "MISSION FAILED");
+                        gameOverTitleLabel.setTextFill(Color.web(CyberTheme.CYAN));
+                        gameOverSurvivalLabel.setText(success
+                            ? "Core integrity held."
+                            : "System integrity depleted.");
+                        gameOverBestLabel.setText("");
+                        publishMissionResultOnce(state, success);
+                    } else {
+                        gameOverTitleLabel.setText("SYSTEM BREACH — GAME OVER");
+                        gameOverTitleLabel.setTextFill(Color.web(CyberTheme.RED));
+                        gameOverSurvivalLabel.setText("CONTAINMENT FAILURE");
+                        gameOverBestLabel.setText("System integrity depleted.");
+                    }
                     gameOverOverlay.setVisible(true);
                     gameOverOverlay.setManaged(true);
                     shell.setEffect(PAUSE_BLUR);
@@ -232,6 +252,7 @@ public class GameplayScreen extends StackPane {
     public void startDemoMode() {
         stopEndlessLoop();
         hideGameOverOverlay();
+        missionResultPublished = false;
         endlessModeActive = false;
         endlessSession = null;
         endlessProgress = null;
@@ -240,16 +261,26 @@ public class GameplayScreen extends StackPane {
         syncStateFromEngine();
     }
 
-    /** Two-lane breach demo. */
-    public void startTwoLaneDemoMode() {
+    /**
+     * Starts a mission with continuous word spawning.
+     * 
+     * @param mission the mission definition (lane count, difficulties, duration)
+     * @param availableWords pool of words to spawn during the mission
+     */
+    public void startMissionMode(MissionDefinition mission, List<String> availableWords) {
+        if (mission == null || availableWords == null || availableWords.isEmpty()) {
+            return;
+        }
         stopEndlessLoop();
         hideGameOverOverlay();
+        missionResultPublished = false;
         endlessModeActive = false;
         endlessSession = null;
         endlessProgress = null;
         removeEndlessKeys();
-        engine = BreachGameplayEngine.twoLaneDefaults();
+        engine = BreachGameplayEngine.fromMissionDefinition(mission, availableWords);
         syncStateFromEngine();
+        Platform.runLater(this::requestFocus);
     }
 
     public void startEndlessMode(PlayerSession session, ProgressSaveService progressSaveService) {
@@ -258,6 +289,7 @@ public class GameplayScreen extends StackPane {
         }
         stopEndlessLoop();
         hideGameOverOverlay();
+        missionResultPublished = false;
         hidePauseOverlay();
         endlessSession = session;
         endlessProgress = progressSaveService;
@@ -273,6 +305,25 @@ public class GameplayScreen extends StackPane {
 
     public void setEndlessGameOverHomeAction(Runnable action) {
         this.endlessGameOverHomeAction = action;
+    }
+
+    public void setMissionResultListener(Consumer<MissionResult> missionResultListener) {
+        this.missionResultListener = missionResultListener;
+    }
+
+    private void publishMissionResultOnce(GameplayState state, boolean success) {
+        if (missionResultPublished || missionResultListener == null || state == null) {
+            return;
+        }
+        Integer missionNo = engine.getMissionNumber();
+        missionResultListener.accept(new MissionResult(
+            missionNo == null ? 1 : missionNo,
+            success,
+            state.score(),
+            state.wordsPerMinute(),
+            state.systemIntegrity()
+        ));
+        missionResultPublished = true;
     }
 
     private void startEndlessLoop() {
@@ -368,6 +419,8 @@ public class GameplayScreen extends StackPane {
         }
         endlessStoredBest = Math.max(endlessStoredBest, survived);
         int displayBest = endlessSession != null ? Math.max(endlessSession.getBestSurvivalSeconds(), survived) : survived;
+        gameOverTitleLabel.setText("SYSTEM BREACH — GAME OVER");
+        gameOverTitleLabel.setTextFill(Color.web(CyberTheme.RED));
         gameOverSurvivalLabel.setText("SURVIVAL TIME: " + formatClock(survived));
         gameOverBestLabel.setText("BEST SURVIVAL: " + formatClock(displayBest));
         gameOverOverlay.setVisible(true);
@@ -395,14 +448,25 @@ public class GameplayScreen extends StackPane {
         VBox modal = new VBox(14);
         modal.setAlignment(Pos.CENTER);
         modal.setMaxWidth(380);
+        modal.setMaxHeight(280);
         modal.setPadding(new Insets(28, 28, 28, 28));
         modal.setStyle(CyberTheme.panelStyle());
         modal.setEffect(CyberTheme.strongGlow());
 
-        Label title = CyberTheme.hudLabel("SYSTEM BREACH — GAME OVER", 22, CyberTheme.RED);
-        title.setStyle(title.getStyle() + "-fx-letter-spacing: 1.4;");
-        gameOverSurvivalLabel = CyberTheme.hudLabel("SURVIVAL TIME: 00:00", 16, CyberTheme.TEXT);
+        gameOverTitleLabel = CyberTheme.hudLabel("MISSION COMPLETED", 22, CyberTheme.CYAN);
+        gameOverTitleLabel.setStyle(gameOverTitleLabel.getStyle() + "-fx-letter-spacing: 1.4; -fx-text-alignment: center;");
+        gameOverTitleLabel.setMaxWidth(Double.MAX_VALUE);
+        gameOverTitleLabel.setWrapText(true);
+        
+        gameOverSurvivalLabel = CyberTheme.hudLabel("MISSION COMPLETE", 16, CyberTheme.TEXT);
+        gameOverSurvivalLabel.setMaxWidth(Double.MAX_VALUE);
+        gameOverSurvivalLabel.setWrapText(true);
+        gameOverSurvivalLabel.setStyle(gameOverSurvivalLabel.getStyle() + "-fx-text-alignment: center;");
+        
         gameOverBestLabel = CyberTheme.metaLabel("BEST SURVIVAL: 00:00");
+        gameOverBestLabel.setMaxWidth(Double.MAX_VALUE);
+        gameOverBestLabel.setWrapText(true);
+        gameOverBestLabel.setStyle(gameOverBestLabel.getStyle() + "-fx-text-alignment: center;");
 
         Button homeButton = CyberTheme.accentButton("RETURN TO HOME");
         homeButton.setMaxWidth(Double.MAX_VALUE);
@@ -415,7 +479,7 @@ public class GameplayScreen extends StackPane {
             }
         });
 
-        modal.getChildren().addAll(title, gameOverSurvivalLabel, gameOverBestLabel, homeButton);
+        modal.getChildren().addAll(gameOverTitleLabel, gameOverSurvivalLabel, gameOverBestLabel, homeButton);
         overlay.getChildren().add(modal);
         StackPane.setAlignment(modal, Pos.CENTER);
         return overlay;
@@ -478,10 +542,6 @@ public class GameplayScreen extends StackPane {
 
     public static GameplayState createRoundOneState() {
         return BreachGameplayEngine.roundOneDefaults().toGameplayState(System.currentTimeMillis());
-    }
-
-    public static GameplayState createTwoLaneState() {
-        return BreachGameplayEngine.twoLaneDefaults().toGameplayState(System.currentTimeMillis());
     }
 
     public static GameplayState createThreeLaneState() {

@@ -1,5 +1,7 @@
 package com.group24.app.controller;
 
+import java.util.Objects;
+
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.MenuMusicPlayer;
@@ -26,6 +28,23 @@ public class SettingsController {
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
     private final MenuMusicPlayer menuMusicPlayer;
+    private Runnable homePrepareForShow;
+    private SettingsSnapshot baselineSettings;
+
+    private record SettingsSnapshot(
+        String difficulty,
+        boolean powerUpsEnabled,
+        boolean showAttackProgress,
+        String screenMode,
+        String resolution,
+        int volume,
+        int musicVolume,
+        int sfxVolume,
+        boolean muteAll,
+        String sessionTimeLimit,
+        boolean requireBreaks,
+        boolean progressReports
+    ) { }
 
     /**
      * Creates a new SettingsController and binds view actions.
@@ -47,6 +66,7 @@ public class SettingsController {
         bindActions();
         bindVolumeListeners();
         applyMenuMusicVolumeFromControls();
+        baselineSettings = captureCurrentSettings();
     }
 
     /**
@@ -57,6 +77,7 @@ public class SettingsController {
         view.getUsernameField().setText(u != null && !u.isBlank() ? u : "");
         syncDisplayControlsFromStage();
         applyMenuMusicVolumeFromControls();
+        baselineSettings = captureCurrentSettings();
     }
 
     private void syncDisplayControlsFromStage() {
@@ -80,11 +101,12 @@ public class SettingsController {
 
     private void bindActions() {
         view.getSaveButton().setOnAction(event -> handleSave());
-        view.getBackHomeButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
-        view.getCancelButton().setOnAction(event -> navigator.goBackOr(SceneType.HOME));
+        view.getBackHomeButton().setOnAction(event -> navigateToHomeWithRefresh());
+        view.getCancelButton().setOnAction(event -> navigateBackOrHomeWithRefresh());
         view.getLogoutButton().setOnAction(event -> handleLogout());
         view.getResetDefaultsButton().setOnAction(event -> handleResetDefaults());
         view.getChangeUsernameButton().setOnAction(event -> handleChangeUsername());
+        view.getResetAccountButton().setOnAction(event -> handleResetAccount());
         view.getChangePinButton().setOnAction(event -> handleChangePin());
         view.getViewActivityLogButton().setOnAction(event -> handleViewActivityLog());
     }
@@ -106,10 +128,15 @@ public class SettingsController {
     }
 
     private void handleSave() {
+        if (!hasSettingsChanges()) {
+            navigateBackOrHomeWithRefresh();
+            return;
+        }
         applyDisplaySettings();
         applyMenuMusicVolumeFromControls();
         progressSaveService.save(playerSession);
-        view.showInfo("Settings saved. Display and audio options apply now; progress file updated.");
+        baselineSettings = captureCurrentSettings();
+        view.showInfo("Settings saved");
     }
 
     private void applyDisplaySettings() {
@@ -153,6 +180,34 @@ public class SettingsController {
                 + "menu and sign in with another account.");
     }
 
+    private void handleResetAccount() {
+        String user = playerSession.getLoggedInUser();
+        if (user == null || user.isBlank()) {
+            view.showNotice("Reset account", "No logged-in account to reset.");
+            return;
+        }
+
+        view.showConfirm(
+            "Reset account",
+            "This will erase all saved progress for this account, including typing stats, mission progress, and last saved values. Continue?",
+            "RESET ALL",
+            () -> {
+                boolean reset = progressSaveService.resetProgress(user);
+                playerSession.setLoggedInUser(user);
+                view.resetControlsToDefaults(user);
+                applyMenuMusicVolumeFromControls();
+                baselineSettings = captureCurrentSettings();
+                refreshHomeIfAvailable();
+
+                if (reset) {
+                    view.showNotice("Reset account", "All saved progress and stats were reset for this account.");
+                } else {
+                    view.showNotice("Reset account", "Unable to reset account data right now. Please try again.");
+                }
+            }
+        );
+    }
+
     private void handleChangePin() {
         view.showNotice(
             "PIN",
@@ -177,5 +232,48 @@ public class SettingsController {
         progressSaveService.save(playerSession);
         playerSession.clearLoggedInUser();
         navigator.goTo(SceneType.LOGIN);
+    }
+
+    private SettingsSnapshot captureCurrentSettings() {
+        return new SettingsSnapshot(
+            view.getDifficultyComboBox().getValue(),
+            view.getPowerUpsEnabledCheckBox().isSelected(),
+            view.getShowAttackProgressCheckBox().isSelected(),
+            view.getScreenModeComboBox().getValue(),
+            view.getResolutionComboBox().getValue(),
+            (int) Math.round(view.getVolumeSlider().getValue()),
+            (int) Math.round(view.getMusicVolumeSlider().getValue()),
+            (int) Math.round(view.getSfxVolumeSlider().getValue()),
+            view.getMuteAllCheckBox().isSelected(),
+            view.getSessionTimeLimitComboBox().getValue(),
+            view.getRequireBreaksCheckBox().isSelected(),
+            view.getProgressReportsCheckBox().isSelected()
+        );
+    }
+
+    private boolean hasSettingsChanges() {
+        SettingsSnapshot baseline = baselineSettings;
+        SettingsSnapshot current = captureCurrentSettings();
+        return baseline == null || !Objects.equals(baseline, current);
+    }
+
+    public void setHomePrepareForShow(Runnable homePrepareForShow) {
+        this.homePrepareForShow = homePrepareForShow;
+    }
+
+    private void navigateToHomeWithRefresh() {
+        refreshHomeIfAvailable();
+        navigator.goTo(SceneType.HOME);
+    }
+
+    private void navigateBackOrHomeWithRefresh() {
+        refreshHomeIfAvailable();
+        navigator.goBackOr(SceneType.HOME);
+    }
+
+    private void refreshHomeIfAvailable() {
+        if (homePrepareForShow != null) {
+            homePrepareForShow.run();
+        }
     }
 }

@@ -6,14 +6,9 @@ package com.group24.app.game;
 public enum MissionMode {
 
     STORY_OPS(
-        "STORY OPERATIONS",
+        "MISSION",
         "DARK VECTOR",
         "Infiltrate the enemy subnet and neutralize all intrusion attempts before the firewall collapses."
-    ),
-    WAVE_ASSAULT(
-        "WAVE ASSAULT — 2 LANES",
-        "TWIN CHANNEL",
-        "Dual-lane intrusion traffic. Race against escalating pressure on both vectors."
     ),
     ENDLESS(
         "ENDLESS SURVIVAL",

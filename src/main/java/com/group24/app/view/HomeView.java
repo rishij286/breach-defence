@@ -62,8 +62,7 @@ public class HomeView extends StackPane {
     private final ProgressBar   overallProgress;
     private final Label         overallPctLabel;
     private final Label         currentWpmLabel;
-    private final Label[]       levelWpmLabels = new Label[5];
-    private final ProgressBar[] levelBars      = new ProgressBar[5];
+    private final MissionCardComponent[] missionCards = new MissionCardComponent[10];
     private final Label         bestSessionLabel;
     private final Label         avgWpmLabel;
     private final Label         accuracyLabel;
@@ -117,9 +116,11 @@ public class HomeView extends StackPane {
         accuracyLabel     = statValueLabel("---%");
         totalTimeLabel    = statValueLabel("-- hrs");
 
-        for (int i = 0; i < 5; i++) {
-            levelWpmLabels[i] = cyberLabel("-- WPM", 13, CYAN);
-            levelBars[i]      = cyberProgressBar(0.0);
+        // Initialize 10 mission cards
+        for (int i = 0; i < 10; i++) {
+            int missionNum = i + 1;
+            String missionName = "MISSION " + missionNum;
+            missionCards[i] = new MissionCardComponent(missionNum, missionName);
         }
         for (int i = 0; i < 3; i++) achievementSlots[i] = achievementSlot();
 
@@ -158,8 +159,6 @@ public class HomeView extends StackPane {
     public void setMissionDesc(String d)           { missionDescLabel.setText(d); }
     public void setCurrentWpm(int wpm)             { currentWpmLabel.setText(wpm + " WPM"); }
     public void setOverallProgress(double pct)     { overallProgress.setProgress(pct); overallPctLabel.setText((int)(pct*100) + "%"); }
-    public void setLevelWpm(int idx, int wpm)      { if (idx < 5) levelWpmLabels[idx].setText(wpm + " WPM"); }
-    public void setLevelProgress(int idx, double p){ if (idx < 5) levelBars[idx].setProgress(p); }
     public void setBestSession(int wpm)            { bestSessionLabel.setText(wpm + " WPM"); }
     public void setAvgWpm(int wpm)                 { avgWpmLabel.setText(wpm + " WPM"); }
     public void setAccuracy(double pct)            { accuracyLabel.setText((int)pct + "%"); }
@@ -183,6 +182,43 @@ public class HomeView extends StackPane {
     public Button getSettingsButton()        { return settingsButton; }
     public Button getProfileButton()         { return profileButton; }
     public Pane   getAchievementSlot(int i)  { return achievementSlots[i]; }
+
+    /**
+     * Returns the mission card at the given index (0-9).
+     */
+    public MissionCardComponent getMissionCard(int index) {
+        if (index < 0 || index >= 10) {
+            return null;
+        }
+        return missionCards[index];
+    }
+
+    /**
+     * Sets the state of the mission card at the given index.
+     */
+    public void setMissionCardState(int missionNumber, MissionCardState state) {
+        if (missionNumber >= 1 && missionNumber <= 10) {
+            missionCards[missionNumber - 1].setState(state);
+        }
+    }
+
+    /**
+     * Sets whether the mission card at the given index is clickable.
+     */
+    public void setMissionCardClickable(int missionNumber, boolean clickable) {
+        if (missionNumber >= 1 && missionNumber <= 10) {
+            missionCards[missionNumber - 1].setClickable(clickable);
+        }
+    }
+
+    /**
+     * Registers a click handler for the mission card at the given index.
+     */
+    public void setMissionCardClickHandler(int missionNumber, javafx.event.EventHandler<javafx.scene.input.MouseEvent> handler) {
+        if (missionNumber >= 1 && missionNumber <= 10) {
+            missionCards[missionNumber - 1].setOnMissionCardClicked(handler);
+        }
+    }
 
     // ══════════════════════════════════════════════════════════════════════════
     // LAYOUT BUILDERS
@@ -420,18 +456,7 @@ public class HomeView extends StackPane {
 
         HBox headerRow = new HBox();
         headerRow.setAlignment(Pos.CENTER_LEFT);
-        Region s = new Region(); HBox.setHgrow(s, Priority.ALWAYS);
-        HBox currentBadge = new HBox(6);
-        currentBadge.setAlignment(Pos.CENTER);
-        currentBadge.setPadding(new Insets(4, 10, 4, 10));
-        currentBadge.setStyle(
-            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
-            "-fx-background-color: rgba(0,255,209,0.05);"
-        );
-        Label curLbl = new Label("Current:");
-        curLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 9px; -fx-text-fill: " + TEXT_DIM + ";");
-        currentBadge.getChildren().addAll(curLbl, currentWpmLabel);
-        headerRow.getChildren().addAll(sectionHeader("WPM PROGRESS TRACKER"), s, currentBadge);
+        headerRow.getChildren().add(sectionHeader("MISSION TRACKER (10 CAMPAIGNS)"));
 
         HBox overallRow = new HBox(10);
         overallRow.setAlignment(Pos.CENTER_LEFT);
@@ -440,21 +465,11 @@ public class HomeView extends StackPane {
         HBox.setHgrow(overallProgress, Priority.ALWAYS);
         overallRow.getChildren().addAll(overallLbl, overallProgress, overallPctLabel);
 
-        HBox levelRow = new HBox(8);
-        for (int i = 0; i < 5; i++) {
-            VBox tile = new VBox(6);
-            tile.setAlignment(Pos.CENTER);
-            tile.setPadding(new Insets(10, 12, 10, 12));
-            tile.setStyle(
-                "-fx-background-color: rgba(0,255,209,0.04);" +
-                "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
-            );
-            HBox.setHgrow(tile, Priority.ALWAYS);
-            Label lvLbl = new Label("Level " + (i + 1));
-            lvLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 9px; -fx-text-fill: " + TEXT_DIM + ";");
-            levelBars[i].setMaxWidth(Double.MAX_VALUE);
-            tile.getChildren().addAll(lvLbl, levelWpmLabels[i], levelBars[i]);
-            levelRow.getChildren().add(tile);
+        // Build single horizontal row of all 10 mission cards
+        HBox missionsRow = new HBox(8);
+        missionsRow.setAlignment(Pos.CENTER_LEFT);
+        for (int i = 0; i < 10; i++) {
+            missionsRow.getChildren().add(missionCards[i]);
         }
 
         HBox statsRow = new HBox(8);
@@ -465,7 +480,7 @@ public class HomeView extends StackPane {
             statTile("Total Time",   totalTimeLabel)
         );
 
-        panel.getChildren().addAll(headerRow, overallRow, levelRow, statsRow);
+        panel.getChildren().addAll(headerRow, overallRow, missionsRow, statsRow);
         return panel;
     }
 

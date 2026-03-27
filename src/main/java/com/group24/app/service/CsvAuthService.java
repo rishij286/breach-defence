@@ -241,6 +241,45 @@ public class CsvAuthService {
     }
 
     /**
+     * Resolves a stable identity key for persistence.
+     * Prefers username from CSV so login by email and username map to the same progress file.
+     */
+    public String resolveCanonicalIdentity(String usernameOrEmail) {
+        if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
+            return "";
+        }
+        String id = usernameOrEmail.trim();
+        if (TEAM_USERNAME.equalsIgnoreCase(id) || TEAM_EMAIL.equalsIgnoreCase(id)) {
+            return TEAM_USERNAME;
+        }
+        try {
+            Path pathToRead = csvPath.toAbsolutePath().normalize();
+            if (!Files.exists(pathToRead)) {
+                return id;
+            }
+            List<String> lines = Files.readAllLines(pathToRead, StandardCharsets.UTF_8);
+            if (lines.size() < 2) {
+                return id;
+            }
+            String lowered = id.toLowerCase();
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = parseCsvLine(lines.get(i));
+                if (parts.length >= 3) {
+                    String email = parts[0].trim();
+                    String username = parts[1].trim();
+                    boolean idMatch = email.equalsIgnoreCase(lowered) || username.equalsIgnoreCase(lowered);
+                    if (idMatch) {
+                        return username.isBlank() ? id : username;
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            return id;
+        }
+        return id;
+    }
+
+    /**
      * Escapes a value for safe inclusion in a CSV field (handles commas, quotes, newlines).
      *
      * @param value the string to escape

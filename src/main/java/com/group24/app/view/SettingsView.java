@@ -162,10 +162,14 @@ public class SettingsView extends StackPane {
     private final Button           viewActivityLogButton;
     private final Button           changePinButton;
     private final Button           changeUsernameButton;
+    private final Button           resetAccountButton;
     private final Button           logoutButton;
     private final StackPane        noticeOverlay;
     private final Label            noticeTitleLabel;
     private final Label            noticeMessageLabel;
+    private final Button           noticePrimaryButton;
+    private final Button           noticeSecondaryButton;
+    private Runnable               noticePrimaryAction;
 
     public SettingsView() {
         setStyle("-fx-background-color: " + BG + ";");
@@ -292,6 +296,7 @@ public class SettingsView extends StackPane {
         changePinButton = smallActionButton("CHANGE PIN");
 
         changeUsernameButton = smallActionButton("CHANGE USERNAME");
+        resetAccountButton = dangerButton("RESET ACCOUNT");
         logoutButton = dangerButton("LOGOUT");
 
         // Create main content pane
@@ -315,7 +320,14 @@ public class SettingsView extends StackPane {
 
         noticeTitleLabel = new Label();
         noticeMessageLabel = new Label();
-        noticeOverlay = buildNoticeOverlay(noticeTitleLabel, noticeMessageLabel);
+        noticePrimaryButton = new Button();
+        noticeSecondaryButton = new Button();
+        noticeOverlay = buildNoticeOverlay(
+            noticeTitleLabel,
+            noticeMessageLabel,
+            noticePrimaryButton,
+            noticeSecondaryButton
+        );
         noticeOverlay.setVisible(false);
         noticeOverlay.setManaged(false);
         getChildren().add(noticeOverlay);
@@ -508,6 +520,7 @@ public class SettingsView extends StackPane {
         form.getChildren().addAll(
             textRow("Username", usernameField),
             fullWidthButton(changeUsernameButton),
+            fullWidthButton(resetAccountButton),
             fullWidthButton(logoutButton)
         );
 
@@ -798,7 +811,12 @@ public class SettingsView extends StackPane {
         return bar;
     }
 
-    private StackPane buildNoticeOverlay(Label titleLabel, Label messageLabel) {
+    private StackPane buildNoticeOverlay(
+        Label titleLabel,
+        Label messageLabel,
+        Button primaryButton,
+        Button secondaryButton
+    ) {
         StackPane overlay = new StackPane();
         overlay.setStyle("-fx-background-color: rgba(5,10,15,0.78);");
         overlay.setPickOnBounds(true);
@@ -832,13 +850,31 @@ public class SettingsView extends StackPane {
             "-fx-text-fill: " + TEXT_MID + ";"
         );
 
-        Button closeButton = new Button("OK");
-        closeButton.setStyle(TOP_NAV_BUTTON_STYLE);
-        closeButton.setPrefWidth(130);
-        closeButton.setOnAction(event -> hideNoticeOverlay());
-        closeButton.setDefaultButton(true);
+        HBox actions = new HBox(10);
+        actions.setAlignment(Pos.CENTER);
 
-        modal.getChildren().addAll(titleLabel, messageLabel, closeButton);
+        secondaryButton.setStyle(TOP_NAV_BUTTON_STYLE);
+        secondaryButton.setPrefWidth(180);
+        secondaryButton.setMinWidth(180);
+        secondaryButton.setOnAction(event -> hideNoticeOverlay());
+        secondaryButton.setVisible(false);
+        secondaryButton.setManaged(false);
+
+        primaryButton.setStyle(TOP_NAV_BUTTON_STYLE);
+        primaryButton.setPrefWidth(180);
+        primaryButton.setMinWidth(180);
+        primaryButton.setDefaultButton(true);
+        primaryButton.setOnAction(event -> {
+            Runnable action = noticePrimaryAction;
+            hideNoticeOverlay();
+            if (action != null) {
+                action.run();
+            }
+        });
+
+        actions.getChildren().addAll(secondaryButton, primaryButton);
+
+        modal.getChildren().addAll(titleLabel, messageLabel, actions);
         overlay.getChildren().add(modal);
         StackPane.setAlignment(modal, Pos.CENTER);
         return overlay;
@@ -850,8 +886,30 @@ public class SettingsView extends StackPane {
     }
 
     private void showNoticeOverlay(String title, String message) {
+        showModalOverlay(title, message, "OK", null, null);
+    }
+
+    private void showModalOverlay(
+        String title,
+        String message,
+        String primaryText,
+        String secondaryText,
+        Runnable onPrimary
+    ) {
         noticeTitleLabel.setText(title != null && !title.isBlank() ? title : "Settings");
         noticeMessageLabel.setText(message != null ? message : "");
+        noticePrimaryButton.setText(primaryText != null && !primaryText.isBlank() ? primaryText : "OK");
+        noticePrimaryAction = onPrimary;
+
+        if (secondaryText != null && !secondaryText.isBlank()) {
+            noticeSecondaryButton.setText(secondaryText);
+            noticeSecondaryButton.setManaged(true);
+            noticeSecondaryButton.setVisible(true);
+        } else {
+            noticeSecondaryButton.setManaged(false);
+            noticeSecondaryButton.setVisible(false);
+        }
+
         noticeOverlay.setVisible(true);
         noticeOverlay.setManaged(true);
     }
@@ -914,6 +972,13 @@ public class SettingsView extends StackPane {
     }
 
     /**
+     * Shows an in-app confirmation modal with two buttons.
+     */
+    public void showConfirm(String title, String message, String confirmText, Runnable onConfirm) {
+        showModalOverlay(title, message, confirmText, "Cancel", onConfirm);
+    }
+
+    /**
      * Resets gameplay, display, audio, and parent/teacher controls to defaults.
      * The username field is set to {@code usernameForField} (typically the logged-in id).
      */
@@ -945,6 +1010,10 @@ public class SettingsView extends StackPane {
         return changeUsernameButton;
     }
 
+    public Button getResetAccountButton() {
+        return resetAccountButton;
+    }
+
     public Button getChangePinButton() {
         return changePinButton;
     }
@@ -963,5 +1032,33 @@ public class SettingsView extends StackPane {
 
     public Slider getMusicVolumeSlider() {
         return musicVolumeSlider;
+    }
+
+    public ComboBox<String> getDifficultyComboBox() {
+        return difficultyComboBox;
+    }
+
+    public CheckBox getPowerUpsEnabledCheckBox() {
+        return powerUpsEnabledCheckBox;
+    }
+
+    public CheckBox getShowAttackProgressCheckBox() {
+        return showAttackProgressCheckBox;
+    }
+
+    public Slider getSfxVolumeSlider() {
+        return sfxVolumeSlider;
+    }
+
+    public ComboBox<String> getSessionTimeLimitComboBox() {
+        return sessionTimeLimitComboBox;
+    }
+
+    public CheckBox getRequireBreaksCheckBox() {
+        return requireBreaksCheckBox;
+    }
+
+    public CheckBox getProgressReportsCheckBox() {
+        return progressReportsCheckBox;
     }
 }

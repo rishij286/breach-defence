@@ -175,17 +175,20 @@ public class AttackLaneView extends VBox {
                 // Region width/height can remain 0 and TextFlow will wrap vertically.
                 double pw = chip.prefWidth(-1);
                 double ph = chip.prefHeight(-1);
+                int len = Math.max(1, st.text().length());
+                boolean strict = st.strictPerLetterHighlight();
+                double perChar = strict ? 10.0 : 8.0;
+                double estimatedMinWidth = len * perChar + (strict ? 48 : 40);
 
                 // If layout isn't done yet, pref sizes can still be ~0; fall back to an estimate
                 // based on word length so the text has room to render horizontally.
                 if (pw <= 1.0) {
-                    int len = Math.max(1, st.text().length());
-                    boolean strict = st.strictPerLetterHighlight();
-                    double perChar = strict ? 10.0 : 8.0;
-                    pw = len * perChar + 44;
+                    pw = estimatedMinWidth;
+                } else {
+                    pw = Math.max(pw, estimatedMinWidth);
                 }
                 if (ph <= 1.0) {
-                    ph = st.strictPerLetterHighlight() ? 34 : 28;
+                    ph = strict ? 34 : 28;
                 }
 
                 double x = LANE_PAD + st.position01() * usable;

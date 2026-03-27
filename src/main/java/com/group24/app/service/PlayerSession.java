@@ -13,6 +13,8 @@ public final class PlayerSession {
     private volatile String lastLevel = "ROUND 1";
     private volatile int lastHighScore;
     private volatile int bestSurvivalSeconds;
+    private volatile int highestCompletedMission;
+    private volatile int currentMissionNumber = 1;
 
     public void setLoggedInUser(String usernameOrEmail) {
         this.loggedInUser = usernameOrEmail == null ? null : usernameOrEmail.trim();
@@ -21,6 +23,8 @@ public final class PlayerSession {
         lastLevel = "ROUND 1";
         lastHighScore = 0;
         bestSurvivalSeconds = 0;
+        highestCompletedMission = 0;
+        currentMissionNumber = 1;
     }
 
     public void clearLoggedInUser() {
@@ -72,5 +76,53 @@ public final class PlayerSession {
 
     public int getLastHighScore() {
         return lastHighScore;
+    }
+
+    public int getHighestCompletedMission() {
+        return highestCompletedMission;
+    }
+
+    public int getCurrentMissionNumber() {
+        return Math.max(1, currentMissionNumber);
+    }
+
+    public void setCurrentMissionNumber(int missionNumber) {
+        this.currentMissionNumber = Math.max(1, missionNumber);
+    }
+
+    /**
+     * Records successful completion and returns the next unlocked mission number.
+     */
+    public int recordMissionSuccess(int missionNumber, int totalMissions) {
+        int boundedMission = Math.max(1, missionNumber);
+        highestCompletedMission = Math.max(highestCompletedMission, boundedMission);
+        int nextUnlocked = Math.min(totalMissions, highestCompletedMission + 1);
+        currentMissionNumber = Math.max(1, nextUnlocked);
+        return currentMissionNumber;
+    }
+
+    /**
+     * On failure, keep retrying the same mission.
+     */
+    public void recordMissionFailure(int missionNumber) {
+        currentMissionNumber = Math.max(1, missionNumber);
+    }
+
+    public int getNextUnlockedMission(int totalMissions) {
+        return Math.min(Math.max(1, totalMissions), highestCompletedMission + 1);
+    }
+
+    public void applyLoadedProgress(ProgressSaveService.ProgressSnapshot snapshot) {
+        if (snapshot == null) {
+            return;
+        }
+        lastWpm = Math.max(0, snapshot.wpm());
+        lastScore = Math.max(0, snapshot.score());
+        lastLevel = snapshot.level() == null || snapshot.level().isBlank() ? "ROUND 1" : snapshot.level();
+        lastHighScore = Math.max(0, snapshot.highScore());
+        bestSurvivalSeconds = Math.max(0, snapshot.bestSurvivalSeconds());
+        highestCompletedMission = Math.max(0, snapshot.highestCompletedMission());
+        // Ensure currentMissionNumber is always the next unlocked mission (after highest completed).
+        currentMissionNumber = Math.max(1, highestCompletedMission + 1);
     }
 }
