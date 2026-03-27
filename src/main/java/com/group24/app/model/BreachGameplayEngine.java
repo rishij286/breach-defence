@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
+import com.group24.app.game.GameplayTuning;
 import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionDifficulty;
 
@@ -155,7 +156,8 @@ public final class BreachGameplayEngine {
         double damagePerBreach,
         int pointsPerLetter,
         int missionDuration,
-        List<String> availableWords
+        List<String> availableWords,
+        double spawnIntervalScale
     ) {
         this.systemIntegrity = systemIntegrity;
         this.score = 0;
@@ -184,10 +186,11 @@ public final class BreachGameplayEngine {
         this.maxHostilesOnScreen = calculateMaxHostilesForLaneCount(laneDifficulties.size());
         Collections.shuffle(this.availableWords);
 
+        double spawnScale = spawnIntervalScale > 0 ? spawnIntervalScale : 1.0;
         // Pre-calculate spawn intervals based on difficulty multipliers.
         for (int i = 0; i < laneDifficulties.size(); i++) {
             double multiplier = laneDifficulties.get(i).getSpeedMultiplierVsLow();
-            this.laneSpawnIntervalMs[i] = SPAWN_INTERVAL_BASE_MS / multiplier;
+            this.laneSpawnIntervalMs[i] = (SPAWN_INTERVAL_BASE_MS / multiplier) * spawnScale;
         }
         // Stagger initial lane timers so multi-lane missions do not burst all lanes at once.
         for (int i = 0; i < laneDifficulties.size(); i++) {
@@ -195,7 +198,7 @@ public final class BreachGameplayEngine {
                 // Keep one lane immediate so the mission still starts instantly.
                 this.laneSpawnTimersMs[i] = 0.0;
             } else {
-                this.laneSpawnTimersMs[i] = initialStaggerOffsetMs(i, laneDifficulties.size());
+                this.laneSpawnTimersMs[i] = initialStaggerOffsetMs(i, laneDifficulties.size()) * spawnScale;
             }
         }
         this.wrongKeyFlashRemainingSec = 0.0;
@@ -210,9 +213,13 @@ public final class BreachGameplayEngine {
      * @param availableWords pool of words to draw from; must not be empty
      * @return engine ready for mission gameplay with continuous spawning
      */
+    /**
+     * Mission mode with optional player tuning from Settings (difficulty + word speed).
+     */
     public static BreachGameplayEngine fromMissionDefinition(
         MissionDefinition mission,
-        List<String> availableWords
+        List<String> availableWords,
+        GameplayTuning tuning
     ) {
         if (mission == null) {
             throw new IllegalArgumentException("mission cannot be null");
@@ -221,6 +228,8 @@ public final class BreachGameplayEngine {
             throw new IllegalArgumentException("availableWords must not be null or empty");
         }
 
+        GameplayTuning t = tuning != null ? tuning : GameplayTuning.normal();
+
         // Initialize empty lanes for mission mode (words spawn continuously during tick)
         List<List<Hostile>> initialLanes = new ArrayList<>();
         for (int i = 0; i < mission.laneCount(); i++) {
@@ -228,15 +237,23 @@ public final class BreachGameplayEngine {
         }
 
         return new BreachGameplayEngine(
-            1.00,        // start with high integrity for mission
+            1.00,
             initialLanes,
             mission.laneDifficulties(),
-            0.10,        // moderate move speed
-            0.10,        // modest breach damage
-            50,          // points per letter
+            0.10 * t.moveSpeedMultiplier(),
+            0.10 * t.damageMultiplier(),
+            50,
             mission.durationSeconds(),
-            availableWords
+            availableWords,
+            t.spawnIntervalMultiplier()
         ).withMissionNumber(mission.missionNumber());
+    }
+
+    public static BreachGameplayEngine fromMissionDefinition(
+        MissionDefinition mission,
+        List<String> availableWords
+    ) {
+        return fromMissionDefinition(mission, availableWords, null);
     }
 
     private BreachGameplayEngine withMissionNumber(int missionNumber) {

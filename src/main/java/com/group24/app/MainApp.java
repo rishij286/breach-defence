@@ -14,6 +14,7 @@ import com.group24.app.service.CsvAuthService;
 import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
+import com.group24.app.service.UiSettingsService;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
@@ -54,6 +55,7 @@ public class MainApp extends Application {
 
         PlayerSession playerSession = new PlayerSession();
         ProgressSaveService progressSaveService = new ProgressSaveService();
+        UiSettingsService uiSettingsService = new UiSettingsService();
 
         LoginView loginView = new LoginView();
         RegisterView registerView = new RegisterView();
@@ -64,12 +66,13 @@ public class MainApp extends Application {
         GameplayScreen gameplayScreen = new GameplayScreen();
 
         SettingsController settingsController =
-            new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer);
+            new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer,
+                uiSettingsService);
         TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         HomeController homeController =
             new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen,
-                settingsController, tutorialController);
+                settingsController, tutorialController, authService, uiSettingsService);
         settingsController.setHomePrepareForShow(homeController::prepareForShow);
         LoginController loginController =
             new LoginController(loginView, navigator, authService, playerSession, progressSaveService,
@@ -77,7 +80,13 @@ public class MainApp extends Application {
         RegisterController registerController = new RegisterController(registerView, navigator, authService);
         PlayerDashboardController playerDashboardController =
             new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
-                gameplayScreen, settingsController);
+                gameplayScreen, settingsController, authService, uiSettingsService);
+
+        navigator.setOnAfterNavigate(sceneType -> {
+            if (sceneType == SceneType.PLAYER_DASHBOARD) {
+                playerDashboardController.prepareForShow();
+            }
+        });
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);

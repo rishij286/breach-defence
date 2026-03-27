@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import com.group24.app.game.EndlessModeEngine;
+import com.group24.app.game.GameplayTuning;
 import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionResult;
 import com.group24.app.model.BreachGameplayEngine;
@@ -263,11 +264,12 @@ public class GameplayScreen extends StackPane {
 
     /**
      * Starts a mission with continuous word spawning.
-     * 
+     *
      * @param mission the mission definition (lane count, difficulties, duration)
      * @param availableWords pool of words to spawn during the mission
+     * @param tuning optional Settings-based difficulty; null uses built-in mission defaults
      */
-    public void startMissionMode(MissionDefinition mission, List<String> availableWords) {
+    public void startMissionMode(MissionDefinition mission, List<String> availableWords, GameplayTuning tuning) {
         if (mission == null || availableWords == null || availableWords.isEmpty()) {
             return;
         }
@@ -278,12 +280,16 @@ public class GameplayScreen extends StackPane {
         endlessSession = null;
         endlessProgress = null;
         removeEndlessKeys();
-        engine = BreachGameplayEngine.fromMissionDefinition(mission, availableWords);
+        engine = BreachGameplayEngine.fromMissionDefinition(mission, availableWords, tuning);
         syncStateFromEngine();
         Platform.runLater(this::requestFocus);
     }
 
-    public void startEndlessMode(PlayerSession session, ProgressSaveService progressSaveService) {
+    public void startMissionMode(MissionDefinition mission, List<String> availableWords) {
+        startMissionMode(mission, availableWords, null);
+    }
+
+    public void startEndlessMode(PlayerSession session, ProgressSaveService progressSaveService, GameplayTuning tuning) {
         if (session == null || session.getLoggedInUser() == null || session.getLoggedInUser().isBlank()) {
             return;
         }
@@ -295,12 +301,18 @@ public class GameplayScreen extends StackPane {
         endlessProgress = progressSaveService;
         endlessStoredBest = progressSaveService.loadBestSurvivalSeconds(session.getLoggedInUser());
         session.setBestSurvivalSeconds(Math.max(session.getBestSurvivalSeconds(), endlessStoredBest));
+        GameplayTuning t = tuning != null ? tuning : GameplayTuning.normal();
+        endlessEngine.setPlayerAttackSpeedScale(t.endlessAttackSpeedScale());
         endlessEngine.reset();
         endlessModeActive = true;
         setState(endlessEngine.toGameplayState(endlessStoredBest));
         installEndlessKeys();
         startEndlessLoop();
         Platform.runLater(this::requestFocus);
+    }
+
+    public void startEndlessMode(PlayerSession session, ProgressSaveService progressSaveService) {
+        startEndlessMode(session, progressSaveService, null);
     }
 
     public void setEndlessGameOverHomeAction(Runnable action) {

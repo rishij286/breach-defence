@@ -142,6 +142,20 @@ public final class EndlessModeEngine {
     /** Seconds left to show wrong-key feedback in the UI (strict sequential typing). */
     private double wrongKeyFeedbackRemainingSec;
 
+    /** From Settings (Easy/Hard + word speed); scales attack bar fill rate. */
+    private double playerAttackSpeedScale = 1.0;
+
+    /**
+     * Sets how fast the attack meter fills relative to default (1.0). Clamped for stability.
+     */
+    public void setPlayerAttackSpeedScale(double scale) {
+        if (Double.isNaN(scale) || Double.isInfinite(scale)) {
+            this.playerAttackSpeedScale = 1.0;
+            return;
+        }
+        this.playerAttackSpeedScale = Math.max(0.55, Math.min(1.5, scale));
+    }
+
     public void reset() {
         healthUnits = MAX_HEALTH_UNITS;
         attackProgress = 0;
@@ -157,7 +171,7 @@ public final class EndlessModeEngine {
     }
 
     public void applyDifficultyTier() {
-        attackSpeed = 0.10 + difficultyTier * 0.028;
+        attackSpeed = (0.10 + difficultyTier * 0.028) * playerAttackSpeedScale;
         minWordLen = Math.min(4 + difficultyTier / 2, 11);
         maxWordLen = Math.min(6 + difficultyTier, 16);
         if (maxWordLen < minWordLen) {

@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * CSV-based authentication service.
@@ -19,6 +20,10 @@ import java.util.List;
  * @version 1.0
  */
 public class CsvAuthService {
+
+    /** Email and username from a CSV row (password is never exposed). */
+    public record CsvUserRecord(String email, String username) {
+    }
 
     /** Username for the shared team account. */
     private static final String TEAM_USERNAME = "group24";
@@ -33,7 +38,7 @@ public class CsvAuthService {
     private final Path csvPath;
 
     /**
-     * Resolves the project root (directory containing pom.xml) so users.csv is
+     * Resolves the project root (directory containing pom.xml) so user.csv is
      * always read/written in the same location. Uses class location first (reliable
      * for IDE/Maven runs), then falls back to walking up from user.dir.
      */
@@ -71,19 +76,19 @@ public class CsvAuthService {
     }
 
     /**
-     * Creates a CsvAuthService using users.csv in the project root (directory
+     * Creates a CsvAuthService using user.csv in the project root (directory
      * containing pom.xml). Ensures the same file is used for read/write regardless
      * of how the app is launched.
      */
     public CsvAuthService() {
-        this(resolveProjectRoot().resolve("users.csv"));
+        this(resolveProjectRoot().resolve("user.csv"));
     }
 
     /**
      * Creates a CsvAuthService with a custom CSV path.
      * <p>
      * Used primarily for testing with a temporary file to avoid polluting the project
-     * users.csv.
+     * user.csv.
      * </p>
      *
      * @param csvPath path to the CSV file for storing and reading user credentials
@@ -101,6 +106,7 @@ public class CsvAuthService {
      * </p>
      */
     public void ensureFileExists() {
+        migrateLegacyUsersCsvIfNeeded();
         if (Files.exists(csvPath)) {
             return;
         }
@@ -116,8 +122,60 @@ public class CsvAuthService {
             String content = CSV_HEADER + "\n" + escapeCsv(TEAM_EMAIL) + "," + escapeCsv(TEAM_USERNAME) + "," + escapeCsv(TEAM_PASSWORD) + "\n";
             Files.writeString(csvPath, content, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
         } catch (IOException e) {
-            throw new IllegalStateException("Failed to create users.csv", e);
+            throw new IllegalStateException("Failed to create user.csv", e);
         }
+    }
+
+    /**
+     * If {@code user.csv} is missing but legacy {@code users.csv} exists beside it, copies the file.
+     */
+    private void migrateLegacyUsersCsvIfNeeded() {
+        try {
+            if (Files.exists(csvPath)) {
+                return;
+            }
+            Path legacy = csvPath.resolveSibling("users.csv");
+            if (Files.exists(legacy)) {
+                Files.copy(legacy, csvPath);
+            }
+        } catch (IOException ignored) {
+            // ensureFileExists may create a fresh file below
+        }
+    }
+
+    /**
+     * Looks up email and username for a login id (matches email or username column, case-insensitive).
+     *
+     * @param usernameOrEmail session id or canonical username from {@link #resolveCanonicalIdentity(String)}
+     */
+    public Optional<CsvUserRecord> findProfile(String usernameOrEmail) {
+        if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            Path pathToRead = csvPath.toAbsolutePath().normalize();
+            if (!Files.exists(pathToRead)) {
+                return Optional.empty();
+            }
+            List<String> lines = Files.readAllLines(pathToRead, StandardCharsets.UTF_8);
+            if (lines.size() < 2) {
+                return Optional.empty();
+            }
+            String id = usernameOrEmail.trim().toLowerCase();
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = parseCsvLine(lines.get(i));
+                if (parts.length >= 3) {
+                    String email = parts[0].trim();
+                    String username = parts[1].trim();
+                    if (email.toLowerCase().equals(id) || username.toLowerCase().equals(id)) {
+                        return Optional.of(new CsvUserRecord(email, username));
+                    }
+                }
+            }
+        } catch (IOException e) {
+            return Optional.empty();
+        }
+        return Optional.empty();
     }
 
     /**

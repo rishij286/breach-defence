@@ -3,6 +3,7 @@ package com.group24.app.service;
 import java.io.IOException;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
@@ -141,5 +142,29 @@ class CsvAuthServiceTest {
         assertFalse(authService.existsByUsernameOrEmail(null));
         assertFalse(authService.existsByUsernameOrEmail(""));
         assertFalse(authService.existsByUsernameOrEmail("   "));
+    }
+
+    @Test
+    void findProfile_byUsername_returnsEmailAndUsername() {
+        authService.ensureFileExists();
+        assertTrue(authService.findProfile("group24").isPresent());
+        assertEquals("group24@gmail.com", authService.findProfile("group24").get().email());
+        assertEquals("group24", authService.findProfile("group24").get().username());
+    }
+
+    @Test
+    void findProfile_byEmail_returnsRecord() throws IOException {
+        authService.ensureFileExists();
+        authService.appendUser("alice@test.com", "alice", "secret");
+        assertTrue(authService.findProfile("alice@test.com").isPresent());
+        var rec = authService.findProfile("alice").get();
+        assertEquals("alice@test.com", rec.email());
+        assertEquals("alice", rec.username());
+    }
+
+    @Test
+    void findProfile_unknown_returnsEmpty() {
+        authService.ensureFileExists();
+        assertTrue(authService.findProfile("nobody").isEmpty());
     }
 }

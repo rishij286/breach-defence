@@ -96,7 +96,7 @@ public class HomeView extends StackPane {
         profileButton       = iconButton("👤");
         shell.setTop(buildTopNav());
 
-        usernameLabel     = cyberLabel("OPERATOR_7749", 13, CYAN);
+        usernameLabel     = cyberLabel("—", 13, CYAN);
         highestWpmLabel   = cyberLabel("---",           12, CYAN);
         missionsLabel     = cyberLabel("00/00",         12, CYAN);
         missionTitleLabel = cyberLabel("OPERATION: DARK VECTOR", 15, CYAN);

@@ -52,9 +52,15 @@ public class PlayerDashboardView extends StackPane {
     private Button endlessModeButton;
     private StackPane achievementsModalOverlay;
 
+    private final Label profileUsernameValue;
+    private final Label profileEmailValue;
+
     public PlayerDashboardView() {
         setStyle("-fx-background-color: " + BG + ";");
         setPadding(new Insets(8));
+
+        profileUsernameValue = profileValueLabel("—");
+        profileEmailValue = profileValueLabel("—");
 
         BorderPane shell = new BorderPane();
         shell.setStyle("-fx-background-color: transparent;");
@@ -230,8 +236,8 @@ public class PlayerDashboardView extends StackPane {
         avatarBtnWrap.setAlignment(Pos.CENTER);
 
         profilePanel.getChildren().addAll(avatarWrap, avatarBtnWrap);
-        profilePanel.getChildren().add(inputField("Username", "CyberDefender42"));
-        profilePanel.getChildren().add(inputField("Email Address", "player@email.com"));
+        profilePanel.getChildren().add(inputField("Username", profileUsernameValue));
+        profilePanel.getChildren().add(inputField("Email Address", profileEmailValue));
 
         profilePanel.getChildren().add(infoRow("Member Since:", "Jan 15, 2026"));
         profilePanel.getChildren().add(infoRow("Last Login:", "Mar 7, 2026"));
@@ -407,19 +413,22 @@ public class PlayerDashboardView extends StackPane {
         };
     }
 
-    private VBox inputField(String labelText, String value) {
-        VBox box = new VBox(5);
-        Label label = profileCaptionLabel(labelText);
-
-        Rectangle field = new Rectangle(270, 34, Color.web("#122033"));
-        field.setStroke(Color.web(BORDER));
-
-        Label valueLabel = new Label(value);
+    private static Label profileValueLabel(String text) {
+        Label valueLabel = new Label(text);
         valueLabel.setStyle(
             "-fx-font-family: 'Courier New';" +
             "-fx-font-size: 15px;" +
             "-fx-text-fill: " + CYAN + ";"
         );
+        return valueLabel;
+    }
+
+    private VBox inputField(String labelText, Label valueLabel) {
+        VBox box = new VBox(5);
+        Label label = profileCaptionLabel(labelText);
+
+        Rectangle field = new Rectangle(270, 34, Color.web("#122033"));
+        field.setStroke(Color.web(BORDER));
 
         StackPane fieldWrap = new StackPane(field, valueLabel);
         fieldWrap.setAlignment(Pos.CENTER_LEFT);
@@ -427,6 +436,14 @@ public class PlayerDashboardView extends StackPane {
 
         box.getChildren().addAll(label, fieldWrap);
         return box;
+    }
+
+    public void setProfileUsername(String text) {
+        profileUsernameValue.setText(text == null || text.isBlank() ? "—" : text);
+    }
+
+    public void setProfileEmail(String text) {
+        profileEmailValue.setText(text == null || text.isBlank() ? "—" : text);
     }
 
     private HBox infoRow(String left, String right) {

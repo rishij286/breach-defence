@@ -7,6 +7,7 @@ import com.group24.app.navigation.SceneType;
 import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
+import com.group24.app.service.UiSettingsService;
 import com.group24.app.view.SettingsView;
 
 import javafx.stage.Stage;
@@ -27,6 +28,7 @@ public class SettingsController {
     private final SceneNavigator navigator;
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
+    private final UiSettingsService uiSettingsService;
     private final MenuMusicPlayer menuMusicPlayer;
     private Runnable homePrepareForShow;
     private SettingsSnapshot baselineSettings;
@@ -54,15 +56,17 @@ public class SettingsController {
      * @param playerSession current user and stats snapshot for persistence
      * @param progressSaveService writes progress on logout / save
      * @param menuMusicPlayer menu background music whose volume follows audio settings
+     * @param uiSettingsService persists audio/gameplay/display preferences per user
      */
     public SettingsController(SettingsView view, SceneNavigator navigator,
                               PlayerSession playerSession, ProgressSaveService progressSaveService,
-                              MenuMusicPlayer menuMusicPlayer) {
+                              MenuMusicPlayer menuMusicPlayer, UiSettingsService uiSettingsService) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
         this.menuMusicPlayer = menuMusicPlayer;
+        this.uiSettingsService = uiSettingsService;
         bindActions();
         bindVolumeListeners();
         applyMenuMusicVolumeFromControls();
@@ -75,7 +79,12 @@ public class SettingsController {
     public void prepareForShow() {
         String u = playerSession.getLoggedInUser();
         view.getUsernameField().setText(u != null && !u.isBlank() ? u : "");
-        syncDisplayControlsFromStage();
+        if (u != null && !u.isBlank()) {
+            view.applyUiSettings(uiSettingsService.load(u));
+        } else {
+            syncDisplayControlsFromStage();
+        }
+        applyDisplaySettings();
         applyMenuMusicVolumeFromControls();
         baselineSettings = captureCurrentSettings();
     }
@@ -109,6 +118,7 @@ public class SettingsController {
         view.getResetAccountButton().setOnAction(event -> handleResetAccount());
         view.getChangePinButton().setOnAction(event -> handleChangePin());
         view.getViewActivityLogButton().setOnAction(event -> handleViewActivityLog());
+        view.setEscapeAction(this::navigateBackOrHomeWithRefresh);
     }
 
     private void bindVolumeListeners() {
@@ -135,6 +145,7 @@ public class SettingsController {
         applyDisplaySettings();
         applyMenuMusicVolumeFromControls();
         progressSaveService.save(playerSession);
+        persistUiSettingsIfLoggedIn();
         baselineSettings = captureCurrentSettings();
         view.showInfo("Settings saved");
     }
@@ -170,6 +181,8 @@ public class SettingsController {
         String u = playerSession.getLoggedInUser();
         view.resetControlsToDefaults(u != null ? u : "");
         applyMenuMusicVolumeFromControls();
+        persistUiSettingsIfLoggedIn();
+        baselineSettings = captureCurrentSettings();
         view.showInfo("Controls reset to defaults.");
     }
 
@@ -193,6 +206,7 @@ public class SettingsController {
             "RESET ALL",
             () -> {
                 boolean reset = progressSaveService.resetProgress(user);
+                uiSettingsService.delete(user);
                 playerSession.setLoggedInUser(user);
                 view.resetControlsToDefaults(user);
                 applyMenuMusicVolumeFromControls();
@@ -230,8 +244,39 @@ public class SettingsController {
 
     private void handleLogout() {
         progressSaveService.save(playerSession);
+        persistUiSettingsIfLoggedIn();
         playerSession.clearLoggedInUser();
         navigator.goTo(SceneType.LOGIN);
+    }
+
+    private void persistUiSettingsIfLoggedIn() {
+        String u = playerSession.getLoggedInUser();
+        if (u == null || u.isBlank()) {
+            return;
+        }
+        uiSettingsService.save(u, captureUiSettings());
+    }
+
+    private UiSettingsService.UiSettings captureUiSettings() {
+        String difficulty = view.getDifficultyComboBox().getValue();
+        String screen = view.getScreenModeComboBox().getValue();
+        String resolution = view.getResolutionComboBox().getValue();
+        String sessionLimit = view.getSessionTimeLimitComboBox().getValue();
+        return new UiSettingsService.UiSettings(
+            difficulty != null ? difficulty : "Normal",
+            view.getWordSpeedSlider().getValue(),
+            view.getPowerUpsEnabledCheckBox().isSelected(),
+            view.getShowAttackProgressCheckBox().isSelected(),
+            screen != null ? screen : "Fullscreen",
+            resolution != null ? resolution : "1920 x 1080",
+            (int) Math.round(view.getVolumeSlider().getValue()),
+            (int) Math.round(view.getMusicVolumeSlider().getValue()),
+            (int) Math.round(view.getSfxVolumeSlider().getValue()),
+            view.getMuteAllCheckBox().isSelected(),
+            sessionLimit != null ? sessionLimit : "30 minutes",
+            view.getRequireBreaksCheckBox().isSelected(),
+            view.getProgressReportsCheckBox().isSelected()
+        );
     }
 
     private SettingsSnapshot captureCurrentSettings() {

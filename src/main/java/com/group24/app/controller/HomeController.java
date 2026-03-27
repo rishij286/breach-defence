@@ -9,14 +9,17 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.group24.app.game.GameplayTuning;
 import com.group24.app.game.MissionCatalog;
 import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionMode;
 import com.group24.app.game.MissionResult;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.CsvAuthService;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
+import com.group24.app.service.UiSettingsService;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.MissionCardState;
@@ -45,6 +48,8 @@ public class HomeController {
     private final GameplayScreen gameplayScreen;
     private final SettingsController settingsController;
     private final TutorialController tutorialController;
+    private final CsvAuthService authService;
+    private final UiSettingsService uiSettingsService;
 
     /**
      * Creates a new HomeController and binds view actions.
@@ -56,11 +61,14 @@ public class HomeController {
      * @param gameplayScreen used to reset demo state before starting the standard mission
      * @param settingsController refreshes settings UI when opening the settings scene
      * @param tutorialController hands-on tutorial and static HUD reference
+     * @param authService reads {@code user.csv} for the player profile name
+     * @param uiSettingsService persisted gameplay difficulty / word speed from Settings
      */
     public HomeController(HomeView view, SceneNavigator navigator,
                           PlayerSession playerSession, ProgressSaveService progressSaveService,
                           GameplayScreen gameplayScreen, SettingsController settingsController,
-                          TutorialController tutorialController) {
+                          TutorialController tutorialController, CsvAuthService authService,
+                          UiSettingsService uiSettingsService) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
@@ -68,6 +76,8 @@ public class HomeController {
         this.gameplayScreen = gameplayScreen;
         this.settingsController = settingsController;
         this.tutorialController = tutorialController;
+        this.authService = authService;
+        this.uiSettingsService = uiSettingsService;
         this.gameplayScreen.setMissionResultListener(this::handleMissionResult);
         bindActions();
         refreshMissionHomeState();
@@ -105,6 +115,7 @@ public class HomeController {
      * </p>
      */
     private void handleStartMission() {
+        GameplayTuning tuning = loadGameplayTuning();
         MissionMode mode = view.getSelectedMissionMode();
         switch (mode) {
             case STORY_OPS -> {
@@ -112,12 +123,21 @@ public class HomeController {
                 int total = MissionCatalog.totalMissions();
                 int clamped = Math.max(1, Math.min(total, nextMission));
                 MissionDefinition mission = MissionCatalog.mission(clamped);
-                gameplayScreen.startMissionMode(mission, loadMissionWordPool());
+                gameplayScreen.startMissionMode(mission, loadMissionWordPool(), tuning);
             }
-            case ENDLESS -> gameplayScreen.startEndlessMode(playerSession, progressSaveService);
+            case ENDLESS -> gameplayScreen.startEndlessMode(playerSession, progressSaveService, tuning);
             default -> gameplayScreen.startDemoMode();
         }
         navigator.goTo(SceneType.GAMEPLAY);
+    }
+
+    private GameplayTuning loadGameplayTuning() {
+        String u = playerSession.getLoggedInUser();
+        if (u == null || u.isBlank()) {
+            return GameplayTuning.normal();
+        }
+        UiSettingsService.UiSettings ui = uiSettingsService.load(u);
+        return GameplayTuning.fromUi(ui.difficulty(), ui.wordSpeed());
     }
 
     private void handleMissionResult(MissionResult result) {
@@ -157,6 +177,18 @@ public class HomeController {
      */
     public void prepareForShow() {
         refreshMissionHomeState();
+        refreshProfileFromCsv();
+    }
+
+    private void refreshProfileFromCsv() {
+        String id = playerSession.getLoggedInUser();
+        if (id == null || id.isBlank()) {
+            return;
+        }
+        authService.findProfile(id).ifPresentOrElse(
+            p -> view.setUsername(p.username()),
+            () -> view.setUsername(id)
+        );
     }
 
     /**
@@ -206,7 +238,7 @@ public class HomeController {
             return;
         }
         MissionDefinition mission = MissionCatalog.mission(missionNumber);
-        gameplayScreen.startMissionMode(mission, loadMissionWordPool());
+        gameplayScreen.startMissionMode(mission, loadMissionWordPool(), loadGameplayTuning());
         navigator.goTo(SceneType.GAMEPLAY);
     }
 

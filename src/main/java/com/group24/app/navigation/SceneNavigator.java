@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import com.group24.app.service.MenuMusicPlayer;
 
@@ -51,6 +52,8 @@ public class SceneNavigator {
     private SceneType currentSceneType;
     private SceneType previousSceneType;
 
+    private Consumer<SceneType> onAfterNavigate;
+
     /**
      * @return the primary stage used for navigation
      */
@@ -63,6 +66,13 @@ public class SceneNavigator {
      */
     public SceneType getCurrentSceneType() {
         return currentSceneType;
+    }
+
+    /**
+     * Called after each successful {@link #goTo(SceneType)} (stage shown, music updated).
+     */
+    public void setOnAfterNavigate(Consumer<SceneType> listener) {
+        this.onAfterNavigate = listener;
     }
 
     /**
@@ -156,6 +166,10 @@ public class SceneNavigator {
             musicPlayer.playMenuMusic();
         } else {
             musicPlayer.stopMenuMusic();
+        }
+
+        if (onAfterNavigate != null) {
+            onAfterNavigate.accept(sceneType);
         }
     }
 
