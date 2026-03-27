@@ -4,10 +4,10 @@ package com.group24.app.game;
  * Lane difficulty tiers for mission definitions.
  */
 public enum MissionDifficulty {
-    EASY(AttackSeverity.LOW, 0.75, 1, 5),
-    MEDIUM(AttackSeverity.MEDIUM, 1.00, 4, 7),
-    HARD(AttackSeverity.HIGH, 1.05, 6, 9),
-    CRITICAL(AttackSeverity.CRITICAL, 1.15, 8, 12);
+    EASY(AttackSeverity.LOW, 0.85, 1, 5),
+    MEDIUM(AttackSeverity.MEDIUM, 1.00, 3, 7),
+    HARD(AttackSeverity.HIGH, 1.05, 5, 10),
+    CRITICAL(AttackSeverity.CRITICAL, 1.15, 7, 12);
 
     private final AttackSeverity severity;
     private final double speedMultiplierVsLow;

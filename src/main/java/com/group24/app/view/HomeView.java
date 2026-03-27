@@ -94,6 +94,8 @@ public class HomeView extends StackPane {
 
         settingsButton      = iconButton("⚙");
         profileButton       = iconButton("👤");
+        settingsButton.setFocusTraversable(false);
+        profileButton.setFocusTraversable(false);
         shell.setTop(buildTopNav());
 
         usernameLabel     = cyberLabel("OPERATOR_7749", 13, CYAN);
@@ -120,7 +122,9 @@ public class HomeView extends StackPane {
         for (int i = 0; i < 3; i++) achievementSlots[i] = achievementSlot();
 
         startMissionButton = primaryButton("▶  PRIMARY: START MISSION");
+        startMissionButton.setFocusTraversable(false);
         missionModeCombo = createMissionModeCombo();
+        missionModeCombo.setFocusTraversable(false);
         overallProgress    = cyberProgressBar(0.0);
 
         shell.setCenter(buildBody());
@@ -129,6 +133,10 @@ public class HomeView extends StackPane {
         helpButton    = ghostButton("HELP");
         creditsButton = ghostButton("CREDITS");
         logoutButton  = dangerButton("LOGOUT / EXIT");
+        tutorialButton.setFocusTraversable(false);
+        helpButton.setFocusTraversable(false);
+        creditsButton.setFocusTraversable(false);
+        logoutButton.setFocusTraversable(false);
         shell.setBottom(buildFooter());
 
         shell.setOpacity(0);
