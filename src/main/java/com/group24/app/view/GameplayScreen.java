@@ -9,6 +9,8 @@ import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionResult;
 import com.group24.app.model.BreachGameplayEngine;
 import com.group24.app.model.GameplayState;
+import com.group24.app.service.EndlessGameplayMusicPlayer;
+import com.group24.app.service.MissionGameplayMusicPlayer;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
 
@@ -74,6 +76,8 @@ public class GameplayScreen extends StackPane {
     private Button pauseExitButton;
     private Button completeLevelSaveButton;
     private final ObjectProperty<GameplayState> stateProperty;
+    private final EndlessGameplayMusicPlayer endlessMusic = new EndlessGameplayMusicPlayer();
+    private final MissionGameplayMusicPlayer missionMusic = new MissionGameplayMusicPlayer();
     private final List<AttackLaneView> laneViews = new ArrayList<>();
     private BreachGameplayEngine engine;
     private Consumer<MissionResult> missionResultListener;
@@ -216,6 +220,7 @@ public class GameplayScreen extends StackPane {
                 boolean over = engine.isGameOver();
                 if (over) {
                     if (engine.isMissionMode()) {
+                        missionMusic.stop();
                         GameplayState state = getState();
                         boolean success = engine.isMissionCompleted();
                         gameOverTitleLabel.setText(success ? "MISSION COMPLETED" : "MISSION FAILED");
@@ -250,6 +255,8 @@ public class GameplayScreen extends StackPane {
      * Resets breach demo and exits Endless Mode.
      */
     public void startDemoMode() {
+        endlessMusic.stop();
+        missionMusic.stop();
         stopEndlessLoop();
         hideGameOverOverlay();
         missionResultPublished = false;
@@ -271,6 +278,7 @@ public class GameplayScreen extends StackPane {
         if (mission == null || availableWords == null || availableWords.isEmpty()) {
             return;
         }
+        endlessMusic.stop();
         stopEndlessLoop();
         hideGameOverOverlay();
         missionResultPublished = false;
@@ -280,6 +288,7 @@ public class GameplayScreen extends StackPane {
         removeEndlessKeys();
         engine = BreachGameplayEngine.fromMissionDefinition(mission, availableWords);
         syncStateFromEngine();
+        missionMusic.play();
         Platform.runLater(this::requestFocus);
     }
 
@@ -287,6 +296,7 @@ public class GameplayScreen extends StackPane {
         if (session == null || session.getLoggedInUser() == null || session.getLoggedInUser().isBlank()) {
             return;
         }
+        missionMusic.stop();
         stopEndlessLoop();
         hideGameOverOverlay();
         missionResultPublished = false;
@@ -300,6 +310,7 @@ public class GameplayScreen extends StackPane {
         setState(endlessEngine.toGameplayState(endlessStoredBest));
         installEndlessKeys();
         startEndlessLoop();
+        endlessMusic.play();
         Platform.runLater(this::requestFocus);
     }
 
@@ -404,6 +415,8 @@ public class GameplayScreen extends StackPane {
     }
 
     private void onEndlessGameOver() {
+        endlessMusic.stop();
+        missionMusic.stop();
         stopEndlessLoop();
         endlessModeActive = false;
         int survived = endlessEngine.getSurvivalSecondsInt();
@@ -530,13 +543,52 @@ public class GameplayScreen extends StackPane {
         shell.setEffect(PAUSE_BLUR);
         pauseOverlay.setVisible(true);
         pauseOverlay.setManaged(true);
+        if (endlessModeActive) {
+            endlessMusic.pause();
+        } else if (isMissionGameplayActive()) {
+            missionMusic.pause();
+        }
     }
 
     public void hidePauseOverlay() {
+        hidePauseOverlay(true);
+    }
+
+    /**
+     * @param resumeBackgroundMusic if {@code true} and Endless or Mission mode is active, resumes that BGM
+     *                                (e.g. Resume). Use {@code false} when leaving the gameplay scene (e.g. Settings)
+     *                                so music does not restart under menu music; {@link #notifyNavigatedToGameplay()}
+     *                                restores it on return.
+     */
+    public void hidePauseOverlay(boolean resumeBackgroundMusic) {
         pauseOverlay.setVisible(false);
         pauseOverlay.setManaged(false);
         if (!gameOverOverlay.isVisible()) {
             shell.setEffect(null);
+        }
+        if (resumeBackgroundMusic && endlessModeActive) {
+            endlessMusic.play();
+        } else if (resumeBackgroundMusic && isMissionGameplayActive()) {
+            missionMusic.play();
+        }
+    }
+
+    private boolean isMissionGameplayActive() {
+        return !endlessModeActive && engine != null && engine.isMissionMode();
+    }
+
+    /**
+     * Called when the stage navigates back to the gameplay scene (e.g. from Settings) so endless or mission BGM
+     * can resume if the player is still in that mode and not paused or in game over.
+     */
+    public void notifyNavigatedToGameplay() {
+        if (pauseOverlay.isVisible() || gameOverOverlay.isVisible()) {
+            return;
+        }
+        if (endlessModeActive) {
+            endlessMusic.play();
+        } else if (isMissionGameplayActive()) {
+            missionMusic.play();
         }
     }
 
@@ -677,5 +729,13 @@ public class GameplayScreen extends StackPane {
             }
         };
         timer.start();
+    }
+
+    /**
+     * Releases JavaFX media resources; call from {@link javafx.application.Application#stop()}.
+     */
+    public void disposeAudioResources() {
+        endlessMusic.dispose();
+        missionMusic.dispose();
     }
 }
