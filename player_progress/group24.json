@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "username": "group24",
   "wpm": 0,
   "score": 1850,
@@ -8,5 +8,6 @@
   "bestSurvivalSeconds": 166,
   "highestCompletedMission": 2,
   "currentMissionNumber": 3,
+  "sessionTimeLimit": "60 minutes",
   "savedAtEpochMs": 1774660199793
 }

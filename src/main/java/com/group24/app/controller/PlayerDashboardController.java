@@ -7,6 +7,9 @@ import com.group24.app.service.ProgressSaveService;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.PlayerDashboardView;
 
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+
 /**
  * Controller for the Player Dashboard view.
  * <p>
@@ -53,11 +56,23 @@ public class PlayerDashboardController {
         view.getLogoutButton().setOnAction(event -> {
             progressSaveService.save(playerSession);
             playerSession.clearLoggedInUser();
+            navigator.stopSessionTimer();
             navigator.goTo(SceneType.LOGIN);
         });
 
         view.getChangeAvatarButton().setOnAction(event -> logPlaceholder("Change Avatar clicked"));
         view.getEndlessModeButton().setOnAction(event -> {
+            if (navigator.isSessionPlayBlocked()) {
+                Alert a = new Alert(AlertType.WARNING);
+                a.setTitle("Session ended");
+                a.setHeaderText("Session time limit reached");
+                a.setContentText("Log out and sign in again to start a new session.");
+                if (navigator.getStage() != null) {
+                    a.initOwner(navigator.getStage());
+                }
+                a.show();
+                return;
+            }
             gameplayScreen.startEndlessMode(playerSession, progressSaveService);
             navigator.goTo(SceneType.GAMEPLAY);
         });

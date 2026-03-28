@@ -15,6 +15,7 @@ public final class PlayerSession {
     private volatile int bestSurvivalSeconds;
     private volatile int highestCompletedMission;
     private volatile int currentMissionNumber = 1;
+    private volatile String sessionTimeLimit = ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT;
 
     public void setLoggedInUser(String usernameOrEmail) {
         this.loggedInUser = usernameOrEmail == null ? null : usernameOrEmail.trim();
@@ -25,10 +26,24 @@ public final class PlayerSession {
         bestSurvivalSeconds = 0;
         highestCompletedMission = 0;
         currentMissionNumber = 1;
+        sessionTimeLimit = ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT;
     }
 
     public void clearLoggedInUser() {
         this.loggedInUser = null;
+        sessionTimeLimit = ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT;
+    }
+
+    public String getSessionTimeLimit() {
+        return sessionTimeLimit == null || sessionTimeLimit.isBlank()
+            ? ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT
+            : sessionTimeLimit;
+    }
+
+    public void setSessionTimeLimit(String sessionTimeLimit) {
+        this.sessionTimeLimit = sessionTimeLimit == null || sessionTimeLimit.isBlank()
+            ? ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT
+            : sessionTimeLimit.trim();
     }
 
     public String getLoggedInUser() {
@@ -124,5 +139,8 @@ public final class PlayerSession {
         highestCompletedMission = Math.max(0, snapshot.highestCompletedMission());
         // Ensure currentMissionNumber is always the next unlocked mission (after highest completed).
         currentMissionNumber = Math.max(1, highestCompletedMission + 1);
+        sessionTimeLimit = snapshot.sessionTimeLimit() == null || snapshot.sessionTimeLimit().isBlank()
+            ? ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT
+            : snapshot.sessionTimeLimit().trim();
     }
 }

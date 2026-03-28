@@ -10,11 +10,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Persists WPM, score, level, high score, and best endless survival time to a per-user JSON file.
+ * Persists WPM, score, level, high score, best endless survival time, and settings such as
+ * session time limit to a per-user JSON file.
  */
 public class ProgressSaveService {
 
-    public static final int CURRENT_SCHEMA_VERSION = 2;
+    public static final int CURRENT_SCHEMA_VERSION = 3;
+
+    /** Default session time limit label (matches Settings UI combo). */
+    public static final String DEFAULT_SESSION_TIME_LIMIT = "30 minutes";
 
     public record ProgressSnapshot(
         String username,
@@ -25,12 +29,14 @@ public class ProgressSaveService {
         int bestSurvivalSeconds,
         int highestCompletedMission,
         int currentMissionNumber,
+        String sessionTimeLimit,
         long savedAtEpochMs,
         int schemaVersion
     ) {
         public static ProgressSnapshot defaults(String username) {
             String user = username == null ? "" : username.trim();
-            return new ProgressSnapshot(user, 0, 0, "ROUND 1", 0, 0, 0, 1, 0L, CURRENT_SCHEMA_VERSION);
+            return new ProgressSnapshot(user, 0, 0, "ROUND 1", 0, 0, 0, 1, DEFAULT_SESSION_TIME_LIMIT, 0L,
+                CURRENT_SCHEMA_VERSION);
         }
     }
 
@@ -93,6 +99,7 @@ public class ProgressSaveService {
             Math.max(Math.max(0, bestSurvivalSeconds), current.bestSurvivalSeconds()),
             Math.max(0, current.highestCompletedMission()),
             Math.max(1, current.currentMissionNumber()),
+            normalizeSessionTimeLimit(current.sessionTimeLimit()),
             System.currentTimeMillis(),
             CURRENT_SCHEMA_VERSION
         );
@@ -112,6 +119,7 @@ public class ProgressSaveService {
             Math.max(0, snapshot.bestSurvivalSeconds()),
             Math.max(0, snapshot.highestCompletedMission()),
             Math.max(1, snapshot.currentMissionNumber()),
+            normalizeSessionTimeLimit(snapshot.sessionTimeLimit()),
             snapshot.savedAtEpochMs() > 0 ? snapshot.savedAtEpochMs() : System.currentTimeMillis(),
             CURRENT_SCHEMA_VERSION
         );
@@ -215,6 +223,7 @@ public class ProgressSaveService {
                 needsMigrationWrite = !hasField(content, "schemaVersion")
                     || !hasField(content, "highestCompletedMission")
                     || !hasField(content, "currentMissionNumber")
+                    || !hasField(content, "sessionTimeLimit")
                     || snapshot.schemaVersion() < CURRENT_SCHEMA_VERSION;
             } catch (IOException e) {
                 snapshot = ProgressSnapshot.defaults(canonical);
@@ -270,10 +279,22 @@ public class ProgressSaveService {
             Math.max(session.getBestSurvivalSeconds(), existing.bestSurvivalSeconds()),
             Math.max(session.getHighestCompletedMission(), existing.highestCompletedMission()),
             Math.max(1, session.getCurrentMissionNumber()),
+            normalizeSessionTimeLimit(session.getSessionTimeLimit()),
             System.currentTimeMillis(),
             CURRENT_SCHEMA_VERSION
         );
         return saveProgress(snapshot);
+    }
+
+    private static String normalizeSessionTimeLimit(String value) {
+        if (value == null || value.isBlank()) {
+            return DEFAULT_SESSION_TIME_LIMIT;
+        }
+        String v = value.trim();
+        if ("30 minutes".equals(v) || "60 minutes".equals(v) || "90 minutes".equals(v)) {
+            return v;
+        }
+        return DEFAULT_SESSION_TIME_LIMIT;
     }
 
     static String safeFileName(String username) {
@@ -298,6 +319,7 @@ public class ProgressSaveService {
             + "  \"bestSurvivalSeconds\": " + snapshot.bestSurvivalSeconds() + ",\n"
             + "  \"highestCompletedMission\": " + snapshot.highestCompletedMission() + ",\n"
             + "  \"currentMissionNumber\": " + snapshot.currentMissionNumber() + ",\n"
+            + "  \"sessionTimeLimit\": \"" + jsonEscape(normalizeSessionTimeLimit(snapshot.sessionTimeLimit())) + "\",\n"
             + "  \"savedAtEpochMs\": " + snapshot.savedAtEpochMs() + "\n"
             + "}\n";
     }
@@ -362,6 +384,7 @@ public class ProgressSaveService {
         // If a mission is completed, the next mission is unlocked. Otherwise, stay on the same mission.
         int currentMissionNumber = Math.max(1, highestCompletedMission + 1);
         long savedAtEpochMs = Math.max(0L, parseLongField(json, "savedAtEpochMs", 0L));
+        String sessionTimeLimit = parseStringField(json, "sessionTimeLimit", DEFAULT_SESSION_TIME_LIMIT);
         return new ProgressSnapshot(
             canonicalUsername,
             wpm,
@@ -371,8 +394,9 @@ public class ProgressSaveService {
             bestSurvivalSeconds,
             highestCompletedMission,
             currentMissionNumber,
+            normalizeSessionTimeLimit(sessionTimeLimit),
             savedAtEpochMs,
-            schemaVersion
+            Math.max(schemaVersion, 1)
         );
     }
 

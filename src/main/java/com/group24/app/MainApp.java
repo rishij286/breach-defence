@@ -49,12 +49,12 @@ public class MainApp extends Application {
     @Override
     public void start(Stage stage) {
         menuMusicPlayer = new MenuMusicPlayer();
-        SceneNavigator navigator = new SceneNavigator(stage, menuMusicPlayer);
 
         CsvAuthService authService = new CsvAuthService();
         authService.ensureFileExists();
 
         PlayerSession playerSession = new PlayerSession();
+        SceneNavigator navigator = new SceneNavigator(stage, menuMusicPlayer, playerSession);
         ProgressSaveService progressSaveService = new ProgressSaveService();
 
         LoginView loginView = new LoginView();
@@ -72,7 +72,8 @@ public class MainApp extends Application {
         });
 
         SettingsController settingsController =
-            new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer);
+            new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer,
+                authService);
         TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         HomeController homeController =
@@ -133,6 +134,14 @@ public class MainApp extends Application {
             gameplayScreen.hidePauseOverlay(false);
             settingsController.prepareForShow();
             navigator.goTo(SceneType.SETTINGS);
+        });
+
+        navigator.setSessionExpiredSaveHook(() -> {
+            if (navigator.getCurrentSceneType() == SceneType.GAMEPLAY) {
+                playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+                progressSaveService.save(playerSession);
+                gameplayScreen.startDemoMode();
+            }
         });
 
         navigator.register(SceneType.LOGIN, loginView, "Login", 1280, 820);

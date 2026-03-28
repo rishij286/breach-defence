@@ -1,8 +1,10 @@
 package com.group24.app.service;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
@@ -141,5 +143,28 @@ class CsvAuthServiceTest {
         assertFalse(authService.existsByUsernameOrEmail(null));
         assertFalse(authService.existsByUsernameOrEmail(""));
         assertFalse(authService.existsByUsernameOrEmail("   "));
+    }
+
+    @Test
+    void appendUser_writesFourColumnRow_emptyPin() throws IOException {
+        authService.ensureFileExists();
+        authService.appendUser("d@e.com", "dee", "pw");
+
+        String content = Files.readString(csvPath, java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(content.contains("email,username,password,pin"));
+        assertTrue(content.contains("dee"));
+    }
+
+    @Test
+    void updateStoredPin_firstSet_thenChangeRequiresOld() throws IOException {
+        authService.ensureFileExists();
+        authService.appendUser("p@e.com", "pat", "secret");
+
+        assertEquals("", authService.getStoredPin("pat"));
+        assertTrue(authService.updateStoredPin("pat", "", "1111"));
+        assertEquals("1111", authService.getStoredPin("pat"));
+        assertFalse(authService.updateStoredPin("pat", "wrong", "2222"));
+        assertTrue(authService.updateStoredPin("pat", "1111", "2222"));
+        assertEquals("2222", authService.getStoredPin("pat"));
     }
 }

@@ -21,6 +21,9 @@ import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.MissionCardState;
 
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+
 /**
  * Controller for the Home view.
  * <p>
@@ -105,6 +108,9 @@ public class HomeController {
      * </p>
      */
     private void handleStartMission() {
+        if (blockIfSessionPlayBlocked()) {
+            return;
+        }
         MissionMode mode = view.getSelectedMissionMode();
         switch (mode) {
             case STORY_OPS -> {
@@ -201,6 +207,9 @@ public class HomeController {
      * @param missionNumber the mission number (1-10) that was clicked
      */
     private void handleMissionCardClicked(int missionNumber) {
+        if (blockIfSessionPlayBlocked()) {
+            return;
+        }
         int total = MissionCatalog.totalMissions();
         if (missionNumber < 1 || missionNumber > total) {
             return;
@@ -267,7 +276,23 @@ public class HomeController {
     private void handleLogout() {
         progressSaveService.save(playerSession);
         playerSession.clearLoggedInUser();
+        navigator.stopSessionTimer();
         navigator.goTo(SceneType.LOGIN);
+    }
+
+    private boolean blockIfSessionPlayBlocked() {
+        if (!navigator.isSessionPlayBlocked()) {
+            return false;
+        }
+        Alert a = new Alert(AlertType.WARNING);
+        a.setTitle("Session ended");
+        a.setHeaderText("Session time limit reached");
+        a.setContentText("Log out and sign in again to start a new session.");
+        if (navigator.getStage() != null) {
+            a.initOwner(navigator.getStage());
+        }
+        a.show();
+        return true;
     }
 
     /**

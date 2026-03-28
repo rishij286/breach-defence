@@ -4,12 +4,15 @@ import java.util.Objects;
 
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.CsvAuthService;
 import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
 import com.group24.app.view.SettingsView;
 
 import javafx.stage.Stage;
+
+import com.group24.app.view.SettingsView.PinCommitHandler;
 
 /**
  * Controller for the Settings view.
@@ -23,13 +26,20 @@ public class SettingsController {
     /** Matches {@link MenuMusicPlayer} default so 100% / 100% sliders ≈ previous loudness. */
     private static final double MENU_MUSIC_BASE = 0.6;
 
+    private static final int MAX_PIN_FAILURES = 5;
+    private static final long PIN_LOCKOUT_MS = 120_000L;
+
     private final SettingsView view;
     private final SceneNavigator navigator;
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
     private final MenuMusicPlayer menuMusicPlayer;
+    private final CsvAuthService authService;
     private Runnable homePrepareForShow;
     private SettingsSnapshot baselineSettings;
+
+    private int consecutivePinFailures;
+    private long pinLockoutUntilEpochMs;
 
     private record SettingsSnapshot(
         String difficulty,
@@ -41,9 +51,7 @@ public class SettingsController {
         int musicVolume,
         int sfxVolume,
         boolean muteAll,
-        String sessionTimeLimit,
-        boolean requireBreaks,
-        boolean progressReports
+        String sessionTimeLimit
     ) { }
 
     /**
@@ -54,15 +62,17 @@ public class SettingsController {
      * @param playerSession current user and stats snapshot for persistence
      * @param progressSaveService writes progress on logout / save
      * @param menuMusicPlayer menu background music whose volume follows audio settings
+     * @param authService CSV auth for parent PIN read/write
      */
     public SettingsController(SettingsView view, SceneNavigator navigator,
                               PlayerSession playerSession, ProgressSaveService progressSaveService,
-                              MenuMusicPlayer menuMusicPlayer) {
+                              MenuMusicPlayer menuMusicPlayer, CsvAuthService authService) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
         this.menuMusicPlayer = menuMusicPlayer;
+        this.authService = authService;
         bindActions();
         bindVolumeListeners();
         applyMenuMusicVolumeFromControls();
@@ -75,6 +85,13 @@ public class SettingsController {
     public void prepareForShow() {
         String u = playerSession.getLoggedInUser();
         view.getUsernameField().setText(u != null && !u.isBlank() ? u : "");
+        String limit = playerSession.getSessionTimeLimit();
+        var combo = view.getSessionTimeLimitComboBox();
+        if (limit != null && combo.getItems().contains(limit)) {
+            combo.getSelectionModel().select(limit);
+        } else {
+            combo.getSelectionModel().selectFirst();
+        }
         syncDisplayControlsFromStage();
         applyMenuMusicVolumeFromControls();
         baselineSettings = captureCurrentSettings();
@@ -108,7 +125,6 @@ public class SettingsController {
         view.getChangeUsernameButton().setOnAction(event -> handleChangeUsername());
         view.getResetAccountButton().setOnAction(event -> handleResetAccount());
         view.getChangePinButton().setOnAction(event -> handleChangePin());
-        view.getViewActivityLogButton().setOnAction(event -> handleViewActivityLog());
     }
 
     private void bindVolumeListeners() {
@@ -132,11 +148,48 @@ public class SettingsController {
             navigateBackOrHomeWithRefresh();
             return;
         }
-        applyDisplaySettings();
-        applyMenuMusicVolumeFromControls();
-        progressSaveService.save(playerSession);
-        baselineSettings = captureCurrentSettings();
-        view.showInfo("Settings saved");
+        SettingsSnapshot baseline = baselineSettings;
+        SettingsSnapshot pending = captureCurrentSettings();
+        String user = playerSession.getLoggedInUser();
+
+        Runnable completeSave = () -> {
+            playerSession.setSessionTimeLimit(view.getSessionTimeLimitComboBox().getValue());
+            applyDisplaySettings();
+            applyMenuMusicVolumeFromControls();
+            progressSaveService.save(playerSession);
+            baselineSettings = captureCurrentSettings();
+            view.showInfo("Settings saved");
+        };
+
+        if (user != null && !user.isBlank() && baseline != null
+            && !Objects.equals(pending.sessionTimeLimit(), baseline.sessionTimeLimit())) {
+            String storedPin = authService.getStoredPin(user);
+            if (storedPin != null && !storedPin.isBlank()) {
+                if (isPinLockedOut()) {
+                    view.showNotice("Locked", pinLockoutMessage());
+                    view.getSessionTimeLimitComboBox().getSelectionModel().select(baseline.sessionTimeLimit());
+                    return;
+                }
+                view.showPinVerifyPanel(
+                    "AUTHORIZE SESSION LIMIT",
+                    pin -> {
+                        if (pin == null || pin.isBlank()) {
+                            return "Enter your PIN.";
+                        }
+                        if (!storedPin.equals(pin.trim())) {
+                            recordPinFailure();
+                            return "Incorrect PIN.";
+                        }
+                        recordPinSuccess();
+                        return null;
+                    },
+                    completeSave,
+                    () -> view.getSessionTimeLimitComboBox().getSelectionModel().select(baseline.sessionTimeLimit())
+                );
+                return;
+            }
+        }
+        completeSave.run();
     }
 
     private void applyDisplaySettings() {
@@ -194,6 +247,7 @@ public class SettingsController {
             () -> {
                 boolean reset = progressSaveService.resetProgress(user);
                 playerSession.setLoggedInUser(user);
+                playerSession.applyLoadedProgress(progressSaveService.loadProgress(user));
                 view.resetControlsToDefaults(user);
                 applyMenuMusicVolumeFromControls();
                 baselineSettings = captureCurrentSettings();
@@ -209,28 +263,73 @@ public class SettingsController {
     }
 
     private void handleChangePin() {
-        view.showNotice(
-            "PIN",
-            "PIN and parental lock options are not enabled in this build.");
+        String user = playerSession.getLoggedInUser();
+        if (user == null || user.isBlank()) {
+            view.showNotice("PIN", "Log in to set or change the parent PIN.");
+            return;
+        }
+        if (isPinLockedOut()) {
+            view.showNotice("Locked", pinLockoutMessage());
+            return;
+        }
+        boolean hasPin = !authService.getStoredPin(user).isEmpty();
+        PinCommitHandler handler = (oldPin, newPin, confirmPin) -> {
+            String n = newPin == null ? "" : newPin.trim();
+            String c = confirmPin == null ? "" : confirmPin.trim();
+            if (n.isEmpty()) {
+                return "PIN cannot be empty.";
+            }
+            if (!n.equals(c)) {
+                return "New PIN and confirm do not match.";
+            }
+            if (!hasPin) {
+                if (authService.updateStoredPin(user, "", n)) {
+                    recordPinSuccess();
+                    view.showInfo("PIN saved.");
+                    return null;
+                }
+                return "Could not save PIN.";
+            }
+            String old = oldPin == null ? "" : oldPin.trim();
+            if (old.isEmpty()) {
+                return "Enter your current PIN.";
+            }
+            if (authService.updateStoredPin(user, old, n)) {
+                recordPinSuccess();
+                view.showInfo("PIN updated.");
+                return null;
+            }
+            recordPinFailure();
+            return "Incorrect current PIN or could not save.";
+        };
+        view.showPinCommitPanel(hasPin, handler);
     }
 
-    private void handleViewActivityLog() {
-        String user = playerSession.getLoggedInUser();
-        String who = user != null && !user.isBlank() ? user : "(not logged in)";
-        String msg = String.format(
-            "Account: %s%nLast WPM: %d%nLast score: %d%nLast level: %s%nHigh score: %d%nBest endless survival: %d s",
-            who,
-            playerSession.getLastWpm(),
-            playerSession.getLastScore(),
-            playerSession.getLastLevel(),
-            playerSession.getLastHighScore(),
-            playerSession.getBestSurvivalSeconds());
-        view.showNotice("Activity summary", msg);
+    private boolean isPinLockedOut() {
+        return System.currentTimeMillis() < pinLockoutUntilEpochMs;
+    }
+
+    private String pinLockoutMessage() {
+        long sec = (pinLockoutUntilEpochMs - System.currentTimeMillis() + 999) / 1000;
+        return "Too many incorrect PIN attempts. Try again in " + sec + " second(s).";
+    }
+
+    private void recordPinFailure() {
+        consecutivePinFailures++;
+        if (consecutivePinFailures >= MAX_PIN_FAILURES) {
+            pinLockoutUntilEpochMs = System.currentTimeMillis() + PIN_LOCKOUT_MS;
+            consecutivePinFailures = 0;
+        }
+    }
+
+    private void recordPinSuccess() {
+        consecutivePinFailures = 0;
     }
 
     private void handleLogout() {
         progressSaveService.save(playerSession);
         playerSession.clearLoggedInUser();
+        navigator.stopSessionTimer();
         navigator.goTo(SceneType.LOGIN);
     }
 
@@ -245,9 +344,7 @@ public class SettingsController {
             (int) Math.round(view.getMusicVolumeSlider().getValue()),
             (int) Math.round(view.getSfxVolumeSlider().getValue()),
             view.getMuteAllCheckBox().isSelected(),
-            view.getSessionTimeLimitComboBox().getValue(),
-            view.getRequireBreaksCheckBox().isSelected(),
-            view.getProgressReportsCheckBox().isSelected()
+            view.getSessionTimeLimitComboBox().getValue()
         );
     }
 
