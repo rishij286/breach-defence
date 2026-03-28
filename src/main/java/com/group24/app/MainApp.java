@@ -39,6 +39,8 @@ public class MainApp extends Application {
     /** Shared music player - disposed on application stop. */
     private MenuMusicPlayer menuMusicPlayer;
 
+    private GameplayScreen gameplayScreen;
+
     /**
      * Starts the JavaFX application and initializes all scenes and controllers.
      *
@@ -61,7 +63,13 @@ public class MainApp extends Application {
         PlayerDashboardView playerDashboardView = new PlayerDashboardView();
         SettingsView settingsView = new SettingsView();
         TutorialView tutorialView = new TutorialView();
-        GameplayScreen gameplayScreen = new GameplayScreen();
+        gameplayScreen = new GameplayScreen();
+
+        navigator.setAfterNavigate(sceneType -> {
+            if (sceneType == SceneType.GAMEPLAY) {
+                gameplayScreen.notifyNavigatedToGameplay();
+            }
+        });
 
         SettingsController settingsController =
             new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer);
@@ -101,8 +109,8 @@ public class MainApp extends Application {
         gameplayScreen.getCompleteLevelSaveButton().setOnAction(event -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
             progressSaveService.save(playerSession);
-            gameplayScreen.hidePauseOverlay();
             gameplayScreen.startDemoMode();
+            gameplayScreen.hidePauseOverlay();
             navigator.goTo(SceneType.HOME);
         });
 
@@ -115,14 +123,14 @@ public class MainApp extends Application {
         gameplayScreen.getPauseExitButton().setOnAction(event -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
             progressSaveService.save(playerSession);
-            gameplayScreen.hidePauseOverlay();
             gameplayScreen.startDemoMode();
+            gameplayScreen.hidePauseOverlay();
             navigator.goTo(SceneType.HOME);
         });
         gameplayScreen.getPauseSettingsButton().setOnAction(event -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
             progressSaveService.save(playerSession);
-            gameplayScreen.hidePauseOverlay();
+            gameplayScreen.hidePauseOverlay(false);
             settingsController.prepareForShow();
             navigator.goTo(SceneType.SETTINGS);
         });
@@ -140,6 +148,9 @@ public class MainApp extends Application {
 
     @Override
     public void stop() {
+        if (gameplayScreen != null) {
+            gameplayScreen.disposeAudioResources();
+        }
         if (menuMusicPlayer != null) {
             menuMusicPlayer.dispose();
         }
