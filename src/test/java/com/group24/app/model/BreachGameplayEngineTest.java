@@ -1,5 +1,6 @@
 package com.group24.app.model;
 
+import java.lang.reflect.Method;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,6 +14,26 @@ import com.group24.app.game.MissionDifficulty;
 import com.group24.app.game.MissionMode;
 
 class BreachGameplayEngineTest {
+
+    private static void invokePowerUpEffect(BreachGameplayEngine engine, PowerUpType type) {
+        try {
+            Method method = BreachGameplayEngine.class.getDeclaredMethod("applyPowerUpEffect", PowerUpType.class);
+            method.setAccessible(true);
+            method.invoke(engine, type);
+        } catch (ReflectiveOperationException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
+    private static void setDoubleField(Object target, String fieldName, double value) {
+        try {
+            var field = target.getClass().getDeclaredField(fieldName);
+            field.setAccessible(true);
+            field.setDouble(target, value);
+        } catch (ReflectiveOperationException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
 
     @Test
     void missionModeContainsOnlyStoryOpsAndEndless() {
@@ -608,5 +629,160 @@ class BreachGameplayEngineTest {
             .count();
         assertEquals(distinctInitials, wordsOnScreen.size(),
             "On-screen mission words must not share the same starting letter");
+    }
+
+    @Test
+    void firewallBurstRemovesFrontMostWordInEachLane() {
+        BreachGameplayEngine engine = new BreachGameplayEngine(
+            1.0,
+            0,
+            0,
+            "TEST",
+            1,
+            1,
+            "LOW",
+            List.of(),
+            0.01,
+            0.1,
+            50,
+            List.of(
+                List.of(
+                    new BreachGameplayEngine.LaneWordSpawn("lane1front", 0.70),
+                    new BreachGameplayEngine.LaneWordSpawn("lane1back", 0.20)
+                ),
+                List.of(
+                    new BreachGameplayEngine.LaneWordSpawn("lane2front", 0.80),
+                    new BreachGameplayEngine.LaneWordSpawn("lane2back", 0.30)
+                )
+            )
+        );
+
+        invokePowerUpEffect(engine, PowerUpType.FIREWALL_BURST);
+
+        GameplayState state = engine.toGameplayState(0L);
+        List<String> lane1 = state.lanes().get(0).words().stream().map(GameplayState.WordTargetState::text).toList();
+        List<String> lane2 = state.lanes().get(1).words().stream().map(GameplayState.WordTargetState::text).toList();
+
+        assertEquals(List.of("lane1back"), lane1);
+        assertEquals(List.of("lane2back"), lane2);
+    }
+
+    @Test
+    void integrityPatchHealsFortyPercentAndCapsAtMax() {
+        BreachGameplayEngine mid = new BreachGameplayEngine(
+            0.20,
+            0,
+            0,
+            "TEST",
+            1,
+            1,
+            "LOW",
+            List.of(),
+            0.01,
+            0.1,
+            50,
+            List.of(List.of())
+        );
+        invokePowerUpEffect(mid, PowerUpType.INTEGRITY_PATCH);
+        assertEquals(0.60, mid.getSystemIntegrity(), 1e-9);
+
+        BreachGameplayEngine nearMax = new BreachGameplayEngine(
+            0.75,
+            0,
+            0,
+            "TEST",
+            1,
+            1,
+            "LOW",
+            List.of(),
+            0.01,
+            0.1,
+            50,
+            List.of(List.of())
+        );
+        invokePowerUpEffect(nearMax, PowerUpType.INTEGRITY_PATCH);
+        assertEquals(1.0, nearMax.getSystemIntegrity(), 1e-9);
+    }
+
+    @Test
+    void freezeAppliesSlowForFiveSecondsAndUsesMaxRefreshPolicy() {
+        BreachGameplayEngine engine = new BreachGameplayEngine(
+            1.0,
+            0,
+            0,
+            "TEST",
+            1,
+            1,
+            "LOW",
+            List.of(),
+            0.10,
+            0.1,
+            50,
+            List.of(List.of(new BreachGameplayEngine.LaneWordSpawn("slow", 0.0)))
+        );
+
+        invokePowerUpEffect(engine, PowerUpType.FREEZE);
+        GameplayState first = engine.toGameplayState(0L);
+        assertFalse(first.activePowerEffects().isEmpty());
+        assertEquals(PowerUpType.FREEZE, first.activePowerEffects().get(0).type());
+        assertEquals(5.0, first.activePowerEffects().get(0).secondsRemaining(), 1e-6);
+
+        engine.tick(1.0, 0L);
+        GameplayState afterOneSecond = engine.toGameplayState(0L);
+        assertEquals(0.05, afterOneSecond.lanes().get(0).words().get(0).position01(), 1e-6);
+
+        // Refresh while active uses max(remaining, 5.0), not additive.
+        invokePowerUpEffect(engine, PowerUpType.FREEZE);
+        GameplayState refreshed = engine.toGameplayState(0L);
+        assertEquals(5.0, refreshed.activePowerEffects().get(0).secondsRemaining(), 1e-6);
+    }
+
+    @Test
+    void freezeDurationHardCapsAtEightSeconds() {
+        BreachGameplayEngine engine = singleWordEngine(0.0, 0.10, 0.05);
+        invokePowerUpEffect(engine, PowerUpType.FREEZE);
+
+        setDoubleField(engine, "activeFreezeSeconds", 9.5);
+        invokePowerUpEffect(engine, PowerUpType.FREEZE);
+
+        GameplayState state = engine.toGameplayState(0L);
+        assertFalse(state.activePowerEffects().isEmpty());
+        assertEquals(8.0, state.activePowerEffects().get(0).secondsRemaining(), 1e-9);
+    }
+
+    @Test
+    void firewallBurstClearsTypingLockWhenFrontWordRemoved() {
+        BreachGameplayEngine engine = new BreachGameplayEngine(
+            1.0,
+            0,
+            0,
+            "TEST",
+            1,
+            1,
+            "LOW",
+            List.of(),
+            0.01,
+            0.1,
+            50,
+            List.of(
+                List.of(
+                    new BreachGameplayEngine.LaneWordSpawn("alpha", 0.80),
+                    new BreachGameplayEngine.LaneWordSpawn("bravo", 0.20)
+                )
+            )
+        );
+
+        engine.onCharacterTyped("a");
+        GameplayState before = engine.toGameplayState(0L);
+        assertEquals(1, before.lanes().get(0).words().get(0).highlightPrefixLength());
+
+        invokePowerUpEffect(engine, PowerUpType.FIREWALL_BURST);
+        GameplayState after = engine.toGameplayState(0L);
+
+        // Front-most "alpha" removed; remaining word should not carry stale typed prefix.
+        assertEquals(1, after.lanes().get(0).words().size());
+        assertEquals("bravo", after.lanes().get(0).words().get(0).text());
+        assertEquals(0, after.lanes().get(0).words().get(0).highlightPrefixLength());
+        assertEquals("", after.lanes().get(0).words().get(0).incorrectLettersChain());
     }
 }
