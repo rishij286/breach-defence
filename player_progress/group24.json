@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
   "username": "group24",
-  "wpm": 29,
-  "score": 6550,
+  "wpm": 31,
+  "score": 9650,
   "level": "MISSION",
-  "highScore": 6550,
+  "highScore": 9650,
   "bestSurvivalSeconds": 166,
   "highestCompletedMission": 7,
   "currentMissionNumber": 8,
-  "savedAtEpochMs": 1774663694720
+  "savedAtEpochMs": 1774725835376
 }

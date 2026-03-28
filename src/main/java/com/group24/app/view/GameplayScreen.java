@@ -2,6 +2,7 @@ package com.group24.app.view;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 import com.group24.app.game.EndlessModeEngine;
@@ -9,7 +10,9 @@ import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionResult;
 import com.group24.app.model.BreachGameplayEngine;
 import com.group24.app.model.GameplayState;
+import com.group24.app.model.PowerUpType;
 import com.group24.app.service.PlayerSession;
+import com.group24.app.service.PowerUpSfxPlayer;
 import com.group24.app.service.ProgressSaveService;
 
 import javafx.animation.Animation;
@@ -78,6 +81,7 @@ public class GameplayScreen extends StackPane {
     private BreachGameplayEngine engine;
     private Consumer<MissionResult> missionResultListener;
     private boolean missionResultPublished;
+    private PowerUpSfxPlayer powerUpSfxPlayer;
 
     public GameplayScreen() {
         setStyle("-fx-background-color: " + CyberTheme.BG + ";");
@@ -149,7 +153,7 @@ public class GameplayScreen extends StackPane {
         getChildren().add(gameOverOverlay);
 
         stateProperty = new SimpleObjectProperty<>();
-        stateProperty.addListener((obs, oldState, newState) -> renderState(newState));
+        stateProperty.addListener((obs, oldState, newState) -> onStateChanged(oldState, newState));
 
         engine = BreachGameplayEngine.roundOneDefaults();
         installInputHandlers();
@@ -494,6 +498,10 @@ public class GameplayScreen extends StackPane {
         session.recordGameplaySnapshot(getState());
     }
 
+    public void bindPowerUpSfxPlayer(PowerUpSfxPlayer powerUpSfxPlayer) {
+        this.powerUpSfxPlayer = powerUpSfxPlayer;
+    }
+
     public ObjectProperty<GameplayState> stateProperty() {
         return stateProperty;
     }
@@ -546,6 +554,37 @@ public class GameplayScreen extends StackPane {
 
     public static GameplayState createThreeLaneState() {
         return BreachGameplayEngine.threeLaneDefaults().toGameplayState(System.currentTimeMillis());
+    }
+
+    private void onStateChanged(GameplayState oldState, GameplayState newState) {
+        playPowerUpSfxOnEventEdge(oldState, newState);
+        renderState(newState);
+    }
+
+    private void playPowerUpSfxOnEventEdge(GameplayState oldState, GameplayState newState) {
+        if (powerUpSfxPlayer == null || newState == null) {
+            return;
+        }
+        GameplayState.PowerUpHudEvent newEvent = newState.lastPowerUpEvent();
+        if (newEvent == null || newEvent.type() == null || newEvent.secondsRemaining() <= 1.0e-9) {
+            return;
+        }
+
+        GameplayState.PowerUpHudEvent oldEvent = oldState == null ? null : oldState.lastPowerUpEvent();
+        boolean oldWasActive = oldEvent != null && oldEvent.secondsRemaining() > 1.0e-9;
+        boolean sameIdentity = oldWasActive
+            && oldEvent != null
+            && oldEvent.type() != null
+            && oldEvent.type() == newEvent.type()
+            && Objects.equals(oldEvent.message(), newEvent.message());
+        boolean timerRefreshed = sameIdentity
+            && newEvent.secondsRemaining() > (oldEvent.secondsRemaining() + 1.0e-6);
+        if (sameIdentity && !timerRefreshed) {
+            return;
+        }
+
+        PowerUpType type = newEvent.type();
+        powerUpSfxPlayer.play(type);
     }
 
     private void renderState(GameplayState state) {

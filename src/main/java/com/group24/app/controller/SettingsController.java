@@ -4,9 +4,12 @@ import java.util.Objects;
 
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.AudioSettingsPersistenceService;
 import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
+import com.group24.app.service.PowerUpSfxPlayer;
 import com.group24.app.service.ProgressSaveService;
+import com.group24.app.service.RuntimeAudioSettings;
 import com.group24.app.view.SettingsView;
 
 import javafx.stage.Stage;
@@ -19,17 +22,17 @@ import javafx.stage.Stage;
  * </p>
  */
 public class SettingsController {
-
-    /** Matches {@link MenuMusicPlayer} default so 100% / 100% sliders ≈ previous loudness. */
-    private static final double MENU_MUSIC_BASE = 0.6;
-
     private final SettingsView view;
     private final SceneNavigator navigator;
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
     private final MenuMusicPlayer menuMusicPlayer;
+    private final RuntimeAudioSettings runtimeAudioSettings;
+    private final AudioSettingsPersistenceService audioSettingsPersistenceService;
+    private final PowerUpSfxPlayer powerUpSfxPlayer;
     private Runnable homePrepareForShow;
     private SettingsSnapshot baselineSettings;
+    private boolean suppressAudioListenerUpdates;
 
     private record SettingsSnapshot(
         String difficulty,
@@ -54,18 +57,27 @@ public class SettingsController {
      * @param playerSession current user and stats snapshot for persistence
      * @param progressSaveService writes progress on logout / save
      * @param menuMusicPlayer menu background music whose volume follows audio settings
+     * @param runtimeAudioSettings shared runtime audio settings values
+     * @param audioSettingsPersistenceService persistent store for audio settings
+     * @param powerUpSfxPlayer one-shot SFX player for gameplay power-up activations
      */
     public SettingsController(SettingsView view, SceneNavigator navigator,
                               PlayerSession playerSession, ProgressSaveService progressSaveService,
-                              MenuMusicPlayer menuMusicPlayer) {
+                              MenuMusicPlayer menuMusicPlayer,
+                              RuntimeAudioSettings runtimeAudioSettings,
+                              AudioSettingsPersistenceService audioSettingsPersistenceService,
+                              PowerUpSfxPlayer powerUpSfxPlayer) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
         this.menuMusicPlayer = menuMusicPlayer;
+        this.runtimeAudioSettings = runtimeAudioSettings;
+        this.audioSettingsPersistenceService = audioSettingsPersistenceService;
+        this.powerUpSfxPlayer = powerUpSfxPlayer;
         bindActions();
         bindVolumeListeners();
-        applyMenuMusicVolumeFromControls();
+        loadPersistedAudioSettings();
         baselineSettings = captureCurrentSettings();
     }
 
@@ -76,7 +88,7 @@ public class SettingsController {
         String u = playerSession.getLoggedInUser();
         view.getUsernameField().setText(u != null && !u.isBlank() ? u : "");
         syncDisplayControlsFromStage();
-        applyMenuMusicVolumeFromControls();
+        applyAudioVolumesFromControls();
         baselineSettings = captureCurrentSettings();
     }
 
@@ -112,19 +124,52 @@ public class SettingsController {
     }
 
     private void bindVolumeListeners() {
-        view.getVolumeSlider().valueProperty().addListener((obs, o, n) -> applyMenuMusicVolumeFromControls());
-        view.getMusicVolumeSlider().valueProperty().addListener((obs, o, n) -> applyMenuMusicVolumeFromControls());
-        view.getMuteAllCheckBox().selectedProperty().addListener((obs, o, n) -> applyMenuMusicVolumeFromControls());
+        view.getVolumeSlider().valueProperty().addListener((obs, o, n) -> applyAudioVolumesFromControls());
+        view.getMusicVolumeSlider().valueProperty().addListener((obs, o, n) -> applyAudioVolumesFromControls());
+        view.getSfxVolumeSlider().valueProperty().addListener((obs, o, n) -> applyAudioVolumesFromControls());
+        view.getMuteAllCheckBox().selectedProperty().addListener((obs, o, n) -> applyAudioVolumesFromControls());
     }
 
-    private void applyMenuMusicVolumeFromControls() {
-        if (view.getMuteAllCheckBox().isSelected()) {
-            menuMusicPlayer.setVolume(0.0);
+    private void loadPersistedAudioSettings() {
+        AudioSettingsPersistenceService.AudioSettingsSnapshot saved = audioSettingsPersistenceService.loadOrDefault();
+        suppressAudioListenerUpdates = true;
+        try {
+            view.getVolumeSlider().setValue(saved.masterPercent());
+            view.getMusicVolumeSlider().setValue(saved.musicPercent());
+            view.getSfxVolumeSlider().setValue(saved.sfxPercent());
+            view.getMuteAllCheckBox().setSelected(saved.muteAll());
+        } finally {
+            suppressAudioListenerUpdates = false;
+        }
+        applyAudioVolumesFromControls();
+    }
+
+    private void applyAudioVolumesFromControls() {
+        if (suppressAudioListenerUpdates) {
             return;
         }
-        double master = view.getVolumeSlider().getValue() / 100.0;
-        double music = view.getMusicVolumeSlider().getValue() / 100.0;
-        menuMusicPlayer.setVolume(Math.max(0.0, Math.min(1.0, MENU_MUSIC_BASE * master * music)));
+
+        int master = (int) Math.round(view.getVolumeSlider().getValue());
+        int music = (int) Math.round(view.getMusicVolumeSlider().getValue());
+        int sfx = (int) Math.round(view.getSfxVolumeSlider().getValue());
+        boolean mute = view.getMuteAllCheckBox().isSelected();
+
+        runtimeAudioSettings.apply(master, music, sfx, mute);
+        menuMusicPlayer.setVolume(runtimeAudioSettings.effectiveMenuMusicVolume());
+        powerUpSfxPlayer.setVolume(runtimeAudioSettings.effectiveSfxVolume());
+    }
+
+    private void persistAudioSettingsFromControls() {
+        AudioSettingsPersistenceService.AudioSettingsSnapshot snapshot =
+            new AudioSettingsPersistenceService.AudioSettingsSnapshot(
+                (int) Math.round(view.getVolumeSlider().getValue()),
+                (int) Math.round(view.getMusicVolumeSlider().getValue()),
+                (int) Math.round(view.getSfxVolumeSlider().getValue()),
+                view.getMuteAllCheckBox().isSelected(),
+                System.currentTimeMillis(),
+                1
+            );
+        audioSettingsPersistenceService.save(snapshot);
     }
 
     private void handleSave() {
@@ -133,7 +178,8 @@ public class SettingsController {
             return;
         }
         applyDisplaySettings();
-        applyMenuMusicVolumeFromControls();
+        applyAudioVolumesFromControls();
+        persistAudioSettingsFromControls();
         progressSaveService.save(playerSession);
         baselineSettings = captureCurrentSettings();
         view.showInfo("Settings saved");
@@ -169,7 +215,7 @@ public class SettingsController {
     private void handleResetDefaults() {
         String u = playerSession.getLoggedInUser();
         view.resetControlsToDefaults(u != null ? u : "");
-        applyMenuMusicVolumeFromControls();
+        applyAudioVolumesFromControls();
         view.showInfo("Controls reset to defaults.");
     }
 
@@ -195,7 +241,7 @@ public class SettingsController {
                 boolean reset = progressSaveService.resetProgress(user);
                 playerSession.setLoggedInUser(user);
                 view.resetControlsToDefaults(user);
-                applyMenuMusicVolumeFromControls();
+                applyAudioVolumesFromControls();
                 baselineSettings = captureCurrentSettings();
                 refreshHomeIfAvailable();
 
