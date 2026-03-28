@@ -87,18 +87,18 @@ public class MainApp extends Application {
             );
         TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
+        PlayerDashboardController playerDashboardController =
+            new PlayerDashboardController(playerDashboardView, navigator, authService, playerSession, progressSaveService,
+                settingsController);
         HomeController homeController =
             new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen,
-                settingsController, tutorialController, menuMusicPlayer);
+                playerDashboardController, settingsController, tutorialController, menuMusicPlayer);
         settingsController.setHomePrepareForShow(homeController::prepareForShow);
         LoginController loginController =
             new LoginController(loginView, navigator, authService, playerSession, progressSaveService,
                 menuMusicPlayer, homeController::prepareForShow);
         RegisterController registerController =
             new RegisterController(registerView, navigator, authService, menuMusicPlayer);
-        PlayerDashboardController playerDashboardController =
-            new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
-                settingsController);
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);

@@ -47,6 +47,7 @@ public class HomeController {
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
     private final GameplayScreen gameplayScreen;
+    private final PlayerDashboardController playerDashboardController;
     private final SettingsController settingsController;
     private final TutorialController tutorialController;
     private final MenuMusicPlayer menuMusicPlayer;
@@ -59,19 +60,22 @@ public class HomeController {
      * @param playerSession current user and stats snapshot for persistence
      * @param progressSaveService writes progress on logout
      * @param gameplayScreen used to reset demo state before starting the standard mission
+     * @param playerDashboardController refreshes the player dashboard before navigation
      * @param settingsController refreshes settings UI when opening the settings scene
      * @param tutorialController hands-on tutorial and static HUD reference
      * @param menuMusicPlayer menu / HUD music mute toggle for the home bar
      */
     public HomeController(HomeView view, SceneNavigator navigator,
                           PlayerSession playerSession, ProgressSaveService progressSaveService,
-                          GameplayScreen gameplayScreen, SettingsController settingsController,
+                          GameplayScreen gameplayScreen, PlayerDashboardController playerDashboardController,
+                          SettingsController settingsController,
                           TutorialController tutorialController, MenuMusicPlayer menuMusicPlayer) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
         this.gameplayScreen = gameplayScreen;
+        this.playerDashboardController = playerDashboardController;
         this.settingsController = settingsController;
         this.tutorialController = tutorialController;
         this.menuMusicPlayer = menuMusicPlayer;
@@ -331,6 +335,7 @@ public class HomeController {
      * </p>
      */
     private void handleProfile() {
+        playerDashboardController.prepareForShow();
         navigator.goTo(SceneType.PLAYER_DASHBOARD);
     }
 }

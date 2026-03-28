@@ -507,6 +507,43 @@ public class CsvAuthService {
     }
 
     /**
+     * Resolves the account email for a username/email identity.
+     *
+     * @param usernameOrEmail username or email entered by the user
+     * @return the persisted email address when found; otherwise the original identity if it already looks like an email
+     */
+    public String resolveEmail(String usernameOrEmail) {
+        if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
+            return "";
+        }
+        String id = usernameOrEmail.trim();
+        if (TEAM_USERNAME.equalsIgnoreCase(id) || TEAM_EMAIL.equalsIgnoreCase(id)) {
+            return TEAM_EMAIL;
+        }
+        try {
+            Path pathToRead = csvPath.toAbsolutePath().normalize();
+            if (!Files.exists(pathToRead)) {
+                return id.contains("@") ? id : "";
+            }
+            List<String> lines = Files.readAllLines(pathToRead, StandardCharsets.UTF_8);
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = parseCsvLine(lines.get(i));
+                if (parts.length >= 3) {
+                    String email = parts[0].trim();
+                    String username = parts[1].trim();
+                    boolean idMatch = email.equalsIgnoreCase(id) || username.equalsIgnoreCase(id);
+                    if (idMatch) {
+                        return email;
+                    }
+                }
+            }
+        } catch (IOException e) {
+            return id.contains("@") ? id : "";
+        }
+        return id.contains("@") ? id : "";
+    }
+
+    /**
      * Escapes a value for safe inclusion in a CSV field (handles commas, quotes, newlines).
      *
      * @param value the string to escape
