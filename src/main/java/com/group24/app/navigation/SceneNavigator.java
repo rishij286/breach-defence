@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
@@ -73,6 +74,9 @@ public class SceneNavigator {
     private boolean stageInitialized;
     private SceneType currentSceneType;
     private SceneType previousSceneType;
+
+    /** Optional hook after each successful navigation (e.g. resume gameplay-only audio). */
+    private Consumer<SceneType> afterNavigate;
 
     /**
      * @return the primary stage used for navigation
@@ -368,6 +372,19 @@ public class SceneNavigator {
         } else {
             musicPlayer.stopMenuMusic();
         }
+
+        if (afterNavigate != null) {
+            afterNavigate.accept(sceneType);
+        }
+    }
+
+    /**
+     * Sets a listener invoked after each {@link #goTo(SceneType)} with the destination scene type.
+     *
+     * @param listener callback, or {@code null} to clear
+     */
+    public void setAfterNavigate(Consumer<SceneType> listener) {
+        this.afterNavigate = listener;
     }
 
     /**
