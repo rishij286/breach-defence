@@ -91,6 +91,7 @@ public class LoginController {
         if (homePrepareForShow != null) {
             homePrepareForShow.run();
         }
+        navigator.startSessionTimer();
         navigator.goTo(SceneType.HOME);
     }
 }

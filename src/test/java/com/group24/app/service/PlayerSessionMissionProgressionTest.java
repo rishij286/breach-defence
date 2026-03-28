@@ -43,6 +43,7 @@ class PlayerSessionMissionProgressionTest {
             90,
             5,
             1,
+            ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT,
             System.currentTimeMillis(),
             ProgressSaveService.CURRENT_SCHEMA_VERSION
         );

@@ -38,6 +38,7 @@ class ProgressSaveServiceTest {
         assertEquals(42, loaded.bestSurvivalSeconds());
         assertEquals(3, loaded.highestCompletedMission());
         assertEquals(4, loaded.currentMissionNumber());
+        assertEquals(ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT, loaded.sessionTimeLimit());
         assertEquals(ProgressSaveService.CURRENT_SCHEMA_VERSION, loaded.schemaVersion());
     }
 
@@ -66,6 +67,8 @@ class ProgressSaveServiceTest {
         assertTrue(migrated.contains("\"schemaVersion\""));
         assertTrue(migrated.contains("\"highestCompletedMission\""));
         assertTrue(migrated.contains("\"currentMissionNumber\""));
+        assertTrue(migrated.contains("\"sessionTimeLimit\""));
+        assertEquals(ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT, loaded.sessionTimeLimit());
     }
 
     @Test
@@ -177,8 +180,20 @@ class ProgressSaveServiceTest {
         assertEquals("brandNewUser", loaded.username());
         assertEquals(0, loaded.wpm());
         assertEquals(1, loaded.currentMissionNumber());
+        assertEquals(ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT, loaded.sessionTimeLimit());
 
         Path file = tempDir.resolve("player_progress").resolve("brandNewUser.json");
         assertTrue(Files.exists(file));
+    }
+
+    @Test
+    void saveAndLoadRoundTripKeepsSessionTimeLimit() {
+        PlayerSession session = new PlayerSession();
+        session.setLoggedInUser("timeUser");
+        session.setSessionTimeLimit("60 minutes");
+        assertTrue(service.save(session));
+
+        ProgressSaveService.ProgressSnapshot loaded = service.loadProgress("timeUser");
+        assertEquals("60 minutes", loaded.sessionTimeLimit());
     }
 }
