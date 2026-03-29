@@ -34,6 +34,9 @@ public class MenuMusicPlayer {
     /** The underlying JavaFX media player, or {@code null} if the file was not found. */
     private final MediaPlayer mediaPlayer;
 
+    private boolean menuMuted;
+    private double volumeBeforeMute = 0.6;
+
     /**
      * Creates a new MenuMusicPlayer.
      * <p>
@@ -83,6 +86,9 @@ public class MenuMusicPlayer {
         }
 
         mediaPlayer.play();
+        if (menuMuted) {
+            mediaPlayer.setVolume(0);
+        }
     }
 
     /**
@@ -121,13 +127,53 @@ public class MenuMusicPlayer {
     }
 
     /**
-     * Sets the playback volume.
+     * Sets the playback volume from settings sliders (master / music).
+     * When {@link #setMenuMuted(boolean) menuMuted} is true, the audible level stays at zero but the
+     * requested level is remembered so unmute restores the latest slider mix.
      *
      * @param volume a value between {@code 0.0} (mute) and {@code 1.0} (full)
      */
     public void setVolume(double volume) {
         if (mediaPlayer != null) {
-            mediaPlayer.setVolume(Math.max(0.0, Math.min(1.0, volume)));
+            double v = Math.max(0.0, Math.min(1.0, volume));
+            if (v > 0.001) {
+                volumeBeforeMute = v;
+            }
+            if (menuMuted) {
+                mediaPlayer.setVolume(0);
+                return;
+            }
+            mediaPlayer.setVolume(v);
         }
+    }
+
+    /**
+     * When true, menu music volume is forced to 0 until unmuted.
+     */
+    public void setMenuMuted(boolean mute) {
+        if (mediaPlayer == null) {
+            return;
+        }
+        if (mute) {
+            if (!menuMuted) {
+                double v = mediaPlayer.getVolume();
+                if (v > 0.001) {
+                    volumeBeforeMute = v;
+                }
+                mediaPlayer.setVolume(0);
+                menuMuted = true;
+            }
+        } else if (menuMuted) {
+            mediaPlayer.setVolume(volumeBeforeMute > 0 ? volumeBeforeMute : 0.6);
+            menuMuted = false;
+        }
+    }
+
+    public boolean isMenuMuted() {
+        return menuMuted;
+    }
+
+    public void toggleMenuMuted() {
+        setMenuMuted(!menuMuted);
     }
 }

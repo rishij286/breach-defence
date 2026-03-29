@@ -183,7 +183,6 @@ public class SettingsView extends StackPane {
     private final ComboBox<String> sessionTimeLimitComboBox;
     private final Button           changePinButton;
     private final Button           changeUsernameButton;
-    private final Button           resetAccountButton;
     private final Button           logoutButton;
     private final StackPane        noticeOverlay;
     private final Label            noticeTitleLabel;
@@ -328,7 +327,6 @@ public class SettingsView extends StackPane {
         changePinButton = smallActionButton("CHANGE PIN");
 
         changeUsernameButton = smallActionButton("CHANGE USERNAME");
-        resetAccountButton = dangerButton("RESET ACCOUNT");
         logoutButton = dangerButton("LOGOUT");
 
         // Create main content pane
@@ -568,7 +566,6 @@ public class SettingsView extends StackPane {
         form.getChildren().addAll(
             textRow("Username", usernameField),
             fullWidthButton(changeUsernameButton),
-            fullWidthButton(resetAccountButton),
             fullWidthButton(logoutButton)
         );
 
@@ -1054,10 +1051,6 @@ public class SettingsView extends StackPane {
 
     public Button getChangeUsernameButton() {
         return changeUsernameButton;
-    }
-
-    public Button getResetAccountButton() {
-        return resetAccountButton;
     }
 
     public Button getChangePinButton() {

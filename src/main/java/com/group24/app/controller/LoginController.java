@@ -3,6 +3,7 @@ package com.group24.app.controller;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.CsvAuthService;
+import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
 import com.group24.app.view.LoginView;
@@ -25,6 +26,7 @@ public class LoginController {
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
     private final Runnable homePrepareForShow;
+    private final MenuMusicPlayer menuMusicPlayer;
 
     /**
      * Creates a new LoginController and binds view actions.
@@ -33,16 +35,19 @@ public class LoginController {
      * @param navigator the scene navigator for handling transitions
      * @param authService the CSV auth service for validating credentials
      * @param playerSession session state for the logged-in user and progress saves
-     * @param progressSaveService loads persisted best survival time for Endless Mode
+     * @param progressSaveService loads persisted progress on login
+     * @param menuMusicPlayer shared menu music for mute control on this screen
+     * @param homePrepareForShow refreshes home when login succeeds
      */
     public LoginController(LoginView view, SceneNavigator navigator, CsvAuthService authService,
                            PlayerSession playerSession, ProgressSaveService progressSaveService,
-                           Runnable homePrepareForShow) {
+                           MenuMusicPlayer menuMusicPlayer, Runnable homePrepareForShow) {
         this.view = view;
         this.navigator = navigator;
         this.authService = authService;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
+        this.menuMusicPlayer = menuMusicPlayer;
         this.homePrepareForShow = homePrepareForShow;
         bindActions();
     }
@@ -57,6 +62,19 @@ public class LoginController {
     private void bindActions() {
         view.getLoginButton().setOnAction(event -> handleLogin());
         view.getCreateAccountButton().setOnAction(event -> navigator.goTo(SceneType.REGISTER));
+        view.getMuteMenuMusicButton().setOnAction(event -> {
+            menuMusicPlayer.toggleMenuMuted();
+            syncMuteButtonWithPlayer();
+        });
+        syncMuteButtonWithPlayer();
+    }
+
+    /**
+     * Keeps the mute control label in sync with {@link MenuMusicPlayer} (e.g. after scene navigation).
+     */
+    public void syncMuteButtonWithPlayer() {
+        boolean muted = menuMusicPlayer.isMenuMuted();
+        view.getMuteMenuMusicButton().setText(muted ? "UNMUTE" : "MUTE");
     }
 
     /**
@@ -87,7 +105,12 @@ public class LoginController {
             canonicalIdentity = usernameOrEmail;
         }
         playerSession.setLoggedInUser(canonicalIdentity);
-        playerSession.applyLoadedProgress(progressSaveService.loadProgress(canonicalIdentity, usernameOrEmail));
+        authService.lookupProfile(canonicalIdentity)
+            .ifPresent(p -> playerSession.setLoggedInEmail(p.email()));
+        ProgressSaveService.LoadedProgress loaded =
+            progressSaveService.loadProgressWithStem(canonicalIdentity, usernameOrEmail);
+        playerSession.setProgressStorageStem(loaded.storageStem());
+        playerSession.applyLoadedProgress(loaded.snapshot());
         if (homePrepareForShow != null) {
             homePrepareForShow.run();
         }

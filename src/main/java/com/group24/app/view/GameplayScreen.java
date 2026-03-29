@@ -332,7 +332,11 @@ public class GameplayScreen extends StackPane {
             success,
             state.score(),
             state.wordsPerMinute(),
-            state.systemIntegrity()
+            state.systemIntegrity(),
+            engine.getTotalCharactersTyped(),
+            engine.getTotalMistakes(),
+            engine.getTotalWordsNeutralized(),
+            engine.getMissionElapsedSeconds()
         ));
         missionResultPublished = true;
     }
@@ -422,6 +426,12 @@ public class GameplayScreen extends StackPane {
         int survived = endlessEngine.getSurvivalSecondsInt();
         if (endlessSession != null) {
             endlessSession.recordBestSurvivalSecondsIfBetter(survived);
+            endlessSession.accumulateEndlessRunStats(
+                endlessEngine.computeRunAverageWpm(),
+                endlessEngine.getTotalCharactersTyped(),
+                endlessEngine.getTotalMistakes(),
+                endlessEngine.getWordsNeutralized(),
+                endlessEngine.getSurvivalSeconds());
         }
         setState(endlessEngine.toGameplayState(endlessStoredBest));
         if (endlessSession != null) {
