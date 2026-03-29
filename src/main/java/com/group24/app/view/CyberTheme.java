@@ -172,4 +172,46 @@ public final class CyberTheme {
             + "-fx-padding: 8 14 8 14;"));
         return button;
     }
+
+    /**
+     * Styles the login/register menu-music toggle: monospace, single cyan border, no emoji (avoids font fallback),
+     * and transparent focus rings so Modena does not draw a second “corner” outline.
+     */
+    public static void applyMenuMusicMuteButtonStyle(Button button) {
+        String normal =
+            "-fx-background-color: rgba(6,22,32,0.94);"
+                + "-fx-border-color: " + BORDER_BRIGHT + ";"
+                + "-fx-border-width: 1;"
+                + "-fx-background-radius: 0;"
+                + "-fx-border-radius: 0;"
+                + "-fx-background-insets: 0;"
+                + "-fx-border-insets: 0;"
+                + "-fx-text-fill: " + CYAN + ";"
+                + "-fx-font-family: 'Courier New';"
+                + "-fx-font-size: 10px;"
+                + "-fx-font-weight: bold;"
+                + "-fx-padding: 10 20 10 20;"
+                + "-fx-letter-spacing: 1.8;"
+                + "-fx-focus-color: transparent;"
+                + "-fx-faint-focus-color: transparent;";
+        String hover =
+            "-fx-background-color: rgba(0,255,209,0.14);"
+                + "-fx-border-color: " + CYAN + ";"
+                + "-fx-border-width: 1;"
+                + "-fx-background-radius: 0;"
+                + "-fx-border-radius: 0;"
+                + "-fx-background-insets: 0;"
+                + "-fx-border-insets: 0;"
+                + "-fx-text-fill: " + TEXT + ";"
+                + "-fx-font-family: 'Courier New';"
+                + "-fx-font-size: 10px;"
+                + "-fx-font-weight: bold;"
+                + "-fx-padding: 10 20 10 20;"
+                + "-fx-letter-spacing: 1.8;"
+                + "-fx-focus-color: transparent;"
+                + "-fx-faint-focus-color: transparent;";
+        button.setStyle(normal);
+        button.setOnMouseEntered(event -> button.setStyle(hover));
+        button.setOnMouseExited(event -> button.setStyle(normal));
+    }
 }

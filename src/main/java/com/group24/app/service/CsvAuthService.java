@@ -1,28 +1,33 @@
 package com.group24.app.service;
 
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * CSV-based authentication service.
  * <p>
- * Manages user credentials in a CSV file with columns: email, username, password.
+ * Manages user credentials in a CSV file with columns: email, username, password, pin.
  * Validates logins against users stored in the CSV. New users are appended via
- * registration; no backend server is required.
+ * registration; optional plain-text parent PIN is stored for settings lock. No backend server.
  * </p>
  *
  * @version 1.0
  */
 public class CsvAuthService {
 
-    /** Email and username from a CSV row (password is never exposed). */
-    public record CsvUserRecord(String email, String username) {
+    /**
+     * Email and username from a row in {@code users.csv}.
+     *
+     * @param email    email column
+     * @param username username column
+     */
+    public record CsvUserProfile(String email, String username) {
     }
 
     /** Username for the shared team account. */
@@ -31,64 +36,30 @@ public class CsvAuthService {
     private static final String TEAM_EMAIL = "group24@gmail.com";
     /** Password for the shared team account. */
     private static final String TEAM_PASSWORD = "group24";
+    /** Legacy header before the {@code pin} column was added. */
+    private static final String CSV_HEADER_LEGACY = "email,username,password";
     /** Header row for the CSV file. */
-    private static final String CSV_HEADER = "email,username,password";
+    private static final String CSV_HEADER = "email,username,password,pin";
+
+    private static final Pattern USERNAME_RENAME_PATTERN = Pattern.compile("^[a-zA-Z0-9._-]{1,64}$");
 
     /** Path to the CSV file storing user credentials. */
     private final Path csvPath;
 
     /**
-     * Resolves the project root (directory containing pom.xml) so user.csv is
-     * always read/written in the same location. Uses class location first (reliable
-     * for IDE/Maven runs), then falls back to walking up from user.dir.
-     */
-    private static Path resolveProjectRoot() {
-        try {
-            Path classDir = Path.of(CsvAuthService.class.getProtectionDomain()
-                .getCodeSource().getLocation().toURI()).toAbsolutePath().normalize();
-            Path current = classDir;
-            for (int i = 0; i < 10; i++) {
-                if (Files.exists(current.resolve("pom.xml"))) {
-                    return current;
-                }
-                Path parent = current.getParent();
-                if (parent == null || parent.equals(current)) {
-                    break;
-                }
-                current = parent;
-            }
-        } catch (URISyntaxException ignored) {
-            // fallback below
-        }
-        Path cwd = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
-        Path current = cwd;
-        for (int i = 0; i < 10; i++) {
-            if (Files.exists(current.resolve("pom.xml"))) {
-                return current;
-            }
-            Path parent = current.getParent();
-            if (parent == null || parent.equals(current)) {
-                break;
-            }
-            current = parent;
-        }
-        return cwd;
-    }
-
-    /**
-     * Creates a CsvAuthService using user.csv in the project root (directory
-     * containing pom.xml). Ensures the same file is used for read/write regardless
-     * of how the app is launched.
+     * Creates a CsvAuthService using {@code users.csv} in the JVM working directory
+     * ({@code user.dir}), i.e. the folder from which the app is launched (IDE run
+     * working directory, {@code mvn} cwd, or directory used to start a JAR).
      */
     public CsvAuthService() {
-        this(resolveProjectRoot().resolve("user.csv"));
+        this(Path.of(System.getProperty("user.dir")).resolve("users.csv").normalize());
     }
 
     /**
      * Creates a CsvAuthService with a custom CSV path.
      * <p>
      * Used primarily for testing with a temporary file to avoid polluting the project
-     * user.csv.
+     * users.csv.
      * </p>
      *
      * @param csvPath path to the CSV file for storing and reading user credentials
@@ -100,14 +71,14 @@ public class CsvAuthService {
     /**
      * Ensures the CSV file exists with header row and team account.
      * <p>
-     * If the file does not exist, creates it with the header "email,username,password"
-     * and a row for the team account (group24@gmail.com, group24, group24). Does nothing
-     * if the file already exists.
+     * If the file does not exist, creates it with the header including {@code pin}
+     * and a row for the team account (group24@gmail.com, group24, group24, empty pin).
+     * If the file exists with the legacy 3-column header, it is migrated in place.
      * </p>
      */
     public void ensureFileExists() {
-        migrateLegacyUsersCsvIfNeeded();
         if (Files.exists(csvPath)) {
+            migrateLegacyCsvIfNeeded();
             return;
         }
         try {
@@ -119,63 +90,55 @@ public class CsvAuthService {
             // parent may be null (current dir)
         }
         try {
-            String content = CSV_HEADER + "\n" + escapeCsv(TEAM_EMAIL) + "," + escapeCsv(TEAM_USERNAME) + "," + escapeCsv(TEAM_PASSWORD) + "\n";
+            String content = CSV_HEADER + "\n" + dataLine(TEAM_EMAIL, TEAM_USERNAME, TEAM_PASSWORD, "") + "\n";
             Files.writeString(csvPath, content, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
         } catch (IOException e) {
-            throw new IllegalStateException("Failed to create user.csv", e);
+            throw new IllegalStateException("Failed to create users.csv", e);
         }
     }
 
     /**
-     * If {@code user.csv} is missing but legacy {@code users.csv} exists beside it, copies the file.
+     * Upgrades {@code email,username,password} files to include an empty {@code pin} column.
      */
-    private void migrateLegacyUsersCsvIfNeeded() {
+    private void migrateLegacyCsvIfNeeded() {
         try {
-            if (Files.exists(csvPath)) {
+            if (!Files.exists(csvPath)) {
                 return;
             }
-            Path legacy = csvPath.resolveSibling("users.csv");
-            if (Files.exists(legacy)) {
-                Files.copy(legacy, csvPath);
+            List<String> lines = Files.readAllLines(csvPath, StandardCharsets.UTF_8);
+            if (lines.isEmpty()) {
+                return;
             }
+            String header = lines.get(0).trim();
+            if (CSV_HEADER.equals(header)) {
+                return;
+            }
+            if (!CSV_HEADER_LEGACY.equals(header)) {
+                return;
+            }
+            StringBuilder out = new StringBuilder();
+            out.append(CSV_HEADER).append('\n');
+            for (int i = 1; i < lines.size(); i++) {
+                String line = lines.get(i);
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] parts = parseCsvLine(line);
+                String email = parts.length > 0 ? parts[0] : "";
+                String username = parts.length > 1 ? parts[1] : "";
+                String password = parts.length > 2 ? parts[2] : "";
+                String pin = parts.length > 3 ? parts[3] : "";
+                out.append(dataLine(email, username, password, pin)).append('\n');
+            }
+            Files.writeString(csvPath, out.toString(), StandardCharsets.UTF_8,
+                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
         } catch (IOException ignored) {
-            // ensureFileExists may create a fresh file below
+            // leave file unchanged if migration fails
         }
     }
 
-    /**
-     * Looks up email and username for a login id (matches email or username column, case-insensitive).
-     *
-     * @param usernameOrEmail session id or canonical username from {@link #resolveCanonicalIdentity(String)}
-     */
-    public Optional<CsvUserRecord> findProfile(String usernameOrEmail) {
-        if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            Path pathToRead = csvPath.toAbsolutePath().normalize();
-            if (!Files.exists(pathToRead)) {
-                return Optional.empty();
-            }
-            List<String> lines = Files.readAllLines(pathToRead, StandardCharsets.UTF_8);
-            if (lines.size() < 2) {
-                return Optional.empty();
-            }
-            String id = usernameOrEmail.trim().toLowerCase();
-            for (int i = 1; i < lines.size(); i++) {
-                String[] parts = parseCsvLine(lines.get(i));
-                if (parts.length >= 3) {
-                    String email = parts[0].trim();
-                    String username = parts[1].trim();
-                    if (email.toLowerCase().equals(id) || username.toLowerCase().equals(id)) {
-                        return Optional.of(new CsvUserRecord(email, username));
-                    }
-                }
-            }
-        } catch (IOException e) {
-            return Optional.empty();
-        }
-        return Optional.empty();
+    private String dataLine(String email, String username, String password, String pin) {
+        return escapeCsv(email) + "," + escapeCsv(username) + "," + escapeCsv(password) + "," + escapeCsv(pin == null ? "" : pin);
     }
 
     /**
@@ -216,8 +179,178 @@ public class CsvAuthService {
                 Files.writeString(csvPath, "\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
             }
         }
-        String line = escapeCsv(email) + "," + escapeCsv(username) + "," + escapeCsv(password) + "\n";
+        String line = dataLine(email, username, password, "") + "\n";
         Files.writeString(csvPath, line, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+    }
+
+    /**
+     * Returns the stored parent PIN for the account (plain text), or empty if unset.
+     * Matches by canonical username (column 2) or email (column 1), case-insensitive.
+     */
+    public String getStoredPin(String canonicalUsername) {
+        if (canonicalUsername == null || canonicalUsername.isBlank()) {
+            return "";
+        }
+        String key = canonicalUsername.trim().toLowerCase();
+        try {
+            if (!Files.exists(csvPath)) {
+                return "";
+            }
+            List<String> lines = Files.readAllLines(csvPath, StandardCharsets.UTF_8);
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = parseCsvLine(lines.get(i));
+                if (parts.length < 3) {
+                    continue;
+                }
+                String email = parts[0].trim().toLowerCase();
+                String username = parts[1].trim().toLowerCase();
+                if (username.equals(key) || email.equals(key)) {
+                    return parts.length >= 4 ? parts[3].trim() : "";
+                }
+            }
+        } catch (IOException ignored) {
+            return "";
+        }
+        return "";
+    }
+
+    /**
+     * Sets or updates the parent PIN. If no PIN is stored yet, {@code oldPin} is ignored.
+     * If a PIN exists, {@code oldPin} must match it (after trim).
+     *
+     * @return false if user not found, new PIN blank, or existing PIN mismatch
+     */
+    public boolean updateStoredPin(String canonicalUsername, String oldPin, String newPin) {
+        if (canonicalUsername == null || canonicalUsername.isBlank() || newPin == null || newPin.isBlank()) {
+            return false;
+        }
+        String userKey = canonicalUsername.trim().toLowerCase();
+        String trimmedNew = newPin.trim();
+        String old = oldPin == null ? "" : oldPin.trim();
+        try {
+            migrateLegacyCsvIfNeeded();
+            if (!Files.exists(csvPath)) {
+                return false;
+            }
+            List<String> lines = new java.util.ArrayList<>(Files.readAllLines(csvPath, StandardCharsets.UTF_8));
+            if (lines.isEmpty()) {
+                return false;
+            }
+            int rowIndex = -1;
+            String[] foundParts = null;
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = parseCsvLine(lines.get(i));
+                if (parts.length < 3) {
+                    continue;
+                }
+                String email = parts[0].trim().toLowerCase();
+                String username = parts[1].trim().toLowerCase();
+                if (username.equals(userKey) || email.equals(userKey)) {
+                    rowIndex = i;
+                    foundParts = parts;
+                    break;
+                }
+            }
+            if (rowIndex < 0 || foundParts == null) {
+                return false;
+            }
+            String currentPin = foundParts.length >= 4 ? foundParts[3].trim() : "";
+            if (!currentPin.isEmpty() && !currentPin.equals(old)) {
+                return false;
+            }
+            String email = foundParts[0];
+            String username = foundParts[1];
+            String password = foundParts[2];
+            lines.set(rowIndex, dataLine(email, username, password, trimmedNew));
+            Files.writeString(csvPath, String.join("\n", lines) + "\n", StandardCharsets.UTF_8,
+                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Renames the username column for the row matching {@code currentUsername} (username or email),
+     * preserving email, password, and PIN.
+     *
+     * @return empty if successful, or a user-facing error message
+     */
+    public Optional<String> renameUsername(String currentUsername, String newUsername) {
+        if (currentUsername == null || currentUsername.isBlank()) {
+            return Optional.of("No logged-in account.");
+        }
+        if (newUsername == null || newUsername.isBlank()) {
+            return Optional.of("Username cannot be empty.");
+        }
+        String nu = newUsername.trim();
+        if (!USERNAME_RENAME_PATTERN.matcher(nu).matches()) {
+            return Optional.of("Use 1–64 characters: letters, numbers, dots, underscores, or hyphens.");
+        }
+        String key = currentUsername.trim().toLowerCase();
+        if (key.equals(nu.toLowerCase())) {
+            return Optional.empty();
+        }
+        try {
+            migrateLegacyCsvIfNeeded();
+            if (!Files.exists(csvPath)) {
+                return Optional.of("Account file is missing.");
+            }
+            List<String> lines = new java.util.ArrayList<>(Files.readAllLines(csvPath, StandardCharsets.UTF_8));
+            if (lines.size() < 2) {
+                return Optional.of("No accounts found.");
+            }
+            int rowIndex = -1;
+            String[] foundParts = null;
+            for (int i = 1; i < lines.size(); i++) {
+                String line = lines.get(i);
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] parts = parseCsvLine(line);
+                if (parts.length < 3) {
+                    continue;
+                }
+                String email = parts[0].trim().toLowerCase();
+                String username = parts[1].trim().toLowerCase();
+                if (username.equals(key) || email.equals(key)) {
+                    rowIndex = i;
+                    foundParts = parts;
+                    break;
+                }
+            }
+            if (rowIndex < 0 || foundParts == null) {
+                return Optional.of("Account not found in users file.");
+            }
+            String nuLower = nu.toLowerCase();
+            for (int i = 1; i < lines.size(); i++) {
+                if (i == rowIndex) {
+                    continue;
+                }
+                String line = lines.get(i);
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] parts = parseCsvLine(line);
+                if (parts.length < 2) {
+                    continue;
+                }
+                String email = parts[0].trim().toLowerCase();
+                String username = parts[1].trim().toLowerCase();
+                if (email.equals(nuLower) || username.equals(nuLower)) {
+                    return Optional.of("That username is already taken.");
+                }
+            }
+            String email = foundParts[0];
+            String password = foundParts[2];
+            String pin = foundParts.length >= 4 ? foundParts[3] : "";
+            lines.set(rowIndex, dataLine(email, nu, password, pin));
+            Files.writeString(csvPath, String.join("\n", lines) + "\n", StandardCharsets.UTF_8,
+                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+            return Optional.empty();
+        } catch (IOException e) {
+            return Optional.of("Could not save username change.");
+        }
     }
 
     /**
@@ -302,6 +435,42 @@ public class CsvAuthService {
      * Resolves a stable identity key for persistence.
      * Prefers username from CSV so login by email and username map to the same progress file.
      */
+    /**
+     * Looks up the CSV row for the given canonical username (column 2), case-insensitive.
+     *
+     * @param canonicalUsername stable username from {@link #resolveCanonicalIdentity(String)}
+     * @return email and username from the file, or empty if not found
+     */
+    public Optional<CsvUserProfile> lookupProfile(String canonicalUsername) {
+        if (canonicalUsername == null || canonicalUsername.isBlank()) {
+            return Optional.empty();
+        }
+        String key = canonicalUsername.trim().toLowerCase();
+        try {
+            Path pathToRead = csvPath.toAbsolutePath().normalize();
+            if (!Files.exists(pathToRead)) {
+                return Optional.empty();
+            }
+            List<String> lines = Files.readAllLines(pathToRead, StandardCharsets.UTF_8);
+            if (lines.size() < 2) {
+                return Optional.empty();
+            }
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = parseCsvLine(lines.get(i));
+                if (parts.length >= 2) {
+                    String email = parts[0].trim();
+                    String username = parts[1].trim();
+                    if (username.toLowerCase().equals(key)) {
+                        return Optional.of(new CsvUserProfile(email, username));
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            return Optional.empty();
+        }
+        return Optional.empty();
+    }
+
     public String resolveCanonicalIdentity(String usernameOrEmail) {
         if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
             return "";

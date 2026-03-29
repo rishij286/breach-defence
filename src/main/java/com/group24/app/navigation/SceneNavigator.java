@@ -7,12 +7,24 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import com.group24.app.service.MenuMusicPlayer;
+import com.group24.app.service.PlayerSession;
 
+import javafx.animation.Animation;
+import javafx.application.Platform;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Label;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 /**
  * Manages scene navigation and transitions in the JavaFX application.
@@ -48,11 +60,23 @@ public class SceneNavigator {
     private final Stage stage;
     private final Map<SceneType, Scene> scenes = new EnumMap<>(SceneType.class);
     private final MenuMusicPlayer musicPlayer;
+    private final PlayerSession playerSession;
+    private final Map<SceneType, Label> sessionTimerLabels = new EnumMap<>(SceneType.class);
+    private final Map<SceneType, HBox> sessionTimerBars = new EnumMap<>(SceneType.class);
+    private Timeline sessionTicker;
+    private long sessionStartEpochMs;
+    /** After expiry we navigate home once; reset on {@link #startSessionTimer()} / {@link #stopSessionTimer()}. */
+    private boolean sessionLimitHandled;
+    /** Invoked once when session time hits zero (e.g. save gameplay) before navigating home. */
+    private Runnable sessionExpiredSaveHook;
+    /** True after session expiry until {@link #stopSessionTimer()} or a new {@link #startSessionTimer()}. */
+    private volatile boolean sessionPlayBlocked;
     private boolean stageInitialized;
     private SceneType currentSceneType;
     private SceneType previousSceneType;
 
-    private Consumer<SceneType> onAfterNavigate;
+    /** Optional hook after each successful navigation (e.g. resume gameplay-only audio). */
+    private Consumer<SceneType> afterNavigate;
 
     /**
      * @return the primary stage used for navigation
@@ -69,21 +93,22 @@ public class SceneNavigator {
     }
 
     /**
-     * Called after each successful {@link #goTo(SceneType)} (stage shown, music updated).
-     */
-    public void setOnAfterNavigate(Consumer<SceneType> listener) {
-        this.onAfterNavigate = listener;
-    }
-
-    /**
      * Creates a new SceneNavigator for the given stage, with background music support.
      *
      * @param stage       the primary Stage where scenes will be displayed
      * @param musicPlayer the music player to use for menu scenes; must not be {@code null}
      */
-    public SceneNavigator(Stage stage, MenuMusicPlayer musicPlayer) {
+    public SceneNavigator(Stage stage, MenuMusicPlayer musicPlayer, PlayerSession playerSession) {
         this.stage = stage;
         this.musicPlayer = musicPlayer;
+        this.playerSession = playerSession;
+    }
+
+    /**
+     * @param playerSession may be {@code null} (session timer hidden)
+     */
+    public SceneNavigator(Stage stage, MenuMusicPlayer musicPlayer) {
+        this(stage, musicPlayer, null);
     }
 
     /**
@@ -95,7 +120,169 @@ public class SceneNavigator {
      * @param stage the primary Stage where scenes will be displayed
      */
     public SceneNavigator(Stage stage) {
-        this(stage, new MenuMusicPlayer());
+        this(stage, new MenuMusicPlayer(), null);
+    }
+
+    /**
+     * Starts the visible session countdown from {@link PlayerSession#getSessionTimeLimit()}.
+     * Call after successful authentication.
+     */
+    public void startSessionTimer() {
+        sessionPlayBlocked = false;
+        sessionStartEpochMs = System.currentTimeMillis();
+        sessionLimitHandled = false;
+        if (sessionTicker == null) {
+            sessionTicker = new Timeline(new KeyFrame(Duration.seconds(1), e -> refreshSessionTimerText()));
+            sessionTicker.setCycleCount(Animation.INDEFINITE);
+        }
+        refreshSessionTimerText();
+        sessionTicker.play();
+        refreshSessionTimerBarsVisibility();
+    }
+
+    /**
+     * Stops and clears the session clock (e.g. on logout).
+     */
+    public void stopSessionTimer() {
+        sessionPlayBlocked = false;
+        sessionStartEpochMs = 0;
+        sessionLimitHandled = false;
+        if (sessionTicker != null) {
+            sessionTicker.stop();
+        }
+        for (Label label : sessionTimerLabels.values()) {
+            label.setText("");
+            resetTimerLabelStyle(label);
+        }
+        hideAllSessionTimerBars();
+    }
+
+    private static void resetTimerLabelStyle(Label label) {
+        label.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #46E6FF;");
+    }
+
+    private static void warnTimerLabelStyle(Label label) {
+        label.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #FF4D6D;");
+    }
+
+    /**
+     * Parses saved session limit strings (same as Settings combo / progress JSON).
+     */
+    private static int sessionLimitSeconds(PlayerSession session) {
+        if (session == null) {
+            return 30 * 60;
+        }
+        String raw = session.getSessionTimeLimit();
+        if (raw == null || raw.isBlank()) {
+            return 30 * 60;
+        }
+        String v = raw.trim();
+        if ("60 minutes".equals(v)) {
+            return 60 * 60;
+        }
+        if ("90 minutes".equals(v)) {
+            return 90 * 60;
+        }
+        if ("30 minutes".equals(v)) {
+            return 30 * 60;
+        }
+        return 30 * 60;
+    }
+
+    private void refreshSessionTimerText() {
+        if (sessionStartEpochMs <= 0) {
+            return;
+        }
+        int limitSec = sessionLimitSeconds(playerSession);
+        long elapsedSec = (System.currentTimeMillis() - sessionStartEpochMs) / 1000L;
+        long remainingSec = Math.max(0, limitSec - elapsedSec);
+        long h = remainingSec / 3600;
+        long m = (remainingSec % 3600) / 60;
+        long s = remainingSec % 60;
+        String text = String.format("Time left %02d:%02d:%02d", h, m, s);
+        boolean urgent = remainingSec <= 5 * 60 && remainingSec > 0;
+        boolean expired = remainingSec == 0;
+        for (Label label : sessionTimerLabels.values()) {
+            label.setText(text);
+            if (expired || urgent) {
+                warnTimerLabelStyle(label);
+            } else {
+                resetTimerLabelStyle(label);
+            }
+        }
+        if (expired && !sessionLimitHandled) {
+            sessionLimitHandled = true;
+            onSessionTimeExpired();
+        }
+    }
+
+    private void onSessionTimeExpired() {
+        Platform.runLater(() -> {
+            Runnable hook = sessionExpiredSaveHook;
+            if (hook != null) {
+                try {
+                    hook.run();
+                } catch (RuntimeException ignored) {
+                    // Best-effort save; still enforce session end.
+                }
+            }
+            sessionPlayBlocked = true;
+            if (scenes.containsKey(SceneType.HOME)) {
+                goTo(SceneType.HOME);
+            }
+            Alert a = new Alert(AlertType.INFORMATION);
+            a.setTitle("Session limit");
+            a.setHeaderText("Session time limit reached");
+            a.setContentText("You have used your allowed session time for this login. Log out and sign in again to play.");
+            Stage owner = stage;
+            if (owner != null) {
+                a.initOwner(owner);
+            }
+            a.show();
+        });
+    }
+
+    /**
+     * Runs on the JavaFX thread when session time reaches zero, before navigating home (e.g. snapshot + save).
+     */
+    public void setSessionExpiredSaveHook(Runnable hook) {
+        this.sessionExpiredSaveHook = hook;
+    }
+
+    /**
+     * After session expiry, starting gameplay is blocked until logout clears the timer.
+     */
+    public boolean isSessionPlayBlocked() {
+        return sessionPlayBlocked;
+    }
+
+    private void hideAllSessionTimerBars() {
+        for (HBox bar : sessionTimerBars.values()) {
+            bar.setVisible(false);
+            bar.setManaged(false);
+        }
+    }
+
+    private void refreshSessionTimerBarsVisibility() {
+        hideAllSessionTimerBars();
+        if (currentSceneType == null) {
+            return;
+        }
+        boolean show = sessionStartEpochMs > 0
+            && playerSession != null
+            && playerSession.getLoggedInUser() != null
+            && !playerSession.getLoggedInUser().isBlank()
+            && currentSceneType != SceneType.LOGIN
+            && currentSceneType != SceneType.REGISTER;
+        if (show) {
+            HBox bar = sessionTimerBars.get(currentSceneType);
+            if (bar != null) {
+                bar.setVisible(true);
+                bar.setManaged(true);
+            }
+        }
     }
 
     /**
@@ -117,7 +304,23 @@ public class SceneNavigator {
             region.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         }
 
-        Scene scene = new Scene(root, designWidth, designHeight);
+        Label timerLabel = new Label("");
+        timerLabel.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #46E6FF;");
+        HBox timerBar = new HBox(timerLabel);
+        timerBar.setPadding(new Insets(4, 14, 4, 14));
+        timerBar.setStyle("-fx-background-color: rgba(5,10,15,0.92); -fx-border-color: rgba(0,255,209,0.25);"
+            + "-fx-border-width: 0 0 1 0;");
+        timerBar.setVisible(false);
+        timerBar.setManaged(false);
+        sessionTimerLabels.put(sceneType, timerLabel);
+        sessionTimerBars.put(sceneType, timerBar);
+
+        BorderPane shell = new BorderPane();
+        shell.setTop(timerBar);
+        shell.setCenter(root);
+
+        Scene scene = new Scene(shell, designWidth, designHeight);
         scene.setFill(Color.web("#050A0F"));
         scene.getProperties().put(TITLE_KEY, title);
         scenes.put(sceneType, scene);
@@ -161,6 +364,8 @@ public class SceneNavigator {
         }
         stage.show();
 
+        refreshSessionTimerBarsVisibility();
+
         // Start or pause music based on whether this is a menu scene.
         if (MENU_SCENES.contains(sceneType)) {
             musicPlayer.playMenuMusic();
@@ -168,9 +373,18 @@ public class SceneNavigator {
             musicPlayer.stopMenuMusic();
         }
 
-        if (onAfterNavigate != null) {
-            onAfterNavigate.accept(sceneType);
+        if (afterNavigate != null) {
+            afterNavigate.accept(sceneType);
         }
+    }
+
+    /**
+     * Sets a listener invoked after each {@link #goTo(SceneType)} with the destination scene type.
+     *
+     * @param listener callback, or {@code null} to clear
+     */
+    public void setAfterNavigate(Consumer<SceneType> listener) {
+        this.afterNavigate = listener;
     }
 
     /**

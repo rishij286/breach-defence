@@ -43,6 +43,7 @@ public class MissionCardComponent extends StackPane {
 
         applyBaseStyle();
         buildContent();
+        setFocusTraversable(false);
     }
 
     private void applyBaseStyle() {

@@ -5,16 +5,14 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import com.group24.app.game.EndlessModeEngine;
-import com.group24.app.game.GameplayTuning;
 import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionResult;
 import com.group24.app.model.BreachGameplayEngine;
 import com.group24.app.model.GameplayState;
-import com.group24.app.service.KeybindMatch;
+import com.group24.app.service.EndlessGameplayMusicPlayer;
+import com.group24.app.service.MissionGameplayMusicPlayer;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
-import com.group24.app.service.TypingSfx;
-import com.group24.app.service.UiSettingsService;
 
 import javafx.animation.Animation;
 import javafx.animation.AnimationTimer;
@@ -60,6 +58,7 @@ public class GameplayScreen extends StackPane {
     private int endlessStoredBest;
     private PlayerSession endlessSession;
     private ProgressSaveService endlessProgress;
+    private javafx.event.EventHandler<KeyEvent> endlessKeyHandler;
     private Runnable endlessGameOverHomeAction;
     private Label gameOverTitleLabel;
     private Label gameOverSurvivalLabel;
@@ -77,18 +76,12 @@ public class GameplayScreen extends StackPane {
     private Button pauseExitButton;
     private Button completeLevelSaveButton;
     private final ObjectProperty<GameplayState> stateProperty;
+    private final EndlessGameplayMusicPlayer endlessMusic = new EndlessGameplayMusicPlayer();
+    private final MissionGameplayMusicPlayer missionMusic = new MissionGameplayMusicPlayer();
     private final List<AttackLaneView> laneViews = new ArrayList<>();
     private BreachGameplayEngine engine;
     private Consumer<MissionResult> missionResultListener;
     private boolean missionResultPublished;
-
-    private UiSettingsService uiSettingsService;
-    private PlayerSession playerSession;
-
-    public void setUiSettingsService(UiSettingsService ui) {
-        this.uiSettingsService = ui;
-        applyUiSettingsToEngines();
-    }
 
     public GameplayScreen() {
         setStyle("-fx-background-color: " + CyberTheme.BG + ";");
@@ -154,17 +147,6 @@ public class GameplayScreen extends StackPane {
         pauseOverlay.setManaged(false);
         getChildren().add(pauseOverlay);
 
-        shell.setOnMouseClicked(e -> {
-            if (!pauseOverlay.isVisible()) {
-                requestFocus();
-            }
-        });
-        laneArea.setOnMouseClicked(e -> {
-            if (!pauseOverlay.isVisible()) {
-                requestFocus();
-            }
-        });
-
         gameOverOverlay = buildGameOverOverlay();
         gameOverOverlay.setVisible(false);
         gameOverOverlay.setManaged(false);
@@ -174,7 +156,6 @@ public class GameplayScreen extends StackPane {
         stateProperty.addListener((obs, oldState, newState) -> renderState(newState));
 
         engine = BreachGameplayEngine.roundOneDefaults();
-        applyUiSettingsToEngines();
         installInputHandlers();
         startGameLoop();
         syncStateFromEngine();
@@ -188,114 +169,32 @@ public class GameplayScreen extends StackPane {
         });
     }
 
-    private UiSettingsService.UiSettings currentUiSettings() {
-        String u = playerSession != null ? playerSession.getLoggedInUser() : null;
-        if (uiSettingsService != null && u != null && !u.isBlank()) {
-            return uiSettingsService.load(u);
-        }
-        return UiSettingsService.UiSettings.defaults();
-    }
-
-    private void applyUiSettingsToEngines() {
-        UiSettingsService.UiSettings s = currentUiSettings();
-        if (engine != null) {
-            engine.setPowerUpsUiEnabled(s.powerUpsEnabled());
-        }
-        endlessEngine.setPowerUpsUiEnabled(s.powerUpsEnabled());
-    }
-
-    private void tryPowerUpSlot(int slotIndex) {
-        if (endlessModeActive) {
-            if (endlessEngine.tryPowerUp(slotIndex)) {
-                setState(endlessEngine.toGameplayState(endlessStoredBest));
-            }
-        } else if (engine != null && engine.tryPowerUp(slotIndex)) {
-            syncStateFromEngine();
-        }
-    }
-
-    private void playTypingSoundIfNeeded(boolean wrong) {
-        UiSettingsService.UiSettings s = currentUiSettings();
-        if (!s.soundOnKeypress() || s.muteAll()) {
-            return;
-        }
-        double vol = (s.volume() / 100.0) * (s.sfxVolume() / 100.0);
-        TypingSfx.playTyping(wrong, vol);
-    }
-
     private void installInputHandlers() {
+        addEventFilter(KeyEvent.KEY_TYPED, event -> {
+            if (endlessModeActive || pauseOverlay.isVisible() || engine.isGameOver()) {
+                return;
+            }
+            String ch = event.getCharacter();
+            if (ch != null && !ch.isEmpty()) {
+                char c = ch.charAt(0);
+                if (!Character.isISOControl(c)) {
+                    engine.onCharacterTyped(ch);
+                    event.consume();
+                }
+            }
+        });
         addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (pauseOverlay.isVisible() || gameOverOverlay.isVisible()) {
-                return;
-            }
-            UiSettingsService.UiSettings s = currentUiSettings();
-            if (s.powerUpsEnabled()) {
-                if (KeybindMatch.matches(event, s.powerUpKey1())) {
-                    tryPowerUpSlot(0);
-                    event.consume();
-                    return;
-                }
-                if (KeybindMatch.matches(event, s.powerUpKey2())) {
-                    tryPowerUpSlot(1);
-                    event.consume();
-                    return;
-                }
-                if (KeybindMatch.matches(event, s.powerUpKey3())) {
-                    tryPowerUpSlot(2);
-                    event.consume();
-                    return;
-                }
-            }
-            if (endlessModeActive) {
-                if (!endlessEngine.isGameOver() && event.getCode() == KeyCode.BACK_SPACE) {
-                    endlessEngine.handleBackspace();
-                    setState(endlessEngine.toGameplayState(endlessStoredBest));
-                    event.consume();
-                }
-                return;
-            }
-            if (engine.isGameOver()) {
+            if (endlessModeActive || pauseOverlay.isVisible() || engine.isGameOver()) {
                 return;
             }
             if (event.getCode() == KeyCode.BACK_SPACE) {
                 engine.onBackspace();
-                syncStateFromEngine();
                 event.consume();
             } else if (event.getCode() == KeyCode.TAB) {
                 engine.cycleActiveLane();
                 syncStateFromEngine();
                 event.consume();
             }
-        });
-        addEventFilter(KeyEvent.KEY_TYPED, event -> {
-            if (pauseOverlay.isVisible() || gameOverOverlay.isVisible()) {
-                return;
-            }
-            String ch = event.getCharacter();
-            if (ch == null || ch.isEmpty()) {
-                return;
-            }
-            char c = ch.charAt(0);
-            if (Character.isISOControl(c)) {
-                return;
-            }
-            if (endlessModeActive) {
-                if (endlessEngine.isGameOver()) {
-                    return;
-                }
-                endlessEngine.handleTypedChar(c);
-                setState(endlessEngine.toGameplayState(endlessStoredBest));
-                playTypingSoundIfNeeded(endlessEngine.isWrongKeyFeedbackActive());
-                event.consume();
-                return;
-            }
-            if (engine.isGameOver()) {
-                return;
-            }
-            engine.onCharacterTyped(ch);
-            syncStateFromEngine();
-            playTypingSoundIfNeeded(engine.isWrongKeyFlashActive());
-            event.consume();
         });
     }
 
@@ -321,6 +220,7 @@ public class GameplayScreen extends StackPane {
                 boolean over = engine.isGameOver();
                 if (over) {
                     if (engine.isMissionMode()) {
+                        missionMusic.stop();
                         GameplayState state = getState();
                         boolean success = engine.isMissionCompleted();
                         gameOverTitleLabel.setText(success ? "MISSION COMPLETED" : "MISSION FAILED");
@@ -355,48 +255,48 @@ public class GameplayScreen extends StackPane {
      * Resets breach demo and exits Endless Mode.
      */
     public void startDemoMode() {
+        endlessMusic.stop();
+        missionMusic.stop();
         stopEndlessLoop();
         hideGameOverOverlay();
         missionResultPublished = false;
         endlessModeActive = false;
         endlessSession = null;
         endlessProgress = null;
+        removeEndlessKeys();
         engine = BreachGameplayEngine.roundOneDefaults();
-        applyUiSettingsToEngines();
         syncStateFromEngine();
     }
 
     /**
      * Starts a mission with continuous word spawning.
-     *
+     * 
      * @param mission the mission definition (lane count, difficulties, duration)
      * @param availableWords pool of words to spawn during the mission
-     * @param tuning optional Settings-based difficulty; null uses built-in mission defaults
      */
-    public void startMissionMode(MissionDefinition mission, List<String> availableWords, GameplayTuning tuning) {
+    public void startMissionMode(MissionDefinition mission, List<String> availableWords) {
         if (mission == null || availableWords == null || availableWords.isEmpty()) {
             return;
         }
+        endlessMusic.stop();
         stopEndlessLoop();
         hideGameOverOverlay();
         missionResultPublished = false;
         endlessModeActive = false;
         endlessSession = null;
         endlessProgress = null;
-        engine = BreachGameplayEngine.fromMissionDefinition(mission, availableWords, tuning);
-        applyUiSettingsToEngines();
+        removeEndlessKeys();
+        engine = BreachGameplayEngine.fromMissionDefinition(mission, availableWords);
         syncStateFromEngine();
+        missionMusic.play();
         Platform.runLater(this::requestFocus);
     }
 
-    public void startMissionMode(MissionDefinition mission, List<String> availableWords) {
-        startMissionMode(mission, availableWords, null);
-    }
-
-    public void startEndlessMode(PlayerSession session, ProgressSaveService progressSaveService, GameplayTuning tuning) {
+    public void startEndlessMode(PlayerSession session, ProgressSaveService progressSaveService) {
         if (session == null || session.getLoggedInUser() == null || session.getLoggedInUser().isBlank()) {
             return;
         }
+        missionMusic.stop();
         stopEndlessLoop();
         hideGameOverOverlay();
         missionResultPublished = false;
@@ -405,18 +305,13 @@ public class GameplayScreen extends StackPane {
         endlessProgress = progressSaveService;
         endlessStoredBest = progressSaveService.loadBestSurvivalSeconds(session.getLoggedInUser());
         session.setBestSurvivalSeconds(Math.max(session.getBestSurvivalSeconds(), endlessStoredBest));
-        GameplayTuning t = tuning != null ? tuning : GameplayTuning.normal();
-        endlessEngine.setPlayerAttackSpeedScale(t.endlessAttackSpeedScale());
         endlessEngine.reset();
         endlessModeActive = true;
-        applyUiSettingsToEngines();
         setState(endlessEngine.toGameplayState(endlessStoredBest));
+        installEndlessKeys();
         startEndlessLoop();
+        endlessMusic.play();
         Platform.runLater(this::requestFocus);
-    }
-
-    public void startEndlessMode(PlayerSession session, ProgressSaveService progressSaveService) {
-        startEndlessMode(session, progressSaveService, null);
     }
 
     public void setEndlessGameOverHomeAction(Runnable action) {
@@ -437,7 +332,11 @@ public class GameplayScreen extends StackPane {
             success,
             state.score(),
             state.wordsPerMinute(),
-            state.systemIntegrity()
+            state.systemIntegrity(),
+            engine.getTotalCharactersTyped(),
+            engine.getTotalMistakes(),
+            engine.getTotalWordsNeutralized(),
+            engine.getMissionElapsedSeconds()
         ));
         missionResultPublished = true;
     }
@@ -487,12 +386,52 @@ public class GameplayScreen extends StackPane {
         }
     }
 
+    private void installEndlessKeys() {
+        removeEndlessKeys();
+        endlessKeyHandler = event -> {
+            if (!endlessModeActive || pauseOverlay.isVisible() || gameOverOverlay.isVisible()) {
+                return;
+            }
+            if (event.getCode() == KeyCode.BACK_SPACE) {
+                endlessEngine.handleBackspace();
+                setState(endlessEngine.toGameplayState(endlessStoredBest));
+                event.consume();
+                return;
+            }
+            String text = event.getText();
+            if (text != null && !text.isEmpty()) {
+                char c = text.charAt(0);
+                if (Character.isLetterOrDigit(c) || c == '_' || c == '-') {
+                    endlessEngine.handleTypedChar(c);
+                    setState(endlessEngine.toGameplayState(endlessStoredBest));
+                    event.consume();
+                }
+            }
+        };
+        addEventFilter(KeyEvent.KEY_PRESSED, endlessKeyHandler);
+    }
+
+    private void removeEndlessKeys() {
+        if (endlessKeyHandler != null) {
+            removeEventFilter(KeyEvent.KEY_PRESSED, endlessKeyHandler);
+            endlessKeyHandler = null;
+        }
+    }
+
     private void onEndlessGameOver() {
+        endlessMusic.stop();
+        missionMusic.stop();
         stopEndlessLoop();
         endlessModeActive = false;
         int survived = endlessEngine.getSurvivalSecondsInt();
         if (endlessSession != null) {
             endlessSession.recordBestSurvivalSecondsIfBetter(survived);
+            endlessSession.accumulateEndlessRunStats(
+                endlessEngine.computeRunAverageWpm(),
+                endlessEngine.getTotalCharactersTyped(),
+                endlessEngine.getTotalMistakes(),
+                endlessEngine.getWordsNeutralized(),
+                endlessEngine.getSurvivalSeconds());
         }
         setState(endlessEngine.toGameplayState(endlessStoredBest));
         if (endlessSession != null) {
@@ -614,13 +553,52 @@ public class GameplayScreen extends StackPane {
         shell.setEffect(PAUSE_BLUR);
         pauseOverlay.setVisible(true);
         pauseOverlay.setManaged(true);
+        if (endlessModeActive) {
+            endlessMusic.pause();
+        } else if (isMissionGameplayActive()) {
+            missionMusic.pause();
+        }
     }
 
     public void hidePauseOverlay() {
+        hidePauseOverlay(true);
+    }
+
+    /**
+     * @param resumeBackgroundMusic if {@code true} and Endless or Mission mode is active, resumes that BGM
+     *                                (e.g. Resume). Use {@code false} when leaving the gameplay scene (e.g. Settings)
+     *                                so music does not restart under menu music; {@link #notifyNavigatedToGameplay()}
+     *                                restores it on return.
+     */
+    public void hidePauseOverlay(boolean resumeBackgroundMusic) {
         pauseOverlay.setVisible(false);
         pauseOverlay.setManaged(false);
         if (!gameOverOverlay.isVisible()) {
             shell.setEffect(null);
+        }
+        if (resumeBackgroundMusic && endlessModeActive) {
+            endlessMusic.play();
+        } else if (resumeBackgroundMusic && isMissionGameplayActive()) {
+            missionMusic.play();
+        }
+    }
+
+    private boolean isMissionGameplayActive() {
+        return !endlessModeActive && engine != null && engine.isMissionMode();
+    }
+
+    /**
+     * Called when the stage navigates back to the gameplay scene (e.g. from Settings) so endless or mission BGM
+     * can resume if the player is still in that mode and not paused or in game over.
+     */
+    public void notifyNavigatedToGameplay() {
+        if (pauseOverlay.isVisible() || gameOverOverlay.isVisible()) {
+            return;
+        }
+        if (endlessModeActive) {
+            endlessMusic.play();
+        } else if (isMissionGameplayActive()) {
+            missionMusic.play();
         }
     }
 
@@ -704,8 +682,7 @@ public class GameplayScreen extends StackPane {
         Label title = CyberTheme.hudLabel("GAME PAUSED", 24, CyberTheme.CYAN);
         title.setStyle(title.getStyle() + "-fx-letter-spacing: 2.2;");
 
-        Label hint = CyberTheme.metaLabel(
-            "TAB — switch lane  ·  BACKSPACE — clear prefix  ·  F1 / F2 / F3 — power-ups (see Settings)");
+        Label hint = CyberTheme.metaLabel("TAB — switch lane  ·  BACKSPACE — clear prefix");
 
         Button resumeButton = CyberTheme.accentButton("RESUME");
         resumeButton.setMaxWidth(Double.MAX_VALUE);
@@ -762,5 +739,13 @@ public class GameplayScreen extends StackPane {
             }
         };
         timer.start();
+    }
+
+    /**
+     * Releases JavaFX media resources; call from {@link javafx.application.Application#stop()}.
+     */
+    public void disposeAudioResources() {
+        endlessMusic.dispose();
+        missionMusic.dispose();
     }
 }

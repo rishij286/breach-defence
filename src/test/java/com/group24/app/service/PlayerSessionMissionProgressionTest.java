@@ -1,5 +1,7 @@
 package com.group24.app.service;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
@@ -43,8 +45,12 @@ class PlayerSessionMissionProgressionTest {
             90,
             5,
             1,
+            ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT,
             System.currentTimeMillis(),
-            ProgressSaveService.CURRENT_SCHEMA_VERSION
+            ProgressSaveService.CURRENT_SCHEMA_VERSION,
+            0, 0, 0, 0, 0, 0, 0L,
+            List.of(),
+            List.of()
         );
 
         session.applyLoadedProgress(snapshot);

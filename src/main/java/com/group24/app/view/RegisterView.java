@@ -18,6 +18,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.Cursor;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -60,6 +61,7 @@ public class RegisterView extends StackPane {
     private final Label         statusLabel;
     private final Button        registerButton;
     private final Button        backToLoginButton;
+    private final Button        muteMenuMusicButton;
 
     public RegisterView() {
         // ── Root ───────────────────────────────────────────────────────────────
@@ -166,8 +168,21 @@ public class RegisterView extends StackPane {
         transition.play();
 
         StackPane.setAlignment(card, Pos.CENTER);
-    StackPane.setMargin(card, new Insets(46));
+        StackPane.setMargin(card, new Insets(46));
         getChildren().add(card);
+
+        muteMenuMusicButton = new Button("MUTE");
+        muteMenuMusicButton.setFocusTraversable(false);
+        muteMenuMusicButton.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        muteMenuMusicButton.setCursor(Cursor.HAND);
+        CyberTheme.applyMenuMusicMuteButtonStyle(muteMenuMusicButton);
+        StackPane muteLayer = new StackPane();
+        muteLayer.setPickOnBounds(false);
+        muteLayer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        muteLayer.getChildren().add(muteMenuMusicButton);
+        StackPane.setAlignment(muteMenuMusicButton, Pos.TOP_RIGHT);
+        StackPane.setMargin(muteMenuMusicButton, new Insets(32, 44, 0, 0));
+        getChildren().add(muteLayer);
     }
 
     // ── Public API ─────────────────────────────────────────────────────────────
@@ -208,6 +223,10 @@ public class RegisterView extends StackPane {
      * @return the button for navigating back to login
      */
     public Button getBackToLoginButton() { return backToLoginButton; }
+
+    public Button getMuteMenuMusicButton() {
+        return muteMenuMusicButton;
+    }
 
     /**
      * Displays an error message in the status label.

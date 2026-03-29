@@ -144,6 +144,8 @@ public final class EndlessModeEngine {
     private String incorrectLettersBuffer = "";
     private String currentWord;
     private int wordsNeutralized;
+    private int totalCharactersTyped;
+    private int totalMistakes;
     /** Seconds left to show wrong-key feedback in the UI (strict sequential typing). */
     private double wrongKeyFeedbackRemainingSec;
 
@@ -174,6 +176,8 @@ public final class EndlessModeEngine {
         typedIndex = 0;
         incorrectLettersBuffer = "";
         wordsNeutralized = 0;
+        totalCharactersTyped = 0;
+        totalMistakes = 0;
         wrongKeyFeedbackRemainingSec = 0;
         Arrays.fill(powerUpCooldownRemaining, 0.0);
         slowAttackRemainingSec = 0.0;
@@ -321,6 +325,28 @@ public final class EndlessModeEngine {
         return (int) survivalSeconds;
     }
 
+    public double getSurvivalSeconds() {
+        return survivalSeconds;
+    }
+
+    public int getWordsNeutralized() {
+        return wordsNeutralized;
+    }
+
+    public int getTotalCharactersTyped() {
+        return totalCharactersTyped;
+    }
+
+    public int getTotalMistakes() {
+        return totalMistakes;
+    }
+
+    /** Average words per minute for this run (same formula as {@link #toGameplayState(int)}). */
+    public int computeRunAverageWpm() {
+        int sec = getSurvivalSecondsInt();
+        return sec > 0 ? (int) Math.round(wordsNeutralized * 60.0 / sec) : 0;
+    }
+
     public int getDifficultyTier() {
         return difficultyTier;
     }
@@ -351,12 +377,14 @@ public final class EndlessModeEngine {
         }
         if (!incorrectLettersBuffer.isEmpty()) {
             incorrectLettersBuffer += c;
+            totalMistakes++;
             wrongKeyFeedbackRemainingSec = 0.45;
             return false;
         }
         char expect = currentWord.charAt(typedIndex);
         if (Character.toLowerCase(c) == Character.toLowerCase(expect)) {
             wrongKeyFeedbackRemainingSec = 0;
+            totalCharactersTyped++;
             typedIndex++;
             if (typedIndex >= currentWord.length()) {
                 neutralizeThreat();
@@ -364,6 +392,7 @@ public final class EndlessModeEngine {
             return true;
         }
         incorrectLettersBuffer += c;
+        totalMistakes++;
         wrongKeyFeedbackRemainingSec = 0.45;
         return false;
     }
