@@ -3,15 +3,24 @@ package com.group24.app.view;
 import com.group24.app.model.GameplayState;
 
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
+import javafx.scene.shape.Arc;
+import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 
 /**
- * Right-side defended system panel for the gameplay view.
+ * Right-side defended system panel for the gameplay view — industrial rack aesthetic aligned with Breach Defense HUD.
  */
 public class SystemCoreView extends VBox {
     public SystemCoreView() {
@@ -23,79 +32,237 @@ public class SystemCoreView extends VBox {
         setStyle(CyberTheme.panelStyle());
         setEffect(CyberTheme.softGlow());
 
-        getChildren().add(CyberTheme.metaLabel("DEFENDED SYSTEM"));
-        getChildren().add(buildServerPlaceholder());
+        Label header = CyberTheme.metaLabel("DEFENDED SYSTEM");
+        header.setStyle(header.getStyle() + "-fx-letter-spacing: 2.2;");
+        getChildren().add(header);
+        getChildren().add(buildServerRack());
     }
 
     public void applyState(GameplayState state) {
-        // Placeholder view intentionally ignores live state for now.
+        // Visual is decorative; gameplay state can drive LEDs later if needed.
     }
 
-    private StackPane buildServerPlaceholder() {
+    private StackPane buildServerRack() {
         StackPane stack = new StackPane();
+        stack.setAlignment(Pos.CENTER);
         stack.setMinHeight(360);
         stack.setPrefHeight(360);
-        stack.setStyle("-fx-background-color: linear-gradient(to bottom, rgba(3,8,14,0.96), rgba(9,18,28,0.88));"
-            + "-fx-border-color: rgba(0,255,209,0.42);"
-            + "-fx-border-width: 1;");
+        stack.setStyle(
+            "-fx-background-color: linear-gradient(to bottom, rgba(4,10,18,0.98), rgba(8,16,26,0.92));"
+                + "-fx-border-color: rgba(0,255,209,0.38);"
+                + "-fx-border-width: 1;");
 
-        Pane graphic = new Pane();
-        graphic.setPrefSize(170, 320);
-        graphic.setMaxSize(170, 320);
+        Pane rack = new Pane();
+        final double rw = 158;
+        final double rh = 312;
+        rack.setPrefSize(rw, rh);
+        rack.setMaxSize(rw, rh);
 
-        Rectangle body = roundedRect(18, 10, 134, 300, "#464F52", 12);
-        Rectangle leftRail = roundedRect(6, 10, 34, 300, "#353C45", 10);
-        Rectangle topCap = roundedRect(6, 10, 146, 28, "#353C45", 8);
-        Rectangle bottomCap = roundedRect(6, 278, 146, 32, "#353C45", 8);
+        double ox = 0;
+        double oy = 0;
 
-        Rectangle bay1 = roundedRect(28, 48, 118, 42, "#464F52", 8);
-        Rectangle bay2 = roundedRect(28, 102, 118, 42, "#464F52", 8);
-        Rectangle bay3 = roundedRect(28, 156, 118, 42, "#464F52", 8);
-        Rectangle bay4 = roundedRect(28, 210, 118, 42, "#464F52", 8);
+        Rectangle chassis = roundedRect(ox + 8, oy + 6, rw - 16, rh - 12, 14);
+        chassis.setFill(
+            new LinearGradient(
+                0,
+                0,
+                0,
+                1,
+                true,
+                CycleMethod.NO_CYCLE,
+                new Stop(0, Color.web("#1c2836")),
+                new Stop(0.45, Color.web("#121c28")),
+                new Stop(1, Color.web("#0a1018"))));
+        chassis.setStroke(Color.web(CyberTheme.CYAN, 0.22));
+        chassis.setStrokeWidth(1);
+        chassis.setEffect(new DropShadow(16, Color.web(CyberTheme.CYAN, 0.18)));
 
-        Rectangle light1 = roundedRect(40, 56, 72, 18, "#7EC4F4", 5);
-        Rectangle light2 = roundedRect(40, 110, 72, 18, "#7EC4F4", 5);
-        Rectangle sideLight1 = roundedRect(118, 172, 28, 16, "#7EC4F4", 5);
-        Rectangle sideLight2 = roundedRect(118, 226, 28, 16, "#7EC4F4", 5);
+        Rectangle innerBezel = roundedRect(ox + 14, oy + 12, rw - 28, rh - 24, 10);
+        innerBezel.setFill(Color.web("#070d14"));
+        innerBezel.setStroke(Color.web(CyberTheme.CYAN, 0.12));
+        innerBezel.setStrokeWidth(1);
 
-        Circle alertRed = new Circle(88, 169, 9, Color.web("#E03D43"));
-        Circle statusWhite1 = new Circle(118, 169, 9, Color.web("#E8EAEC"));
-        Circle statusWhite2 = new Circle(144, 169, 9, Color.web("#E8EAEC"));
+        double innerLeft = ox + 18;
+        double innerTop = oy + 18;
+        double innerW = rw - 36;
+        double railW = 22;
 
-        graphic.getChildren().addAll(
-            body,
-            leftRail,
-            topCap,
-            bottomCap,
-            bay1,
-            bay2,
-            bay3,
-            bay4,
-            light1,
-            light2,
-            sideLight1,
-            sideLight2,
-            alertRed,
-            statusWhite1,
-            statusWhite2
-        );
+        Rectangle leftRail = roundedRect(innerLeft, innerTop, railW, rh - 36, 6);
+        leftRail.setFill(
+            new LinearGradient(
+                0,
+                0,
+                1,
+                0,
+                true,
+                CycleMethod.NO_CYCLE,
+                new Stop(0, Color.web("#0d141c")),
+                new Stop(1, Color.web("#1a2532"))));
+        leftRail.setStroke(Color.web("#2a3848"));
+        leftRail.setStrokeWidth(1);
 
-        for (int row = 0; row < 2; row++) {
-            for (int col = 0; col < 8; col++) {
-                Rectangle slot = roundedRect(22 + (col * 20), 232 + (row * 24), 12, 14, "#ECEDEF", 3);
-                graphic.getChildren().add(slot);
-            }
-        }
+        rack.getChildren().addAll(chassis, innerBezel, leftRail);
 
-        stack.getChildren().add(graphic);
+        addFingerNotches(rack, innerLeft + railW * 0.5, innerTop + 28, 52);
+
+        double bayLeft = innerLeft + railW + 8;
+        double bayW = innerW - railW - 8;
+        double bayTop = innerTop;
+
+        int gap = 4;
+        double y0 = bayTop;
+        addRackUnit(rack, bayLeft, y0, bayW, 52, "A");
+        y0 += 52 + gap;
+        addRackUnit(rack, bayLeft, y0, bayW, 52, "B");
+        y0 += 52 + gap;
+        addRackUnit(rack, bayLeft, y0, bayW, 64, "C");
+        y0 += 64 + gap;
+        addRackUnit(rack, bayLeft, y0, bayW, 64, "D");
+        y0 += 64 + 6;
+        addIoPanel(rack, bayLeft, y0, bayW, 36);
+
+        addCornerTicks(rack, ox + 10, oy + 8, rw - 20, rh - 16);
+
+        stack.getChildren().add(rack);
         return stack;
     }
 
-    private Rectangle roundedRect(double x, double y, double width, double height, String color, double radius) {
-        Rectangle rectangle = new Rectangle(x, y, width, height);
-        rectangle.setArcWidth(radius);
-        rectangle.setArcHeight(radius);
-        rectangle.setFill(Color.web(color));
-        return rectangle;
+    private static void addCornerTicks(Pane pane, double x, double y, double w, double h) {
+        double len = 14;
+        double t = 1;
+        Color c = Color.web(CyberTheme.CYAN, 0.55);
+        // TL
+        pane.getChildren().addAll(line(x, y, x + len, y, t, c), line(x, y, x, y + len, t, c));
+        // TR
+        pane.getChildren().addAll(line(x + w, y, x + w - len, y, t, c), line(x + w, y, x + w, y + len, t, c));
+        // BL
+        pane.getChildren().addAll(line(x, y + h, x + len, y + h, t, c), line(x, y + h, x, y + h - len, t, c));
+        // BR
+        pane.getChildren().addAll(
+            line(x + w, y + h, x + w - len, y + h, t, c), line(x + w, y + h, x + w, y + h - len, t, c));
+    }
+
+    private static Line line(double x1, double y1, double x2, double y2, double w, Color stroke) {
+        Line l = new Line(x1, y1, x2, y2);
+        l.setStroke(stroke);
+        l.setStrokeWidth(w);
+        return l;
+    }
+
+    private static void addFingerNotches(Pane pane, double centerX, double startY, double totalSpan) {
+        double step = totalSpan / 3.5;
+        for (int i = 0; i < 3; i++) {
+            double cy = startY + i * step;
+            Arc bite = new Arc(centerX, cy, 7, 7, 90, 180);
+            bite.setType(ArcType.ROUND);
+            bite.setFill(Color.web("#070d14"));
+            bite.setStroke(Color.web("#2a3848"));
+            bite.setStrokeWidth(0.75);
+            pane.getChildren().add(bite);
+        }
+    }
+
+    private static void addRackUnit(Pane pane, double x, double y, double w, double h, String tier) {
+        Rectangle shell = roundedRect(x, y, w, h, 8);
+        shell.setFill(
+            new LinearGradient(
+                0,
+                0,
+                0,
+                1,
+                true,
+                CycleMethod.NO_CYCLE,
+                new Stop(0, Color.web("#1e2a38")),
+                new Stop(1, Color.web("#141c26"))));
+        shell.setStroke(Color.web(CyberTheme.CYAN, 0.14));
+        shell.setStrokeWidth(1);
+
+        Rectangle inset = roundedRect(x + 5, y + 6, w - 10, h - 14, 5);
+        inset.setFill(Color.web("#0a1018", 0.92));
+        inset.setStroke(Color.web("#253040"));
+        inset.setStrokeWidth(1);
+
+        pane.getChildren().addAll(shell, inset);
+
+        int ventCount = Math.max(4, (int) (h / 14));
+        double vTop = y + 10;
+        double vW = w - 28;
+        for (int i = 0; i < ventCount; i++) {
+            double vy = vTop + i * ((h - 28.0) / ventCount);
+            Rectangle slit = new Rectangle(x + 9, vy, vW, 2);
+            slit.setArcWidth(2);
+            slit.setArcHeight(2);
+            slit.setFill(Color.web("#050a10"));
+            pane.getChildren().add(slit);
+        }
+
+        boolean coreBand = "C".equals(tier);
+        if (coreBand) {
+            Rectangle band = roundedRect(x + 8, y + h * 0.38, w - 16, 22, 4);
+            band.setFill(Color.web("#0d1520"));
+            band.setStroke(Color.web(CyberTheme.CYAN, 0.35));
+            band.setStrokeWidth(1);
+            pane.getChildren().add(band);
+
+            Rectangle pdu = roundedRect(x + 14, y + h * 0.38 + 5, (w - 28) * 0.45, 12, 3);
+            pdu.setFill(Color.web(CyberTheme.CYAN_SOFT, 0.25));
+            pdu.setStroke(Color.web(CyberTheme.CYAN, 0.4));
+            pdu.setStrokeWidth(0.75);
+            pane.getChildren().add(pdu);
+
+            addLed(pane, x + w - 22, y + h * 0.38 + 11, Color.web(CyberTheme.RED), 0.75);
+            addLed(pane, x + w - 36, y + h * 0.38 + 11, Color.web(CyberTheme.CYAN), 0.55);
+            addLed(pane, x + w - 50, y + h * 0.38 + 11, Color.web(CyberTheme.AMBER), 0.45);
+        } else {
+            Color ledColor =
+                "A".equals(tier)
+                    ? Color.web(CyberTheme.CYAN)
+                    : "B".equals(tier) ? Color.web(CyberTheme.CYAN_SOFT) : Color.web("#6B8FA3");
+            addLed(pane, x + w - 16, y + h * 0.5, ledColor, "A".equals(tier) ? 0.6 : 0.35);
+        }
+    }
+
+    private static void addLed(Pane pane, double cx, double cy, Color fill, double opacity) {
+        Color core = fill.deriveColor(0, 1, 1, opacity);
+        Circle bulb = new Circle(cx, cy, 4.2, core);
+        DropShadow glow = new DropShadow(12, core);
+        glow.setSpread(0.2);
+        bulb.setEffect(glow);
+        pane.getChildren().add(bulb);
+    }
+
+    private static void addIoPanel(Pane pane, double x, double y, double w, double h) {
+        Rectangle back = roundedRect(x, y, w, h, 6);
+        back.setFill(Color.web("#0c131c"));
+        back.setStroke(Color.web(CyberTheme.CYAN, 0.2));
+        back.setStrokeWidth(1);
+        pane.getChildren().add(back);
+
+        int cols = 9;
+        int rows = 2;
+        double padX = 10;
+        double padY = 8;
+        double cellW = (w - padX * 2) / cols;
+        double cellH = (h - padY * 2) / rows;
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                double px = x + padX + col * cellW + cellW * 0.15;
+                double py = y + padY + row * cellH + cellH * 0.12;
+                Rectangle port = new Rectangle(px, py, cellW * 0.7, cellH * 0.65);
+                port.setArcWidth(3);
+                port.setArcHeight(3);
+                port.setFill(Color.web("#151d28"));
+                port.setStroke(Color.web(CyberTheme.CYAN, col % 3 == 0 ? 0.42 : 0.15));
+                port.setStrokeWidth(0.75);
+                pane.getChildren().add(port);
+            }
+        }
+    }
+
+    private static Rectangle roundedRect(double x, double y, double width, double height, double radius) {
+        Rectangle r = new Rectangle(x, y, width, height);
+        r.setArcWidth(radius * 2);
+        r.setArcHeight(radius * 2);
+        return r;
     }
 }

@@ -8,6 +8,10 @@ public record MissionResult(
     boolean success,
     int score,
     int wordsPerMinute,
-    double finalSystemIntegrity
+    double finalSystemIntegrity,
+    int totalCharactersTyped,
+    int totalMistakes,
+    int totalWordsNeutralized,
+    double missionDurationSeconds
 ) {
 }

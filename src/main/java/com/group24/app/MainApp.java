@@ -65,11 +65,7 @@ public class MainApp extends Application {
         TutorialView tutorialView = new TutorialView();
         gameplayScreen = new GameplayScreen();
 
-        navigator.setAfterNavigate(sceneType -> {
-            if (sceneType == SceneType.GAMEPLAY) {
-                gameplayScreen.notifyNavigatedToGameplay();
-            }
-        });
+        // Deferred: afterNavigate is set below after controllers are created.
 
         SettingsController settingsController =
             new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer,
@@ -78,15 +74,16 @@ public class MainApp extends Application {
 
         HomeController homeController =
             new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen,
-                settingsController, tutorialController);
+                settingsController, tutorialController, menuMusicPlayer);
         settingsController.setHomePrepareForShow(homeController::prepareForShow);
         LoginController loginController =
             new LoginController(loginView, navigator, authService, playerSession, progressSaveService,
-                homeController::prepareForShow);
-        RegisterController registerController = new RegisterController(registerView, navigator, authService);
+                menuMusicPlayer, homeController::prepareForShow);
+        RegisterController registerController =
+            new RegisterController(registerView, navigator, authService, menuMusicPlayer);
         PlayerDashboardController playerDashboardController =
             new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
-                gameplayScreen, settingsController);
+                settingsController);
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);
@@ -94,6 +91,20 @@ public class MainApp extends Application {
         Objects.requireNonNull(playerDashboardController);
         Objects.requireNonNull(settingsController);
         Objects.requireNonNull(tutorialController);
+
+        navigator.setAfterNavigate(sceneType -> {
+            if (sceneType == SceneType.GAMEPLAY) {
+                gameplayScreen.notifyNavigatedToGameplay();
+            } else if (sceneType == SceneType.PLAYER_DASHBOARD) {
+                playerDashboardController.prepareForShow();
+            } else if (sceneType == SceneType.HOME) {
+                homeController.prepareForShow();
+            } else if (sceneType == SceneType.LOGIN) {
+                loginController.syncMuteButtonWithPlayer();
+            } else if (sceneType == SceneType.REGISTER) {
+                registerController.syncMuteButtonWithPlayer();
+            }
+        });
 
         gameplayScreen.bindPlayerSession(playerSession);
         gameplayScreen.setEndlessGameOverHomeAction(() -> {

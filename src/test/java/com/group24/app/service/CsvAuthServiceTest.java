@@ -3,6 +3,7 @@ package com.group24.app.service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -166,5 +167,80 @@ class CsvAuthServiceTest {
         assertFalse(authService.updateStoredPin("pat", "wrong", "2222"));
         assertTrue(authService.updateStoredPin("pat", "1111", "2222"));
         assertEquals("2222", authService.getStoredPin("pat"));
+    }
+
+    @Test
+    void resolveCanonicalIdentity_teamAndEmailMapToGroup24() {
+        authService.ensureFileExists();
+        assertEquals("group24", authService.resolveCanonicalIdentity("group24"));
+        assertEquals("group24", authService.resolveCanonicalIdentity("GROUP24@GMAIL.COM"));
+    }
+
+    @Test
+    void resolveCanonicalIdentity_registeredUserByEmailReturnsCsvUsername() throws IOException {
+        authService.ensureFileExists();
+        authService.appendUser("sam@x.com", "sammy", "pw");
+        assertEquals("sammy", authService.resolveCanonicalIdentity("sam@x.com"));
+        assertEquals("sammy", authService.resolveCanonicalIdentity("Sammy"));
+    }
+
+    @Test
+    void resolveCanonicalIdentity_unknownUserReturnsTrimmedInput() {
+        assertEquals("nobody", authService.resolveCanonicalIdentity("  nobody  "));
+    }
+
+    @Test
+    void lookupProfile_returnsRowByUsername() throws IOException {
+        authService.ensureFileExists();
+        authService.appendUser("z@z.com", "zeke", "p");
+        Optional<CsvAuthService.CsvUserProfile> p = authService.lookupProfile("zeke");
+        assertTrue(p.isPresent());
+        assertEquals("z@z.com", p.get().email());
+        assertEquals("zeke", p.get().username());
+    }
+
+    @Test
+    void lookupProfile_blankOrUnknown_empty() throws IOException {
+        authService.ensureFileExists();
+        assertTrue(authService.lookupProfile("").isEmpty());
+        assertTrue(authService.lookupProfile("nope").isEmpty());
+    }
+
+    @Test
+    void renameUsername_successUpdatesUsernameColumn() throws IOException {
+        authService.ensureFileExists();
+        authService.appendUser("r@r.com", "oldname", "pw");
+        assertTrue(authService.renameUsername("oldname", "newname").isEmpty());
+        assertTrue(authService.validateUser("newname", "pw"));
+        assertFalse(authService.validateUser("oldname", "pw"));
+    }
+
+    @Test
+    void renameUsername_sameName_noError() throws IOException {
+        authService.ensureFileExists();
+        authService.appendUser("s@s.com", "same", "pw");
+        assertTrue(authService.renameUsername("same", "same").isEmpty());
+    }
+
+    @Test
+    void renameUsername_invalidNewUsername_returnsMessage() throws IOException {
+        authService.ensureFileExists();
+        authService.appendUser("t@t.com", "tom", "pw");
+        assertTrue(authService.renameUsername("tom", "bad name").isPresent());
+    }
+
+    @Test
+    void renameUsername_duplicateTarget_returnsMessage() throws IOException {
+        authService.ensureFileExists();
+        authService.appendUser("a@a.com", "alice", "p1");
+        authService.appendUser("b@b.com", "bob", "p2");
+        assertTrue(authService.renameUsername("alice", "bob").isPresent());
+    }
+
+    @Test
+    void renameUsername_blankInputs_returnMessages() {
+        authService.ensureFileExists();
+        assertTrue(authService.renameUsername("", "x").isPresent());
+        assertTrue(authService.renameUsername("group24", "").isPresent());
     }
 }

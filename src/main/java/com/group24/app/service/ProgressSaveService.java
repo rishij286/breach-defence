@@ -6,8 +6,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import com.group24.app.game.Achievement;
 
 /**
  * Persists WPM, score, level, high score, best endless survival time, and settings such as
@@ -15,7 +21,19 @@ import java.util.regex.Pattern;
  */
 public class ProgressSaveService {
 
-    public static final int CURRENT_SCHEMA_VERSION = 3;
+    public static final int CURRENT_SCHEMA_VERSION = 6;
+
+    /** Maximum WPM samples stored per user (oldest dropped when exceeded). */
+    public static final int WPM_HISTORY_MAX_POINTS = 200;
+
+    /**
+     * One mission/session WPM sample for the dashboard trend chart.
+     *
+     * @param epochMs wall-clock millis when the mission ended (or was saved)
+     * @param wpm     words per minute for that run
+     */
+    public record WpmHistoryPoint(long epochMs, int wpm) {
+    }
 
     /** Default session time limit label (matches Settings UI combo). */
     public static final String DEFAULT_SESSION_TIME_LIMIT = "30 minutes";
@@ -31,13 +49,52 @@ public class ProgressSaveService {
         int currentMissionNumber,
         String sessionTimeLimit,
         long savedAtEpochMs,
-        int schemaVersion
+        int schemaVersion,
+        int lifetimeTotalCharacters,
+        int lifetimeTotalMistakes,
+        int lifetimeTotalWordsNeutralized,
+        int lifetimeTotalPlayTimeSeconds,
+        int lifetimeBestSessionWpm,
+        int lifetimeMissionsPlayed,
+        long lifetimeWpmSum,
+        List<WpmHistoryPoint> wpmHistory,
+        List<String> achievementsUnlocked
     ) {
         public static ProgressSnapshot defaults(String username) {
             String user = username == null ? "" : username.trim();
             return new ProgressSnapshot(user, 0, 0, "ROUND 1", 0, 0, 0, 1, DEFAULT_SESSION_TIME_LIMIT, 0L,
-                CURRENT_SCHEMA_VERSION);
+                CURRENT_SCHEMA_VERSION, 0, 0, 0, 0, 0, 0, 0L, List.of(), List.of());
         }
+    }
+
+    /**
+     * Loaded progress plus the on-disk file stem (basename without {@code .json}) used for saves.
+     */
+    public record LoadedProgress(ProgressSnapshot snapshot, String storageStem) {
+    }
+
+    static List<WpmHistoryPoint> capWpmHistory(List<WpmHistoryPoint> list) {
+        if (list == null || list.isEmpty()) {
+            return List.of();
+        }
+        if (list.size() <= WPM_HISTORY_MAX_POINTS) {
+            return List.copyOf(list);
+        }
+        return List.copyOf(list.subList(list.size() - WPM_HISTORY_MAX_POINTS, list.size()));
+    }
+
+    static List<String> normalizeAchievementIds(List<String> raw) {
+        if (raw == null || raw.isEmpty()) {
+            return List.of();
+        }
+        ArrayList<String> out = new ArrayList<>();
+        for (String s : raw) {
+            if (s != null && Achievement.isValidId(s.trim()) && !out.contains(s.trim())) {
+                out.add(s.trim());
+            }
+        }
+        Collections.sort(out);
+        return List.copyOf(out);
     }
 
     private static Path resolveProjectRoot() {
@@ -101,9 +158,18 @@ public class ProgressSaveService {
             Math.max(1, current.currentMissionNumber()),
             normalizeSessionTimeLimit(current.sessionTimeLimit()),
             System.currentTimeMillis(),
-            CURRENT_SCHEMA_VERSION
+            CURRENT_SCHEMA_VERSION,
+            current.lifetimeTotalCharacters(),
+            current.lifetimeTotalMistakes(),
+            current.lifetimeTotalWordsNeutralized(),
+            current.lifetimeTotalPlayTimeSeconds(),
+            current.lifetimeBestSessionWpm(),
+            current.lifetimeMissionsPlayed(),
+            current.lifetimeWpmSum(),
+            capWpmHistory(current.wpmHistory()),
+            normalizeAchievementIds(current.achievementsUnlocked())
         );
-        return saveSnapshot(snapshot);
+        return saveSnapshot(snapshot, safeFileName(canonicalUser(username)));
     }
 
     public boolean saveProgress(ProgressSnapshot snapshot) {
@@ -121,9 +187,18 @@ public class ProgressSaveService {
             Math.max(1, snapshot.currentMissionNumber()),
             normalizeSessionTimeLimit(snapshot.sessionTimeLimit()),
             snapshot.savedAtEpochMs() > 0 ? snapshot.savedAtEpochMs() : System.currentTimeMillis(),
-            CURRENT_SCHEMA_VERSION
+            CURRENT_SCHEMA_VERSION,
+            Math.max(0, snapshot.lifetimeTotalCharacters()),
+            Math.max(0, snapshot.lifetimeTotalMistakes()),
+            Math.max(0, snapshot.lifetimeTotalWordsNeutralized()),
+            Math.max(0, snapshot.lifetimeTotalPlayTimeSeconds()),
+            Math.max(0, snapshot.lifetimeBestSessionWpm()),
+            Math.max(0, snapshot.lifetimeMissionsPlayed()),
+            Math.max(0, snapshot.lifetimeWpmSum()),
+            capWpmHistory(snapshot.wpmHistory()),
+            normalizeAchievementIds(snapshot.achievementsUnlocked())
         );
-        return saveSnapshot(normalized);
+        return saveSnapshot(normalized, safeFileName(normalized.username()));
     }
 
     /**
@@ -158,8 +233,60 @@ public class ProgressSaveService {
         return saveProgress(ProgressSnapshot.defaults(canonicalUser(username)));
     }
 
-    private boolean saveSnapshot(ProgressSnapshot snapshot) {
+    /**
+     * Updates the {@code username} field inside the existing progress JSON file for {@code oldUsername};
+     * the on-disk filename stays the same (e.g. {@code group24.json}).
+     *
+     * @return false if the progress file exists but could not be read or written
+     */
+    public boolean renameProgressUsername(String oldUsername, String newUsername) {
+        String oldC = canonicalUser(oldUsername);
+        String newC = canonicalUser(newUsername);
+        if (oldC.isBlank() || newC.isBlank()) {
+            return false;
+        }
+        if (oldC.equalsIgnoreCase(newC)) {
+            return true;
+        }
+        Path oldPath = progressDir.resolve(safeFileName(oldC) + ".json");
+        if (!Files.isRegularFile(oldPath)) {
+            return true;
+        }
+        try {
+            String json = Files.readString(oldPath, StandardCharsets.UTF_8);
+            ProgressSnapshot snap = parseSnapshot(json, newC);
+            ProgressSnapshot renamed = new ProgressSnapshot(
+                newC,
+                snap.wpm(),
+                snap.score(),
+                snap.level(),
+                snap.highScore(),
+                snap.bestSurvivalSeconds(),
+                snap.highestCompletedMission(),
+                snap.currentMissionNumber(),
+                snap.sessionTimeLimit(),
+                snap.savedAtEpochMs(),
+                snap.schemaVersion(),
+                snap.lifetimeTotalCharacters(),
+                snap.lifetimeTotalMistakes(),
+                snap.lifetimeTotalWordsNeutralized(),
+                snap.lifetimeTotalPlayTimeSeconds(),
+                snap.lifetimeBestSessionWpm(),
+                snap.lifetimeMissionsPlayed(),
+                snap.lifetimeWpmSum(),
+                snap.wpmHistory(),
+                normalizeAchievementIds(snap.achievementsUnlocked()));
+            return saveSnapshot(renamed, safeFileName(oldC));
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private boolean saveSnapshot(ProgressSnapshot snapshot, String persistenceStem) {
         if (snapshot == null || snapshot.username() == null || snapshot.username().isBlank()) {
+            return false;
+        }
+        if (persistenceStem == null || persistenceStem.isBlank()) {
             return false;
         }
         try {
@@ -167,7 +294,7 @@ public class ProgressSaveService {
         } catch (IOException e) {
             return false;
         }
-        Path file = progressDir.resolve(safeFileName(snapshot.username()) + ".json");
+        Path file = progressDir.resolve(safeFileName(persistenceStem) + ".json");
         String json = toJson(snapshot);
         try {
             Files.writeString(file, json, StandardCharsets.UTF_8,
@@ -193,14 +320,28 @@ public class ProgressSaveService {
     }
 
     public ProgressSnapshot loadProgress(String canonicalUsername, String... alternateIds) {
+        return loadProgressWithStem(canonicalUsername, alternateIds).snapshot();
+    }
+
+    /**
+     * Like {@link #loadProgress(String, String...)} but also returns the file stem used for persistence
+     * (so the session can keep saving to the same path after an in-place username change).
+     */
+    public LoadedProgress loadProgressWithStem(String canonicalUsername, String... alternateIds) {
         if (canonicalUsername == null || canonicalUsername.isBlank()) {
-            return ProgressSnapshot.defaults("");
+            return new LoadedProgress(ProgressSnapshot.defaults(""), safeFileName(""));
         }
         String canonical = canonicalUser(canonicalUsername);
-        Path canonicalFile = progressDir.resolve(safeFileName(canonical) + ".json");
+        String canonicalStem = safeFileName(canonical);
+        Path canonicalFile = progressDir.resolve(canonicalStem + ".json");
 
-        Path source = canonicalFile;
-        if (!Files.isRegularFile(source) && alternateIds != null) {
+        Path source = null;
+        String persistenceStem = canonicalStem;
+        boolean aliasPathMismatch = false;
+
+        if (Files.isRegularFile(canonicalFile)) {
+            source = canonicalFile;
+        } else if (alternateIds != null) {
             for (String alias : alternateIds) {
                 if (alias == null || alias.isBlank()) {
                     continue;
@@ -208,40 +349,114 @@ public class ProgressSaveService {
                 Path aliasFile = progressDir.resolve(safeFileName(alias.trim()) + ".json");
                 if (Files.isRegularFile(aliasFile)) {
                     source = aliasFile;
+                    aliasPathMismatch = !canonicalFile.equals(aliasFile);
+                    persistenceStem = canonicalStem;
                     break;
                 }
             }
         }
+
+        if (source == null) {
+            try {
+                source = findProgressFileByJsonUsername(canonical, alternateIds);
+            } catch (IOException ignored) {
+                source = null;
+            }
+            if (source != null) {
+                persistenceStem = storageStemFromPath(source);
+                aliasPathMismatch = false;
+            }
+        }
+
         ProgressSnapshot snapshot = ProgressSnapshot.defaults(canonical);
         boolean needsMigrationWrite = false;
 
-        if (Files.isRegularFile(source)) {
+        if (source != null && Files.isRegularFile(source)) {
             try {
                 String content = Files.readString(source, StandardCharsets.UTF_8);
                 snapshot = parseSnapshot(content, canonical);
-                // migrate files from older schema or missing fields to full v2 schema
                 needsMigrationWrite = !hasField(content, "schemaVersion")
                     || !hasField(content, "highestCompletedMission")
                     || !hasField(content, "currentMissionNumber")
                     || !hasField(content, "sessionTimeLimit")
+                    || !hasField(content, "lifetimeTotalCharacters")
+                    || !hasField(content, "wpmHistory")
+                    || !hasField(content, "achievementsUnlocked")
                     || snapshot.schemaVersion() < CURRENT_SCHEMA_VERSION;
             } catch (IOException e) {
                 snapshot = ProgressSnapshot.defaults(canonical);
                 needsMigrationWrite = true;
             }
         } else {
-            // Ensure each logged-in account gets a persisted progress file immediately.
             needsMigrationWrite = true;
         }
 
-        if (!source.equals(canonicalFile)) {
+        if (aliasPathMismatch) {
             needsMigrationWrite = true;
         }
 
         if (needsMigrationWrite) {
-            saveProgress(snapshot);
+            saveSnapshot(snapshot, persistenceStem);
         }
-        return snapshot;
+        return new LoadedProgress(snapshot, persistenceStem);
+    }
+
+    private static String storageStemFromPath(Path file) {
+        String name = file.getFileName().toString();
+        if (name.endsWith(".json")) {
+            return name.substring(0, name.length() - ".json".length());
+        }
+        return name;
+    }
+
+    private Path findProgressFileByJsonUsername(String canonical, String[] alternateIds) throws IOException {
+        if (!Files.isDirectory(progressDir)) {
+            return null;
+        }
+        List<String> identities = new ArrayList<>();
+        identities.add(canonical);
+        if (alternateIds != null) {
+            for (String a : alternateIds) {
+                if (a != null && !a.isBlank()) {
+                    identities.add(a.trim());
+                }
+            }
+        }
+        try (Stream<Path> stream = Files.list(progressDir)) {
+            return stream
+                .filter(p -> p.getFileName().toString().endsWith(".json"))
+                .filter(Files::isRegularFile)
+                .sorted()
+                .filter(p -> {
+                    try {
+                        String json = Files.readString(p, StandardCharsets.UTF_8);
+                        String fileUser = parseStringField(json, "username", "");
+                        for (String id : identities) {
+                            if (id.equalsIgnoreCase(fileUser)) {
+                                return true;
+                            }
+                        }
+                    } catch (IOException ignored) {
+                        return false;
+                    }
+                    return false;
+                })
+                .findFirst()
+                .orElse(null);
+        }
+    }
+
+    private ProgressSnapshot readSnapshotAtPersistenceStem(String canonical, String persistenceStem) {
+        Path file = progressDir.resolve(safeFileName(persistenceStem) + ".json");
+        if (!Files.isRegularFile(file)) {
+            return ProgressSnapshot.defaults(canonical);
+        }
+        try {
+            String content = Files.readString(file, StandardCharsets.UTF_8);
+            return parseSnapshot(content, canonical);
+        } catch (IOException e) {
+            return ProgressSnapshot.defaults(canonical);
+        }
     }
 
     private static final Pattern BEST_SURVIVAL_PATTERN =
@@ -269,9 +484,17 @@ public class ProgressSaveService {
         if (session == null || session.getLoggedInUser() == null || session.getLoggedInUser().isBlank()) {
             return false;
         }
-        ProgressSnapshot existing = loadProgress(session.getLoggedInUser());
+        String canonical = canonicalUser(session.getLoggedInUser());
+        String stem = session.getProgressStorageStem();
+        if (stem == null || stem.isBlank()) {
+            stem = safeFileName(canonical);
+        } else {
+            stem = safeFileName(stem);
+        }
+        ProgressSnapshot existing = readSnapshotAtPersistenceStem(canonical, stem);
+        session.refreshAchievementsFromStats();
         ProgressSnapshot snapshot = new ProgressSnapshot(
-            canonicalUser(session.getLoggedInUser()),
+            canonical,
             session.getLastWpm(),
             session.getLastScore(),
             session.getLastLevel(),
@@ -281,9 +504,18 @@ public class ProgressSaveService {
             Math.max(1, session.getCurrentMissionNumber()),
             normalizeSessionTimeLimit(session.getSessionTimeLimit()),
             System.currentTimeMillis(),
-            CURRENT_SCHEMA_VERSION
+            CURRENT_SCHEMA_VERSION,
+            session.getLifetimeTotalCharacters(),
+            session.getLifetimeTotalMistakes(),
+            session.getLifetimeTotalWordsNeutralized(),
+            session.getLifetimeTotalPlayTimeSeconds(),
+            session.getLifetimeBestSessionWpm(),
+            session.getLifetimeMissionsPlayed(),
+            session.getLifetimeWpmSum(),
+            capWpmHistory(session.getWpmHistory()),
+            normalizeAchievementIds(session.getUnlockedAchievementIds())
         );
-        return saveProgress(snapshot);
+        return saveSnapshot(snapshot, stem);
     }
 
     private static String normalizeSessionTimeLimit(String value) {
@@ -320,8 +552,94 @@ public class ProgressSaveService {
             + "  \"highestCompletedMission\": " + snapshot.highestCompletedMission() + ",\n"
             + "  \"currentMissionNumber\": " + snapshot.currentMissionNumber() + ",\n"
             + "  \"sessionTimeLimit\": \"" + jsonEscape(normalizeSessionTimeLimit(snapshot.sessionTimeLimit())) + "\",\n"
+            + "  \"lifetimeTotalCharacters\": " + snapshot.lifetimeTotalCharacters() + ",\n"
+            + "  \"lifetimeTotalMistakes\": " + snapshot.lifetimeTotalMistakes() + ",\n"
+            + "  \"lifetimeTotalWordsNeutralized\": " + snapshot.lifetimeTotalWordsNeutralized() + ",\n"
+            + "  \"lifetimeTotalPlayTimeSeconds\": " + snapshot.lifetimeTotalPlayTimeSeconds() + ",\n"
+            + "  \"lifetimeBestSessionWpm\": " + snapshot.lifetimeBestSessionWpm() + ",\n"
+            + "  \"lifetimeMissionsPlayed\": " + snapshot.lifetimeMissionsPlayed() + ",\n"
+            + "  \"lifetimeWpmSum\": " + snapshot.lifetimeWpmSum() + ",\n"
+            + "  \"wpmHistory\": " + wpmHistoryToJson(snapshot.wpmHistory()) + ",\n"
+            + "  \"achievementsUnlocked\": " + achievementsUnlockedToJson(snapshot.achievementsUnlocked()) + ",\n"
             + "  \"savedAtEpochMs\": " + snapshot.savedAtEpochMs() + "\n"
             + "}\n";
+    }
+
+    private static String achievementsUnlockedToJson(List<String> ids) {
+        List<String> norm = normalizeAchievementIds(ids);
+        if (norm.isEmpty()) {
+            return "[]";
+        }
+        StringBuilder sb = new StringBuilder("[\n");
+        for (int i = 0; i < norm.size(); i++) {
+            sb.append("    \"").append(jsonEscape(norm.get(i))).append("\"");
+            if (i < norm.size() - 1) {
+                sb.append(",");
+            }
+            sb.append("\n");
+        }
+        sb.append("  ]");
+        return sb.toString();
+    }
+
+    private static String wpmHistoryToJson(List<WpmHistoryPoint> list) {
+        List<WpmHistoryPoint> capped = capWpmHistory(list);
+        if (capped.isEmpty()) {
+            return "[]";
+        }
+        StringBuilder sb = new StringBuilder("[\n");
+        for (int i = 0; i < capped.size(); i++) {
+            WpmHistoryPoint p = capped.get(i);
+            sb.append("    {\"t\": ").append(p.epochMs()).append(", \"w\": ").append(p.wpm()).append("}");
+            if (i < capped.size() - 1) {
+                sb.append(",");
+            }
+            sb.append("\n");
+        }
+        sb.append("  ]");
+        return sb.toString();
+    }
+
+    private static List<WpmHistoryPoint> parseWpmHistory(String json) {
+        int keyIdx = json.indexOf("\"wpmHistory\"");
+        if (keyIdx < 0) {
+            return List.of();
+        }
+        int openBracket = json.indexOf('[', keyIdx);
+        if (openBracket < 0) {
+            return List.of();
+        }
+        int depth = 0;
+        int endBracket = -1;
+        for (int i = openBracket; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (c == '[') {
+                depth++;
+            } else if (c == ']') {
+                depth--;
+                if (depth == 0) {
+                    endBracket = i;
+                    break;
+                }
+            }
+        }
+        if (endBracket <= openBracket) {
+            return List.of();
+        }
+        String inner = json.substring(openBracket + 1, endBracket);
+        List<WpmHistoryPoint> out = new ArrayList<>();
+        Pattern pointPattern = Pattern.compile("\\{\\s*\"t\"\\s*:\\s*(\\d+)\\s*,\\s*\"w\"\\s*:\\s*(\\d+)\\s*\\}");
+        Matcher matcher = pointPattern.matcher(inner);
+        while (matcher.find()) {
+            try {
+                long t = Long.parseLong(matcher.group(1));
+                int w = Integer.parseInt(matcher.group(2));
+                out.add(new WpmHistoryPoint(t, Math.max(0, w)));
+            } catch (NumberFormatException ignored) {
+                // skip malformed point
+            }
+        }
+        return capWpmHistory(out);
     }
 
     private static int parseIntField(String json, String fieldName, int defaultValue) {
@@ -380,11 +698,18 @@ public class ProgressSaveService {
         int highScore = Math.max(0, parseIntField(json, "highScore", 0));
         int bestSurvivalSeconds = Math.max(0, parseIntField(json, "bestSurvivalSeconds", parseBestSurvivalSeconds(json)));
         int highestCompletedMission = Math.max(0, parseIntField(json, "highestCompletedMission", 0));
-        // Normalize currentMissionNumber: should always progress to the next unplayed mission.
-        // If a mission is completed, the next mission is unlocked. Otherwise, stay on the same mission.
         int currentMissionNumber = Math.max(1, highestCompletedMission + 1);
         long savedAtEpochMs = Math.max(0L, parseLongField(json, "savedAtEpochMs", 0L));
         String sessionTimeLimit = parseStringField(json, "sessionTimeLimit", DEFAULT_SESSION_TIME_LIMIT);
+        int lifetimeTotalCharacters = Math.max(0, parseIntField(json, "lifetimeTotalCharacters", 0));
+        int lifetimeTotalMistakes = Math.max(0, parseIntField(json, "lifetimeTotalMistakes", 0));
+        int lifetimeTotalWordsNeutralized = Math.max(0, parseIntField(json, "lifetimeTotalWordsNeutralized", 0));
+        int lifetimeTotalPlayTimeSeconds = Math.max(0, parseIntField(json, "lifetimeTotalPlayTimeSeconds", 0));
+        int lifetimeBestSessionWpm = Math.max(0, parseIntField(json, "lifetimeBestSessionWpm", 0));
+        int lifetimeMissionsPlayed = Math.max(0, parseIntField(json, "lifetimeMissionsPlayed", 0));
+        long lifetimeWpmSum = Math.max(0, parseLongField(json, "lifetimeWpmSum", 0L));
+        List<WpmHistoryPoint> wpmHistory = parseWpmHistory(json);
+        List<String> achievementsUnlocked = parseAchievementsUnlocked(json);
         return new ProgressSnapshot(
             canonicalUsername,
             wpm,
@@ -396,8 +721,52 @@ public class ProgressSaveService {
             currentMissionNumber,
             normalizeSessionTimeLimit(sessionTimeLimit),
             savedAtEpochMs,
-            Math.max(schemaVersion, 1)
+            Math.max(schemaVersion, 1),
+            lifetimeTotalCharacters,
+            lifetimeTotalMistakes,
+            lifetimeTotalWordsNeutralized,
+            lifetimeTotalPlayTimeSeconds,
+            lifetimeBestSessionWpm,
+            lifetimeMissionsPlayed,
+            lifetimeWpmSum,
+            wpmHistory,
+            achievementsUnlocked
         );
+    }
+
+    private static List<String> parseAchievementsUnlocked(String json) {
+        int key = json.indexOf("\"achievementsUnlocked\"");
+        if (key < 0) {
+            return List.of();
+        }
+        int open = json.indexOf('[', key);
+        if (open < 0) {
+            return List.of();
+        }
+        int depth = 0;
+        int end = -1;
+        for (int i = open; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (c == '[') {
+                depth++;
+            } else if (c == ']') {
+                depth--;
+                if (depth == 0) {
+                    end = i;
+                    break;
+                }
+            }
+        }
+        if (end <= open) {
+            return List.of();
+        }
+        String inner = json.substring(open + 1, end);
+        List<String> raw = new ArrayList<>();
+        Matcher m = Pattern.compile("\"([^\"]+)\"").matcher(inner);
+        while (m.find()) {
+            raw.add(m.group(1));
+        }
+        return normalizeAchievementIds(raw);
     }
 
     private static String canonicalUser(String username) {

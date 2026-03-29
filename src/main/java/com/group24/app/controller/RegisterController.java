@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.CsvAuthService;
+import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.view.RegisterView;
 
 import javafx.application.Platform;
@@ -32,6 +33,7 @@ public class RegisterController {
     private final RegisterView view;
     private final SceneNavigator navigator;
     private final CsvAuthService authService;
+    private final MenuMusicPlayer menuMusicPlayer;
 
     /**
      * Creates a new RegisterController and binds view actions.
@@ -40,10 +42,12 @@ public class RegisterController {
      * @param navigator the scene navigator for handling transitions
      * @param authService CSV auth service for duplicate checks and appending users
      */
-    public RegisterController(RegisterView view, SceneNavigator navigator, CsvAuthService authService) {
+    public RegisterController(RegisterView view, SceneNavigator navigator, CsvAuthService authService,
+                              MenuMusicPlayer menuMusicPlayer) {
         this.view = view;
         this.navigator = navigator;
         this.authService = authService;
+        this.menuMusicPlayer = menuMusicPlayer;
         bindActions();
     }
 
@@ -56,6 +60,16 @@ public class RegisterController {
     private void bindActions() {
         view.getRegisterButton().setOnAction(event -> handleRegister());
         view.getBackToLoginButton().setOnAction(event -> navigator.goTo(SceneType.LOGIN));
+        view.getMuteMenuMusicButton().setOnAction(event -> {
+            menuMusicPlayer.toggleMenuMuted();
+            syncMuteButtonWithPlayer();
+        });
+        syncMuteButtonWithPlayer();
+    }
+
+    public void syncMuteButtonWithPlayer() {
+        boolean muted = menuMusicPlayer.isMenuMuted();
+        view.getMuteMenuMusicButton().setText(muted ? "UNMUTE" : "MUTE");
     }
 
     /**

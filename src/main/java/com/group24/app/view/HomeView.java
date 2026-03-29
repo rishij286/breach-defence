@@ -6,18 +6,28 @@ import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import com.group24.app.game.Achievement;
 import com.group24.app.game.MissionMode;
+import com.group24.app.service.PlayerSession;
 
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -26,7 +36,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.text.TextAlignment;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
@@ -61,6 +73,7 @@ public class HomeView extends StackPane {
     private final Button        logoutButton;
     private final Button        settingsButton;
     private final Button        profileButton;
+    private final Button        muteMenuMusicButton;
     private final ProgressBar   overallProgress;
     private final Label         overallPctLabel;
     private final Label         currentWpmLabel;
@@ -69,7 +82,10 @@ public class HomeView extends StackPane {
     private final Label         avgWpmLabel;
     private final Label         accuracyLabel;
     private final Label         totalTimeLabel;
-    private final Pane[]        achievementSlots = new Pane[3];
+    private static final int ACHIEVEMENT_COUNT = Achievement.values().length; // 8
+    private final StackPane[]   achievementIconCells = new StackPane[ACHIEVEMENT_COUNT];
+    private final Label[]       achievementCaptionLabels = new Label[ACHIEVEMENT_COUNT];
+    private Label               achievementSummaryLabel;
 
     public HomeView() {
         setStyle("-fx-background-color: " + BG + ";");
@@ -96,16 +112,23 @@ public class HomeView extends StackPane {
         profileButton       = iconButton("👤");
         settingsButton.setFocusTraversable(false);
         profileButton.setFocusTraversable(false);
+        muteMenuMusicButton = new Button("MUTE");
+        muteMenuMusicButton.setFocusTraversable(false);
+        muteMenuMusicButton.setCursor(Cursor.HAND);
+        CyberTheme.applyMenuMusicMuteButtonStyle(muteMenuMusicButton);
         shell.setTop(buildTopNav());
 
-        usernameLabel     = cyberLabel("OPERATOR_7749", 13, CYAN);
-        highestWpmLabel   = cyberLabel("---",           12, CYAN);
+        usernameLabel     = cyberLabel("—", 13, CYAN);
+        highestWpmLabel   = cyberLabel("0 WPM", 12, CYAN);
         missionsLabel     = cyberLabel("00/00",         12, CYAN);
         missionTitleLabel = cyberLabel("OPERATION: DARK VECTOR", 15, CYAN);
+        missionTitleLabel.setWrapText(true);
+        missionTitleLabel.setMaxWidth(520);
         missionDescLabel  = cyberLabel(
             "Infiltrate the enemy subnet and neutralize all intrusion attempts before the firewall collapses.",
             11, TEXT_MID);
         missionDescLabel.setWrapText(true);
+        missionDescLabel.setMaxWidth(520);
         overallPctLabel   = cyberLabel("0%",     11, CYAN);
         currentWpmLabel   = cyberLabel("## WPM", 10, CYAN);
         bestSessionLabel  = statValueLabel("--- WPM");
@@ -119,7 +142,9 @@ public class HomeView extends StackPane {
             String missionName = "MISSION " + missionNum;
             missionCards[i] = new MissionCardComponent(missionNum, missionName);
         }
-        for (int i = 0; i < 3; i++) achievementSlots[i] = achievementSlot();
+        for (int i = 0; i < ACHIEVEMENT_COUNT; i++) {
+            buildAchievementPreviewColumn(i);
+        }
 
         startMissionButton = primaryButton("▶  PRIMARY: START MISSION");
         startMissionButton.setFocusTraversable(false);
@@ -188,7 +213,45 @@ public class HomeView extends StackPane {
     public Button getLogoutButton()          { return logoutButton; }
     public Button getSettingsButton()        { return settingsButton; }
     public Button getProfileButton()         { return profileButton; }
-    public Pane   getAchievementSlot(int i)  { return achievementSlots[i]; }
+    public Button getMuteMenuMusicButton()   { return muteMenuMusicButton; }
+    public Pane   getAchievementSlot(int i)  { return achievementIconCells[i]; }
+
+    /**
+     * Shows up to the first three unlocked achievements (same order as the player dashboard). Empty slots show locked.
+     */
+    public void refreshAchievementPreview(PlayerSession session) {
+        Set<String> unlocked = (session != null)
+            ? new HashSet<>(session.getUnlockedAchievementIds())
+            : Set.of();
+
+        List<Achievement> all = Achievement.allInDisplayOrder();
+        int unlockedTotal = unlocked.size();
+
+        if (achievementSummaryLabel != null) {
+            achievementSummaryLabel.setText(unlockedTotal + " / " + all.size());
+        }
+
+        for (int i = 0; i < ACHIEVEMENT_COUNT && i < all.size(); i++) {
+            Achievement a = all.get(i);
+            boolean isUnlocked = unlocked.contains(a.id());
+            renderAchievementSlotContent(achievementIconCells[i], isUnlocked ? a : null);
+            Label cap = achievementCaptionLabels[i];
+            if (cap != null) {
+                if (isUnlocked) {
+                    cap.setText(a.title().toUpperCase(Locale.ROOT));
+                    cap.setStyle(achievementCaptionUnlockedStyle());
+                    Tooltip tip = new Tooltip(a.title() + "\n" + a.description());
+                    tip.setWrapText(true);
+                    tip.setMaxWidth(260);
+                    cap.setTooltip(tip);
+                } else {
+                    cap.setText("LOCKED");
+                    cap.setStyle(achievementCaptionLockedStyle());
+                    cap.setTooltip(new Tooltip(a.title() + " — " + a.description()));
+                }
+            }
+        }
+    }
 
     /**
      * Returns the mission card at the given index (0-9).
@@ -273,7 +336,7 @@ public class HomeView extends StackPane {
         blink.play();
 
         nav.getChildren().addAll(logoBox, title, spacer, ping,
-            settingsButton, profileButton);
+            muteMenuMusicButton, settingsButton, profileButton);
         return nav;
     }
 
@@ -282,20 +345,27 @@ public class HomeView extends StackPane {
         body.setPadding(new Insets(12, 14, 10, 14));
         body.setStyle("-fx-background-color: transparent;");
 
-        HBox row1 = new HBox(10);
-        row1.setPrefHeight(300);
+        HBox row1 = new HBox(12);
+        row1.setAlignment(Pos.TOP_LEFT);
+        row1.setFillHeight(true);
 
         VBox leftCol = new VBox(10);
         leftCol.setPrefWidth(195);
         leftCol.setMinWidth(195);
-        leftCol.getChildren().addAll(buildProfileCard(), buildAchievementsCard());
+        leftCol.setMaxWidth(220);
+        leftCol.setFillWidth(true);
+
+        VBox achievementsCard = buildAchievementsCard();
+        VBox.setVgrow(achievementsCard, Priority.ALWAYS);
+        leftCol.getChildren().addAll(buildProfileCard(), achievementsCard);
 
         VBox rightCol = new VBox(10);
         HBox.setHgrow(rightCol, Priority.ALWAYS);
-        rightCol.getChildren().addAll(buildMissionCard(), startMissionButton, buildMissionModeRow());
+        rightCol.setFillWidth(true);
+        rightCol.setMaxWidth(Double.MAX_VALUE);
+        rightCol.getChildren().addAll(buildMissionCard(), buildMissionModeCard());
 
         row1.getChildren().addAll(leftCol, rightCol);
-        VBox.setVgrow(row1, Priority.ALWAYS);
 
         VBox tracker = buildTrackerPanel();
         body.getChildren().addAll(row1, tracker);
@@ -303,66 +373,125 @@ public class HomeView extends StackPane {
     }
 
     private VBox buildProfileCard() {
-        VBox card = new VBox(10);
-        card.setPadding(new Insets(12, 14, 12, 14));
+        VBox card = new VBox(8);
+        card.setPadding(new Insets(10, 14, 10, 14));
         card.setStyle(panelStyle());
         card.setEffect(subtleGlow());
 
-        StackPane avatar = new StackPane();
-        avatar.setPrefSize(72, 72);
-        avatar.setMaxSize(72, 72);
-        avatar.setStyle(
-            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
-            "-fx-background-color: rgba(0,255,209,0.04);"
-        );
-        Label avatarLbl = new Label("[ AVATAR ]");
-        avatarLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 8px; -fx-text-fill: " + TEXT_DIM + ";");
-        avatar.getChildren().add(avatarLbl);
-
-        StackPane avatarWrap = new StackPane(avatar);
-        avatarWrap.setAlignment(Pos.CENTER);
-    
         HBox userBar = new HBox();
         userBar.setAlignment(Pos.CENTER);
-        userBar.setPadding(new Insets(6, 10, 6, 10));
+        userBar.setPadding(new Insets(5, 10, 5, 10));
         userBar.setStyle(
             "-fx-background-color: rgba(0,255,209,0.08);" +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         );
         userBar.getChildren().add(usernameLabel);
 
-        card.getChildren().addAll(sectionHeader("PLAYER PROFILE"), avatarWrap, userBar,
+        card.getChildren().addAll(sectionHeader("PLAYER PROFILE"), userBar,
             statRow("Highest WPM:", highestWpmLabel),
             statRow("Missions:",    missionsLabel));
         return card;
     }
 
-    @SuppressWarnings("ManualArrayToCollectionCopy")
     private VBox buildAchievementsCard() {
-        VBox card = new VBox(10);
-        card.setPadding(new Insets(12, 14, 12, 14));
+        VBox card = new VBox(6);
+        card.setPadding(new Insets(10, 14, 10, 14));
         card.setStyle(panelStyle());
         card.setEffect(subtleGlow());
-        VBox.setVgrow(card, Priority.ALWAYS);
 
-        HBox slots = new HBox(8);
-        slots.setAlignment(Pos.CENTER_LEFT);
-        for (Pane slot : achievementSlots) slots.getChildren().add(slot);
+        HBox titleRow = new HBox(6);
+        titleRow.setAlignment(Pos.CENTER_LEFT);
+        Region titleSpacer = new Region();
+        HBox.setHgrow(titleSpacer, Priority.ALWAYS);
+        achievementSummaryLabel = new Label("0 / 8");
+        achievementSummaryLabel.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 9px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + CYAN + "; -fx-letter-spacing: 0.4;"
+        );
+        titleRow.getChildren().addAll(sectionHeader("ACHIEVEMENTS"), titleSpacer, achievementSummaryLabel);
 
-        card.getChildren().addAll(sectionHeader("ACHIEVEMENTS"), slots);
+        HBox row1 = new HBox(4);
+        row1.setAlignment(Pos.CENTER_LEFT);
+        for (int i = 0; i < 4; i++) {
+            VBox column = achievementPreviewColumn(i);
+            HBox.setHgrow(column, Priority.ALWAYS);
+            row1.getChildren().add(column);
+        }
+
+        HBox row2 = new HBox(4);
+        row2.setAlignment(Pos.CENTER_LEFT);
+        for (int i = 4; i < ACHIEVEMENT_COUNT; i++) {
+            VBox column = achievementPreviewColumn(i);
+            HBox.setHgrow(column, Priority.ALWAYS);
+            row2.getChildren().add(column);
+        }
+
+        VBox grid = new VBox(6, row1, row2);
+        VBox.setVgrow(grid, Priority.ALWAYS);
+
+        card.getChildren().addAll(titleRow, grid);
         return card;
+    }
+
+    private VBox achievementPreviewColumn(int index) {
+        VBox col = new VBox(3);
+        col.setAlignment(Pos.TOP_CENTER);
+        col.setMinWidth(0);
+        col.setMaxWidth(Double.MAX_VALUE);
+        col.setFillWidth(true);
+        StackPane icon = achievementIconCells[index];
+        Label caption = achievementCaptionLabels[index];
+        col.getChildren().addAll(icon, caption);
+        return col;
+    }
+
+    private void buildAchievementPreviewColumn(int index) {
+        StackPane icon = new StackPane();
+        icon.setPrefSize(36, 36);
+        icon.setMinSize(36, 36);
+        icon.setMaxSize(36, 36);
+        icon.setStyle(
+            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
+                + "-fx-background-color: rgba(0,255,209,0.05);"
+        );
+        achievementIconCells[index] = icon;
+
+        Label caption = new Label("LOCKED");
+        caption.setWrapText(true);
+        caption.setMaxWidth(48);
+        caption.setAlignment(Pos.CENTER);
+        caption.setTextAlignment(TextAlignment.CENTER);
+        caption.setStyle(achievementCaptionLockedStyle());
+        List<Achievement> all = Achievement.allInDisplayOrder();
+        if (index < all.size()) {
+            caption.setTooltip(new Tooltip(all.get(index).title() + " — " + all.get(index).description()));
+        }
+        achievementCaptionLabels[index] = caption;
+
+        renderAchievementSlotContent(icon, null);
+    }
+
+    private static String achievementCaptionLockedStyle() {
+        return "-fx-font-family: 'Courier New'; -fx-font-size: 8px; -fx-font-weight: bold;"
+            + "-fx-text-fill: " + TEXT_DIM + "; -fx-letter-spacing: 0.5;";
+    }
+
+    private static String achievementCaptionUnlockedStyle() {
+        return "-fx-font-family: 'Courier New'; -fx-font-size: 8px; -fx-font-weight: bold;"
+            + "-fx-text-fill: " + CYAN + "; -fx-letter-spacing: 0.2;";
     }
 
     private VBox buildMissionCard() {
         VBox card = new VBox(10);
-        card.setPadding(new Insets(12, 16, 12, 16));
+        card.setPadding(new Insets(12, 16, 14, 16));
         card.setStyle(panelStyle());
         card.setEffect(subtleGlow());
-        VBox.setVgrow(card, Priority.ALWAYS);
+        card.setMaxWidth(Double.MAX_VALUE);
 
         StackPane hero = new StackPane();
-        hero.setPrefHeight(110);
-        VBox.setVgrow(hero, Priority.ALWAYS);
+        hero.setPrefHeight(88);
+        hero.setMinHeight(72);
+        hero.setMaxHeight(100);
         hero.setStyle(
             "-fx-background-color: rgba(0,255,209,0.03);" +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
@@ -372,15 +501,36 @@ public class HomeView extends StackPane {
         heroLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-text-fill: " + TEXT_DIM + ";");
         hero.getChildren().add(heroLbl);
 
-        card.getChildren().addAll(sectionHeader("FEATURED MISSION"), hero, missionTitleLabel, missionDescLabel);
+        startMissionButton.setMaxWidth(Double.MAX_VALUE);
+        VBox.setMargin(startMissionButton, new Insets(4, 0, 0, 0));
+
+        card.getChildren().addAll(
+            sectionHeader("FEATURED MISSION"),
+            hero,
+            missionTitleLabel,
+            missionDescLabel,
+            startMissionButton);
         return card;
     }
 
-    private VBox buildMissionModeRow() {
-        VBox row = new VBox(6);
-        row.setMaxWidth(Double.MAX_VALUE);
-        row.getChildren().addAll(sectionHeader("MISSION MODE"), missionModeCombo);
-        return row;
+    private VBox buildMissionModeCard() {
+        VBox card = new VBox(8);
+        card.setPadding(new Insets(12, 16, 14, 16));
+        card.setStyle(panelStyle());
+        card.setEffect(subtleGlow());
+        card.setMaxWidth(Double.MAX_VALUE);
+
+        Label hint = new Label("Story ops use your campaign progress. Endless tests survival; Demo is a sandpit.");
+        hint.setWrapText(true);
+        hint.setMaxWidth(520);
+        hint.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 9px; -fx-text-fill: " + TEXT_MID + ";"
+                + "-fx-line-spacing: 2px;"
+        );
+
+        missionModeCombo.setMaxWidth(Double.MAX_VALUE);
+        card.getChildren().addAll(sectionHeader("MISSION MODE"), hint, missionModeCombo);
+        return card;
     }
 
     private ComboBox<MissionMode> createMissionModeCombo() {
@@ -472,14 +622,27 @@ public class HomeView extends StackPane {
         HBox.setHgrow(overallProgress, Priority.ALWAYS);
         overallRow.getChildren().addAll(overallLbl, overallProgress, overallPctLabel);
 
-        // Build single horizontal row of all 10 mission cards
-        HBox missionsRow = new HBox(8);
+        HBox missionsRow = new HBox(10);
         missionsRow.setAlignment(Pos.CENTER_LEFT);
+        missionsRow.setPadding(new Insets(2, 0, 2, 0));
         for (int i = 0; i < 10; i++) {
             missionsRow.getChildren().add(missionCards[i]);
         }
 
-        HBox statsRow = new HBox(8);
+        ScrollPane missionsScroll = new ScrollPane(missionsRow);
+        missionsScroll.setFitToHeight(true);
+        missionsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        missionsScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        missionsScroll.setMinViewportHeight(108);
+        missionsScroll.setPrefViewportHeight(108);
+        missionsScroll.setMaxWidth(Double.MAX_VALUE);
+        missionsScroll.setStyle(
+            "-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0;"
+        );
+
+        HBox statsRow = new HBox(10);
+        statsRow.setAlignment(Pos.CENTER_LEFT);
+        statsRow.setFillHeight(true);
         statsRow.getChildren().addAll(
             statTile("Best Session", bestSessionLabel),
             statTile("Avg WPM",      avgWpmLabel),
@@ -487,7 +650,7 @@ public class HomeView extends StackPane {
             statTile("Total Time",   totalTimeLabel)
         );
 
-        panel.getChildren().addAll(headerRow, overallRow, missionsRow, statsRow);
+        panel.getChildren().addAll(headerRow, overallRow, missionsScroll, statsRow);
         return panel;
     }
 
@@ -560,18 +723,50 @@ public class HomeView extends StackPane {
         return tile;
     }
 
-    private Pane achievementSlot() {
-        StackPane slot = new StackPane();
-        slot.setPrefSize(52, 52);
-        slot.setMinSize(52, 52);
-        slot.setStyle(
-            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
-            "-fx-background-color: rgba(0,255,209,0.03);"
-        );
-        Label q = new Label("?");
-        q.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 18px; -fx-text-fill: " + TEXT_DIM + ";");
-        slot.getChildren().add(q);
-        return slot;
+    private static void renderAchievementSlotContent(StackPane slot, Achievement unlocked) {
+        slot.getChildren().clear();
+        Label label = new Label();
+        label.setAlignment(Pos.CENTER);
+        label.setTextAlignment(TextAlignment.CENTER);
+        label.setMaxWidth(Double.MAX_VALUE);
+        label.setWrapText(true);
+        StackPane.setAlignment(label, Pos.CENTER);
+        if (unlocked == null) {
+            label.setText("\u25CB");
+            label.setStyle(
+                "-fx-font-family: 'Courier New'; -fx-font-size: 14px; -fx-font-weight: bold;"
+                    + "-fx-text-fill: " + TEXT_DIM + ";"
+            );
+            Tooltip.install(
+                label,
+                new Tooltip("Locked slot — earn the next achievements in roster order. Open your profile for the full grid."));
+        } else {
+            label.setText(homeAchievementIcon(unlocked.id()));
+            label.setStyle("-fx-font-size: 20px;");
+            Tooltip tip = new Tooltip(unlocked.title() + "\n" + unlocked.description());
+            tip.setWrapText(true);
+            tip.setMaxWidth(280);
+            Tooltip.install(label, tip);
+        }
+        slot.getChildren().add(label);
+    }
+
+    /** Same glyph mapping as {@link com.group24.app.view.PlayerDashboardView} achievement icons. */
+    private static String homeAchievementIcon(String achievementId) {
+        if (achievementId == null) {
+            return "\u2605";
+        }
+        return switch (achievementId) {
+            case "first_defense" -> "\uD83C\uDFC6";
+            case "speed_demon" -> "\u26A1";
+            case "sharpshooter" -> "\uD83C\uDFAF";
+            case "master_typer" -> "\u2328";
+            case "campaign_veteran" -> "\uD83D\uDEE1";
+            case "endurance_run" -> "\u23F1";
+            case "dedicated_operator" -> "\uD83D\uDCE1";
+            case "word_hunter" -> "\u2726";
+            default -> "\u2605";
+        };
     }
 
     // ── Buttons ────────────────────────────────────────────────────────────────

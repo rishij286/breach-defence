@@ -1,11 +1,28 @@
 package com.group24.app.view;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import javafx.application.Platform;
+
+import com.group24.app.game.Achievement;
+import com.group24.app.service.PlayerSession;
+import com.group24.app.service.ProgressSaveService;
+
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -47,10 +64,28 @@ public class PlayerDashboardView extends StackPane {
 
     private final Button backToMenuButton;
     private final Button settingsButton;
-    private final Button changeAvatarButton;
     private final Button logoutButton;
-    private Button endlessModeButton;
-    private StackPane achievementsModalOverlay;
+    private Label achievementUnlockedSummaryLabel;
+    private GridPane achievementGrid;
+
+    private Label highestScoreValue;
+    private Label averageWpmValue;
+    private Label typingAccuracyValue;
+    private Label wordsDestroyedValue;
+    private Label totalPlayTimeValue;
+
+    private Label profileUsernameValue;
+    private Label profileEmailValue;
+    private Label lastSaveValue;
+    private Label quickStatAccuracyValue;
+    private Label quickStatBestWpmValue;
+    private Label quickStatWordsValue;
+    private Label quickStatFavoriteModeValue;
+    private Label progressChartFooter;
+
+    private HBox wpmHistoryAxisRow;
+    private Runnable wpmHistoryChartRedraw;
+    private List<ProgressSaveService.WpmHistoryPoint> wpmChartSeries = List.of();
 
     public PlayerDashboardView() {
         setStyle("-fx-background-color: " + BG + ";");
@@ -62,7 +97,6 @@ public class PlayerDashboardView extends StackPane {
         shell.prefWidthProperty().bind(widthProperty().subtract(16));
         shell.prefHeightProperty().bind(heightProperty().subtract(16));
 
-        changeAvatarButton = secondaryButton("Change Avatar");
         logoutButton = dangerButton("LOGOUT");
         backToMenuButton = topNavButton("BACK TO MENU");
         settingsButton = topNavButton("SETTINGS");
@@ -115,9 +149,6 @@ public class PlayerDashboardView extends StackPane {
         left.setMaxHeight(Double.MAX_VALUE);
         HBox.setHgrow(left, Priority.ALWAYS);
 
-        VBox endlessEntry = buildEndlessModeEntry();
-        left.getChildren().add(endlessEntry);
-
         GridPane stats = new GridPane();
         stats.setHgap(6);
         stats.setVgap(6);
@@ -131,10 +162,23 @@ public class PlayerDashboardView extends StackPane {
         c2.setHalignment(HPos.LEFT);
         stats.getColumnConstraints().addAll(c1, c2);
 
-        stats.add(statCard("HIGHEST SCORE", "9,850", "max points"), 0, 0);
-        stats.add(statCard("AVERAGE WPM", "62", "words/min"), 1, 0);
-        stats.add(statCard("TYPING ACCURACY", "94%", "avg accuracy"), 0, 1);
-        stats.add(statCard("WORDS DESTROYED", "8,247", "total words"), 1, 1);
+        highestScoreValue = new Label("---");
+        highestScoreValue.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: " + CYAN + ";");
+        averageWpmValue = new Label("---");
+        averageWpmValue.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: " + CYAN + ";");
+        typingAccuracyValue = new Label("---");
+        typingAccuracyValue.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: " + CYAN + ";");
+        wordsDestroyedValue = new Label("---");
+        wordsDestroyedValue.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: " + CYAN + ";");
+
+        stats.add(statCardWithLabel("HIGHEST SCORE", highestScoreValue, "max points"), 0, 0);
+        stats.add(statCardWithLabel("AVERAGE WPM", averageWpmValue, "words/min"), 1, 0);
+        stats.add(statCardWithLabel("TYPING ACCURACY", typingAccuracyValue, "avg accuracy"), 0, 1);
+        stats.add(statCardWithLabel("WORDS DESTROYED", wordsDestroyedValue, "total words"), 1, 1);
 
         VBox progressPanel = panel(6, 8);
         progressPanel.setMaxWidth(Double.MAX_VALUE);
@@ -148,10 +192,10 @@ public class PlayerDashboardView extends StackPane {
         Label achievementsTitle = sectionTitle("ACHIEVEMENTS");
         Region achievementsSpacer = new Region();
         HBox.setHgrow(achievementsSpacer, Priority.ALWAYS);
-        Label unlocked = dimLabel("12 / 28 unlocked");
-        achievementHeader.getChildren().addAll(achievementsTitle, achievementsSpacer, unlocked);
+        achievementUnlockedSummaryLabel = dimLabel("0 / 8 unlocked");
+        achievementHeader.getChildren().addAll(achievementsTitle, achievementsSpacer, achievementUnlockedSummaryLabel);
 
-        GridPane achievementGrid = new GridPane();
+        achievementGrid = new GridPane();
         achievementGrid.setHgap(6);
         achievementGrid.setVgap(6);
         achievementGrid.setMaxWidth(Double.MAX_VALUE);
@@ -162,20 +206,7 @@ public class PlayerDashboardView extends StackPane {
             achievementGrid.getColumnConstraints().add(col);
         }
 
-        VBox a1 = achievementCard(true, "First Defense", "Complete 1 game");
-        VBox a2 = achievementCard(true, "Speed Demon", "Reach 50 WPM");
-        VBox a3 = achievementCard(true, "Sharpshooter", "95% accuracy");
-        VBox a4 = achievementCard(false, "Master Typer", "Reach 100 WPM");
-
-        achievementGrid.add(a1, 0, 0);
-        achievementGrid.add(a2, 1, 0);
-        achievementGrid.add(a3, 2, 0);
-        achievementGrid.add(a4, 3, 0);
-
-        Button viewAllAchievements = secondaryButton("VIEW ALL ACHIEVEMENTS");
-        viewAllAchievements.setPrefWidth(228);
-        viewAllAchievements.setOnAction(event -> showAllAchievementsModal());
-        achievementsPanel.getChildren().addAll(achievementHeader, achievementGrid, viewAllAchievements);
+        achievementsPanel.getChildren().addAll(achievementHeader, achievementGrid);
 
         left.getChildren().addAll(stats, progressPanel, achievementsPanel);
 
@@ -189,23 +220,6 @@ public class PlayerDashboardView extends StackPane {
         return root;
     }
 
-    private VBox buildEndlessModeEntry() {
-        VBox box = panel(6, 8);
-        box.setMaxWidth(Double.MAX_VALUE);
-        HBox row = new HBox(10);
-        row.setAlignment(Pos.CENTER_LEFT);
-        Label title = sectionTitle("ENDLESS MODE");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        endlessModeButton = secondaryButton("PLAY ENDLESS");
-        endlessModeButton.setPrefWidth(180);
-        row.getChildren().addAll(title, spacer, endlessModeButton);
-        Label hint = dimLabel("Low difficulty at start. Speed and word length increase every 60s. Survive until health reaches 0.");
-        hint.setWrapText(true);
-        box.getChildren().addAll(row, hint);
-        return box;
-    }
-
     private VBox buildProfileSettingsPanel() {
         VBox profilePanel = panel(10, 10);
         profilePanel.setPrefWidth(320);
@@ -214,35 +228,36 @@ public class PlayerDashboardView extends StackPane {
 
         profilePanel.getChildren().add(sectionTitle("PROFILE SETTINGS"));
 
-        StackPane avatar = new StackPane();
-        avatar.setPrefSize(94, 94);
-        avatar.setMaxSize(94, 94);
-        avatar.setStyle(
-            "-fx-border-color: " + BORDER + ";" +
-            "-fx-border-width: 1;" +
-            "-fx-background-color: rgba(0,255,209,0.04);"
-        );
-        avatar.getChildren().add(dimLabel("AVATAR"));
+        profileUsernameValue = new Label("—");
+        styleProfilePrimaryValue(profileUsernameValue);
+        profileEmailValue = new Label("—");
+        styleProfilePrimaryValue(profileEmailValue);
+        profilePanel.getChildren().add(profileReadOnlyField("Username", profileUsernameValue));
+        profilePanel.getChildren().add(profileReadOnlyField("Email Address", profileEmailValue));
 
-        HBox avatarWrap = new HBox(avatar);
-        avatarWrap.setAlignment(Pos.CENTER);
-        HBox avatarBtnWrap = new HBox(changeAvatarButton);
-        avatarBtnWrap.setAlignment(Pos.CENTER);
+        profilePanel.getChildren().add(infoRow("Member Since:", "—"));
+        lastSaveValue = new Label("Never");
+        styleProfileMetaValue(lastSaveValue);
+        profilePanel.getChildren().add(infoRowWithLabel("Last save:", lastSaveValue));
+        totalPlayTimeValue = new Label("0h 0m");
+        styleProfileMetaValue(totalPlayTimeValue);
+        profilePanel.getChildren().add(infoRowWithLabel("Total Play Time:", totalPlayTimeValue));
 
-        profilePanel.getChildren().addAll(avatarWrap, avatarBtnWrap);
-        profilePanel.getChildren().add(inputField("Username", "CyberDefender42"));
-        profilePanel.getChildren().add(inputField("Email Address", "player@email.com"));
-
-        profilePanel.getChildren().add(infoRow("Member Since:", "Jan 15, 2026"));
-        profilePanel.getChildren().add(infoRow("Last Login:", "Mar 7, 2026"));
-        profilePanel.getChildren().add(infoRow("Total Play Time:", "184h 42m"));
+        quickStatAccuracyValue = new Label("—");
+        quickStatBestWpmValue = new Label("—");
+        quickStatWordsValue = new Label("—");
+        quickStatFavoriteModeValue = new Label("Story Ops");
+        styleProfileMetaValue(quickStatAccuracyValue);
+        styleProfileMetaValue(quickStatBestWpmValue);
+        styleProfileMetaValue(quickStatWordsValue);
+        styleProfileMetaValue(quickStatFavoriteModeValue);
 
         VBox quickStats = panel(8, 10);
         quickStats.getChildren().add(sectionTitle("QUICK STATS"));
-        quickStats.getChildren().add(infoRow("Win Rate:", "78%"));
-        quickStats.getChildren().add(infoRow("Best Streak:", "12 games"));
-        quickStats.getChildren().add(infoRow("Favorite Mode:", "Classic"));
-        quickStats.getChildren().add(infoRow("Rank:", "#1,247"));
+        quickStats.getChildren().add(infoRowWithLabel("Accuracy:", quickStatAccuracyValue));
+        quickStats.getChildren().add(infoRowWithLabel("Best WPM:", quickStatBestWpmValue));
+        quickStats.getChildren().add(infoRowWithLabel("Words destroyed:", quickStatWordsValue));
+        quickStats.getChildren().add(infoRowWithLabel("Favorite mode:", quickStatFavoriteModeValue));
 
         Region profileStretch = new Region();
         VBox.setVgrow(profileStretch, Priority.ALWAYS);
@@ -271,6 +286,96 @@ public class PlayerDashboardView extends StackPane {
         return card;
     }
 
+    private VBox statCardWithLabel(String title, Label valueLabel, String sub) {
+        VBox card = panel(4, 7);
+        card.setMaxWidth(Double.MAX_VALUE);
+        card.setPrefHeight(94);
+        card.getChildren().addAll(statCaptionLabel(title), valueLabel, statCaptionLabel(sub));
+        return card;
+    }
+
+    private HBox infoRowWithLabel(String left, Label rightLabel) {
+        HBox row = new HBox();
+        row.setAlignment(Pos.CENTER_LEFT);
+        Label leftLabel = profileCaptionLabel(left);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        row.getChildren().addAll(leftLabel, spacer, rightLabel);
+        return row;
+    }
+
+    /**
+     * Refreshes dashboard stats, profile fields (from session + {@code users.csv} email), and last-save time from progress.
+     */
+    public void refresh(PlayerSession session, ProgressSaveService.ProgressSnapshot progress) {
+        if (session == null) {
+            return;
+        }
+        highestScoreValue.setText(String.format("%,d", session.getLastHighScore()));
+        averageWpmValue.setText(String.valueOf(session.getAverageWpm()));
+        typingAccuracyValue.setText(String.format("%.0f%%", session.getAccuracy()));
+        wordsDestroyedValue.setText(String.format("%,d", session.getLifetimeTotalWordsNeutralized()));
+        double hrs = session.getTotalPlayTimeHours();
+        int totalMinutes = (int) (hrs * 60);
+        int h = totalMinutes / 60;
+        int m = totalMinutes % 60;
+        totalPlayTimeValue.setText(h + "h " + m + "m");
+
+        String user = session.getLoggedInUser();
+        profileUsernameValue.setText(user != null && !user.isBlank() ? user : "—");
+        String mail = session.getLoggedInEmail();
+        profileEmailValue.setText(mail != null && !mail.isBlank() ? mail : "—");
+
+        long savedAt = progress != null ? progress.savedAtEpochMs() : 0L;
+        lastSaveValue.setText(formatProgressTimestamp(savedAt));
+        if (progressChartFooter != null) {
+            progressChartFooter.setText(savedAt > 0
+                ? "Progress last saved: " + formatProgressTimestamp(savedAt)
+                : "Progress last saved: never");
+        }
+
+        quickStatAccuracyValue.setText(String.format("%.0f%%", session.getAccuracy()));
+        quickStatBestWpmValue.setText(session.getLifetimeBestSessionWpm() + " WPM");
+        quickStatWordsValue.setText(String.format("%,d", session.getLifetimeTotalWordsNeutralized()));
+        quickStatFavoriteModeValue.setText("Story Ops");
+
+        wpmChartSeries = new ArrayList<>(session.getWpmHistory());
+        updateWpmHistoryAxisLabels(wpmChartSeries);
+        if (wpmHistoryChartRedraw != null) {
+            wpmHistoryChartRedraw.run();
+        }
+
+        refreshAchievementGrid(session);
+    }
+
+    private void refreshAchievementGrid(PlayerSession session) {
+        if (achievementGrid == null || achievementUnlockedSummaryLabel == null || session == null) {
+            return;
+        }
+        achievementGrid.getChildren().clear();
+        Set<String> unlockedIds = new HashSet<>(session.getUnlockedAchievementIds());
+        List<Achievement> all = Achievement.allInDisplayOrder();
+        int unlockedCount = 0;
+        for (int i = 0; i < all.size(); i++) {
+            Achievement a = all.get(i);
+            boolean unlocked = unlockedIds.contains(a.id()) || a.isUnlocked(session);
+            if (unlocked) {
+                unlockedCount++;
+            }
+            VBox card = achievementCard(unlocked, a.id(), a.title(), a.description());
+            achievementGrid.add(card, i % 4, i / 4);
+        }
+        achievementUnlockedSummaryLabel.setText(unlockedCount + " / 8 unlocked");
+    }
+
+    private static String formatProgressTimestamp(long epochMs) {
+        if (epochMs <= 0) {
+            return "Never";
+        }
+        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
+            .format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()));
+    }
+
     private VBox progressChart() {
         VBox wrapper = panel(4, 6);
         wrapper.setMaxWidth(Double.MAX_VALUE);
@@ -290,20 +395,58 @@ public class PlayerDashboardView extends StackPane {
         chart.widthProperty().addListener((obs, oldV, newV) -> redraw.run());
         chart.heightProperty().addListener((obs, oldV, newV) -> redraw.run());
 
-        HBox monthsRow = new HBox();
-        monthsRow.setAlignment(Pos.CENTER_LEFT);
-        monthsRow.setMaxWidth(Double.MAX_VALUE);
-        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"};
-        for (String month : months) {
-            Label m = dimLabel(month);
+        wpmHistoryChartRedraw = redraw;
+
+        wpmHistoryAxisRow = new HBox();
+        wpmHistoryAxisRow.setAlignment(Pos.CENTER_LEFT);
+        wpmHistoryAxisRow.setMaxWidth(Double.MAX_VALUE);
+        updateWpmHistoryAxisLabels(List.of());
+
+        progressChartFooter = dimLabel("Progress last saved: —");
+        wrapper.getChildren().addAll(chart, wpmHistoryAxisRow, progressChartFooter);
+        return wrapper;
+    }
+
+    private void updateWpmHistoryAxisLabels(List<ProgressSaveService.WpmHistoryPoint> points) {
+        if (wpmHistoryAxisRow == null) {
+            return;
+        }
+        wpmHistoryAxisRow.getChildren().clear();
+        String[] labels = buildWpmHistoryAxisLabels(points);
+        for (String lab : labels) {
+            Label m = dimLabel(lab);
             m.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(m, Priority.ALWAYS);
             m.setAlignment(Pos.CENTER);
-            monthsRow.getChildren().add(m);
+            wpmHistoryAxisRow.getChildren().add(m);
         }
+    }
 
-        wrapper.getChildren().addAll(chart, monthsRow, dimLabel("Account created: January 15, 2026"));
-        return wrapper;
+    private static String[] buildWpmHistoryAxisLabels(List<ProgressSaveService.WpmHistoryPoint> points) {
+        String[] out = new String[7];
+        Arrays.fill(out, "—");
+        if (points == null || points.isEmpty()) {
+            return out;
+        }
+        List<Long> times = new ArrayList<>();
+        for (ProgressSaveService.WpmHistoryPoint p : points) {
+            times.add(p.epochMs());
+        }
+        Collections.sort(times);
+        long t0 = times.get(0);
+        long t1 = times.get(times.size() - 1);
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM d")
+            .withZone(ZoneId.systemDefault());
+        if (t1 <= t0) {
+            out[3] = fmt.format(Instant.ofEpochMilli(t0));
+            return out;
+        }
+        for (int i = 0; i < 7; i++) {
+            double frac = i / 6.0;
+            long t = (long) (t0 + (t1 - t0) * frac);
+            out[i] = fmt.format(Instant.ofEpochMilli(t));
+        }
+        return out;
     }
 
     private void drawProgressChart(Pane chart) {
@@ -329,28 +472,64 @@ public class PlayerDashboardView extends StackPane {
             chart.getChildren().add(grid);
         }
 
-        // Performance trend points normalized to [0..1] within the plot area.
-        double[] xN = {0.00, 0.12, 0.24, 0.36, 0.48, 0.62, 0.76, 0.88, 1.00};
-        double[] yN = {0.72, 0.68, 0.62, 0.56, 0.50, 0.42, 0.35, 0.30, 0.25};
-        for (int i = 0; i < xN.length - 1; i++) {
-            double x1 = left + (xN[i] * plotW);
-            double y1 = top + (yN[i] * plotH);
-            double x2 = left + (xN[i + 1] * plotW);
-            double y2 = top + (yN[i + 1] * plotH);
-            Line segment = new Line(x1, y1, x2, y2);
+        List<ProgressSaveService.WpmHistoryPoint> series = wpmChartSeries == null
+            ? List.of()
+            : new ArrayList<>(wpmChartSeries);
+        series.sort(Comparator.comparingLong(ProgressSaveService.WpmHistoryPoint::epochMs));
+
+        if (series.isEmpty()) {
+            Label hint = dimLabel("Complete missions to plot WPM over time");
+            chart.getChildren().add(hint);
+            Platform.runLater(() -> {
+                hint.applyCss();
+                double tw = hint.prefWidth(-1);
+                hint.setLayoutX(left + Math.max(0, (plotW - tw) / 2));
+                hint.setLayoutY(top + plotH / 2);
+            });
+            return;
+        }
+
+        long tMin = series.get(0).epochMs();
+        long tMax = series.get(series.size() - 1).epochMs();
+        if (tMax <= tMin) {
+            tMax = tMin + 1;
+        }
+
+        int wMin = series.stream().mapToInt(ProgressSaveService.WpmHistoryPoint::wpm).min().orElse(0);
+        int wMax = series.stream().mapToInt(ProgressSaveService.WpmHistoryPoint::wpm).max().orElse(0);
+        double yLow = Math.max(0, wMin * 0.9);
+        double yHigh = wMax <= wMin ? wMin + 10 : wMax * 1.1;
+        if (yHigh - yLow < 5) {
+            yHigh = yLow + 5;
+        }
+
+        for (int i = 0; i < series.size() - 1; i++) {
+            ProgressSaveService.WpmHistoryPoint a = series.get(i);
+            ProgressSaveService.WpmHistoryPoint b = series.get(i + 1);
+            double x1 = left + ((a.epochMs() - tMin) / (double) (tMax - tMin)) * plotW;
+            double x2 = left + ((b.epochMs() - tMin) / (double) (tMax - tMin)) * plotW;
+            double yn1 = top + (1.0 - (a.wpm() - yLow) / (yHigh - yLow)) * plotH;
+            double yn2 = top + (1.0 - (b.wpm() - yLow) / (yHigh - yLow)) * plotH;
+            yn1 = clamp(yn1, top, top + plotH);
+            yn2 = clamp(yn2, top, top + plotH);
+            Line segment = new Line(x1, yn1, x2, yn2);
             segment.setStroke(Color.web(CYAN, 0.9));
             segment.setStrokeWidth(2.0);
             chart.getChildren().add(segment);
         }
-        for (int i = 0; i < xN.length; i++) {
-            double x = left + (xN[i] * plotW);
-            double y = top + (yN[i] * plotH);
-            Circle dot = new Circle(x, y, 2.7, Color.web(CYAN));
-            chart.getChildren().add(dot);
+        for (ProgressSaveService.WpmHistoryPoint p : series) {
+            double x = left + ((p.epochMs() - tMin) / (double) (tMax - tMin)) * plotW;
+            double yn = top + (1.0 - (p.wpm() - yLow) / (yHigh - yLow)) * plotH;
+            yn = clamp(yn, top, top + plotH);
+            chart.getChildren().add(new Circle(x, yn, 2.7, Color.web(CYAN)));
         }
     }
 
-    private VBox achievementCard(boolean unlocked, String title, String subtitle) {
+    private static double clamp(double v, double lo, double hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    private VBox achievementCard(boolean unlocked, String achievementId, String title, String subtitle) {
         VBox card = new VBox(4);
         card.setAlignment(Pos.CENTER);
         card.setPadding(new Insets(5));
@@ -365,7 +544,7 @@ public class PlayerDashboardView extends StackPane {
             "-fx-background-color: " + (unlocked ? "rgba(0,255,209,0.10);" : "rgba(74,122,138,0.20);")
         );
 
-        Label icon = new Label(achievementIcon(title, unlocked));
+        Label icon = new Label(achievementIcon(achievementId, unlocked));
         icon.setStyle("-fx-font-size: 20px; -fx-text-fill: " + (unlocked ? CYAN : TEXT_MID) + ";");
 
         Label t = new Label(title);
@@ -395,31 +574,32 @@ public class PlayerDashboardView extends StackPane {
         return card;
     }
 
-    private String achievementIcon(String title, boolean unlocked) {
+    private String achievementIcon(String achievementId, boolean unlocked) {
         if (!unlocked) {
             return "🔒";
         }
-        return switch (title) {
-            case "First Defense" -> "🏆";
-            case "Speed Demon" -> "⚡";
-            case "Sharpshooter" -> "🎯";
+        if (achievementId == null) {
+            return "⭐";
+        }
+        return switch (achievementId) {
+            case "first_defense" -> "🏆";
+            case "speed_demon" -> "⚡";
+            case "sharpshooter" -> "🎯";
+            case "master_typer" -> "⌨";
+            case "campaign_veteran" -> "🛡";
+            case "endurance_run" -> "⏱";
+            case "dedicated_operator" -> "📡";
+            case "word_hunter" -> "✦";
             default -> "⭐";
         };
     }
 
-    private VBox inputField(String labelText, String value) {
+    private VBox profileReadOnlyField(String labelText, Label valueLabel) {
         VBox box = new VBox(5);
         Label label = profileCaptionLabel(labelText);
 
         Rectangle field = new Rectangle(270, 34, Color.web("#122033"));
         field.setStroke(Color.web(BORDER));
-
-        Label valueLabel = new Label(value);
-        valueLabel.setStyle(
-            "-fx-font-family: 'Courier New';" +
-            "-fx-font-size: 15px;" +
-            "-fx-text-fill: " + CYAN + ";"
-        );
 
         StackPane fieldWrap = new StackPane(field, valueLabel);
         fieldWrap.setAlignment(Pos.CENTER_LEFT);
@@ -427,6 +607,23 @@ public class PlayerDashboardView extends StackPane {
 
         box.getChildren().addAll(label, fieldWrap);
         return box;
+    }
+
+    private static void styleProfilePrimaryValue(Label valueLabel) {
+        valueLabel.setStyle(
+            "-fx-font-family: 'Courier New';" +
+            "-fx-font-size: 15px;" +
+            "-fx-text-fill: " + CYAN + ";"
+        );
+    }
+
+    private static void styleProfileMetaValue(Label valueLabel) {
+        valueLabel.setStyle(
+            "-fx-font-family: 'Courier New';" +
+            "-fx-font-size: 14px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " + TEXT_MID + ";"
+        );
     }
 
     private HBox infoRow(String left, String right) {
@@ -499,22 +696,6 @@ public class PlayerDashboardView extends StackPane {
         return label;
     }
 
-    private Button secondaryButton(String text) {
-        Button button = new Button(text);
-        button.setStyle(
-            "-fx-background-color: rgba(0,255,209,0.08);" +
-            "-fx-border-color: " + BORDER + ";" +
-            "-fx-border-width: 1;" +
-            "-fx-text-fill: " + TEXT_MID + ";" +
-            "-fx-font-family: 'Courier New';" +
-            "-fx-font-size: 13px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-padding: 9 14 9 14;"
-        );
-        button.setMaxWidth(Double.MAX_VALUE);
-        return button;
-    }
-
     private Button topNavButton(String text) {
         Button button = new Button(text);
         button.setStyle(TOP_NAV_BUTTON_STYLE);
@@ -545,111 +726,8 @@ public class PlayerDashboardView extends StackPane {
         return settingsButton;
     }
 
-    public Button getChangeAvatarButton() {
-        return changeAvatarButton;
-    }
-
     public Button getLogoutButton() {
         return logoutButton;
-    }
-
-    public Button getEndlessModeButton() {
-        return endlessModeButton;
-    }
-
-    private void showAllAchievementsModal() {
-        if (achievementsModalOverlay != null && getChildren().contains(achievementsModalOverlay)) {
-            return;
-        }
-
-        StackPane overlay = new StackPane();
-        overlay.setStyle("-fx-background-color: rgba(5,10,15,0.82);");
-        overlay.setPickOnBounds(true);
-
-        VBox modal = panel(10, 14);
-        modal.setMaxWidth(950);
-        modal.prefWidthProperty().bind(widthProperty().multiply(0.84));
-        modal.setMaxHeight(640);
-
-        HBox header = new HBox(10);
-        header.setAlignment(Pos.CENTER_LEFT);
-        Label title = sectionTitle("ALL ACHIEVEMENTS");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        Button close = secondaryButton("CLOSE");
-        close.setPrefWidth(110);
-        close.setOnAction(event -> hideAchievementsModal());
-        header.getChildren().addAll(title, spacer, close);
-
-        Label subtitle = profileCaptionLabel("Showing 16 placeholder achievements in a 4 x 4 grid.");
-
-        GridPane allGrid = new GridPane();
-        allGrid.setHgap(10);
-        allGrid.setVgap(10);
-        allGrid.setMaxWidth(Double.MAX_VALUE);
-        for (int i = 0; i < 4; i++) {
-            ColumnConstraints col = new ColumnConstraints();
-            col.setPercentWidth(25);
-            col.setHgrow(Priority.ALWAYS);
-            allGrid.getColumnConstraints().add(col);
-        }
-
-        String[][] placeholders = {
-            {"First Defense", "Complete 1 game"},
-            {"Speed Demon", "Reach 50 WPM"},
-            {"Sharpshooter", "95% accuracy"},
-            {"Master Typer", "Reach 100 WPM"},
-            {"Defender", "Win 100 games"},
-            {"Elite Guard", "Score 10,000"},
-            {"Perfectionist", "100% accuracy"},
-            {"Word Slayer", "50,000 words"},
-            {"Firewall Novice", "Block 250 attacks"},
-            {"Packet Hunter", "Catch 500 packets"},
-            {"Night Shift", "Play after midnight"},
-            {"Unbroken", "No misses in a wave"},
-            {"Data Sentinel", "Survive 20 waves"},
-            {"Cipher Ace", "Decode 300 words"},
-            {"Relay Runner", "Finish 25 sessions"},
-            {"Legend", "Complete all objectives"}
-        };
-
-        for (int i = 0; i < placeholders.length; i++) {
-            boolean unlocked = i < 8;
-            VBox card = achievementCard(unlocked, placeholders[i][0], placeholders[i][1]);
-            int col = i % 4;
-            int row = i / 4;
-            allGrid.add(card, col, row);
-        }
-
-        ScrollPane scrollPane = new ScrollPane(allGrid);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        scrollPane.setStyle(
-            "-fx-background: transparent;" +
-            "-fx-background-color: transparent;" +
-            "-fx-border-color: " + BORDER + ";" +
-            "-fx-border-width: 1;"
-        );
-
-        modal.getChildren().addAll(header, subtitle, scrollPane);
-
-        overlay.getChildren().add(modal);
-        overlay.setOnMouseClicked(event -> {
-            if (event.getTarget() == overlay) {
-                hideAchievementsModal();
-            }
-        });
-
-        achievementsModalOverlay = overlay;
-        getChildren().add(overlay);
-    }
-
-    private void hideAchievementsModal() {
-        if (achievementsModalOverlay != null) {
-            getChildren().remove(achievementsModalOverlay);
-            achievementsModalOverlay = null;
-        }
     }
 
     private Pane buildShieldMini() {

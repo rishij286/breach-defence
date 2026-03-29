@@ -1,6 +1,7 @@
 package com.group24.app.controller;
 
 import java.util.Objects;
+import java.util.Optional;
 
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
@@ -123,7 +124,6 @@ public class SettingsController {
         view.getLogoutButton().setOnAction(event -> handleLogout());
         view.getResetDefaultsButton().setOnAction(event -> handleResetDefaults());
         view.getChangeUsernameButton().setOnAction(event -> handleChangeUsername());
-        view.getResetAccountButton().setOnAction(event -> handleResetAccount());
         view.getChangePinButton().setOnAction(event -> handleChangePin());
     }
 
@@ -227,39 +227,43 @@ public class SettingsController {
     }
 
     private void handleChangeUsername() {
-        view.showNotice(
-            "Username",
-            "Your username is tied to your login account. To use a different name, log out from the home "
-                + "menu and sign in with another account.");
-    }
-
-    private void handleResetAccount() {
-        String user = playerSession.getLoggedInUser();
-        if (user == null || user.isBlank()) {
-            view.showNotice("Reset account", "No logged-in account to reset.");
+        String current = playerSession.getLoggedInUser();
+        if (current == null || current.isBlank()) {
+            view.showNotice("Username", "Log in to change your username.");
+            return;
+        }
+        String desired = view.getUsernameField().getText().trim();
+        if (desired.isEmpty()) {
+            view.showNotice("Username", "Username cannot be empty.");
+            return;
+        }
+        if (desired.equalsIgnoreCase(current)) {
+            view.showInfo("Username unchanged.");
             return;
         }
 
-        view.showConfirm(
-            "Reset account",
-            "This will erase all saved progress for this account, including typing stats, mission progress, and last saved values. Continue?",
-            "RESET ALL",
-            () -> {
-                boolean reset = progressSaveService.resetProgress(user);
-                playerSession.setLoggedInUser(user);
-                playerSession.applyLoadedProgress(progressSaveService.loadProgress(user));
-                view.resetControlsToDefaults(user);
-                applyMenuMusicVolumeFromControls();
-                baselineSettings = captureCurrentSettings();
-                refreshHomeIfAvailable();
+        Optional<String> csvError = authService.renameUsername(current, desired);
+        if (csvError.isPresent()) {
+            view.showNotice("Username", csvError.get());
+            return;
+        }
 
-                if (reset) {
-                    view.showNotice("Reset account", "All saved progress and stats were reset for this account.");
-                } else {
-                    view.showNotice("Reset account", "Unable to reset account data right now. Please try again.");
-                }
+        if (!progressSaveService.renameProgressUsername(current, desired)) {
+            Optional<String> rollback = authService.renameUsername(desired, current);
+            if (rollback.isPresent()) {
+                view.showNotice("Username", "Could not move saved progress and could not fully undo. Check users.csv.");
+            } else {
+                view.showNotice("Username", "Could not move saved progress. Username was reverted.");
             }
-        );
+            return;
+        }
+
+        playerSession.replaceLoggedInUsername(desired);
+        progressSaveService.save(playerSession);
+        view.getUsernameField().setText(desired);
+        baselineSettings = captureCurrentSettings();
+        refreshHomeIfAvailable();
+        view.showInfo("Username updated in users.csv.");
     }
 
     private void handleChangePin() {

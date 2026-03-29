@@ -10,6 +10,8 @@ import com.group24.app.model.GameplayState;
 
 class EndlessModeEngineTest {
 
+    private static final double DIFFICULTY_INTERVAL = 60.0;
+
     private static GameplayState.WordTargetState resetUntilWordAtLeast(EndlessModeEngine engine, int minLength) {
         for (int i = 0; i < 50; i++) {
             engine.reset();
@@ -76,5 +78,108 @@ class EndlessModeEngineTest {
         engine.handleBackspace();
         GameplayState afterCorrectBackspace = engine.toGameplayState(0);
         assertEquals(0, afterCorrectBackspace.lanes().get(0).words().get(0).highlightPrefixLength());
+    }
+
+    @Test
+    void resetStartsFullHealthAndZeroSurvival() {
+        EndlessModeEngine engine = new EndlessModeEngine();
+        engine.reset();
+        assertFalse(engine.isGameOver());
+        assertEquals(0, engine.getSurvivalSecondsInt());
+        assertEquals(0, engine.getDifficultyTier());
+        assertEquals("LOW", engine.threatLevelLabel());
+    }
+
+    @Test
+    void tickAdvancesSurvivalAndCanBreach() {
+        EndlessModeEngine engine = new EndlessModeEngine();
+        engine.reset();
+        engine.tick(5.0);
+        assertTrue(engine.getSurvivalSeconds() >= 5.0 - 1e-9);
+        double secToBreach = engine.getSecondsUntilWordBreach();
+        assertTrue(secToBreach > 0);
+        engine.tick(secToBreach + 0.5);
+        assertEquals(2, engine.toGameplayState(0).threatsRemaining());
+    }
+
+    @Test
+    void threeBreachesEndsRun() {
+        EndlessModeEngine engine = new EndlessModeEngine();
+        engine.reset();
+        for (int i = 0; i < 3; i++) {
+            double w = engine.getSecondsUntilWordBreach();
+            engine.tick(w + 0.1);
+        }
+        assertTrue(engine.isGameOver());
+        assertEquals(0, engine.toGameplayState(0).threatsRemaining());
+    }
+
+    @Test
+    void tickEverySixtySecondsRaisesDifficultyTier() {
+        EndlessModeEngine engine = new EndlessModeEngine();
+        engine.reset();
+        assertFalse(engine.tick(59.0));
+        assertTrue(engine.tick(1.5));
+        assertEquals(1, engine.getDifficultyTier());
+        assertEquals("MEDIUM", engine.threatLevelLabel());
+        assertTrue(engine.getSecondsUntilNextDifficulty() <= DIFFICULTY_INTERVAL + 1e-6);
+    }
+
+    @Test
+    void completingWordIncrementsNeutralizedAndResetsProgress() {
+        EndlessModeEngine engine = new EndlessModeEngine();
+        engine.reset();
+        GameplayState.WordTargetState word = resetUntilWordAtLeast(engine, 1);
+        String target = word.text();
+        for (char c : target.toCharArray()) {
+            assertTrue(engine.handleTypedChar(c));
+        }
+        assertEquals(1, engine.getWordsNeutralized());
+        assertEquals(0.0, engine.toGameplayState(0).lanes().get(0).words().get(0).position01(), 1e-9);
+    }
+
+    @Test
+    void computeRunAverageWpmUsesWordsOverElapsedSeconds() {
+        EndlessModeEngine engine = new EndlessModeEngine();
+        engine.reset();
+        GameplayState.WordTargetState word = resetUntilWordAtLeast(engine, 1);
+        for (char c : word.text().toCharArray()) {
+            engine.handleTypedChar(c);
+        }
+        engine.tick(60.0);
+        int wpm = engine.computeRunAverageWpm();
+        assertTrue(wpm >= 0);
+        GameplayState state = engine.toGameplayState(0);
+        assertEquals(wpm, state.wordsPerMinute());
+    }
+
+    @Test
+    void threatLevelLabelEscalatesWithTier() {
+        EndlessModeEngine engine = new EndlessModeEngine();
+        engine.reset();
+        assertEquals("LOW", engine.threatLevelLabel());
+        engine.tick(DIFFICULTY_INTERVAL + 1);
+        assertEquals("MEDIUM", engine.threatLevelLabel());
+        engine.tick(DIFFICULTY_INTERVAL);
+        engine.tick(DIFFICULTY_INTERVAL);
+        assertEquals("HIGH", engine.threatLevelLabel());
+    }
+
+    @Test
+    void getWaveProgressForUiIncreasesWithinInterval() {
+        EndlessModeEngine engine = new EndlessModeEngine();
+        engine.reset();
+        engine.tick(30.0);
+        assertEquals(0.5, engine.getWaveProgressForUi(), 1e-9);
+    }
+
+    @Test
+    void whenGameOverSecondsUntilWordBreachIsZero() {
+        EndlessModeEngine engine = new EndlessModeEngine();
+        engine.reset();
+        for (int i = 0; i < 3; i++) {
+            engine.tick(engine.getSecondsUntilWordBreach() + 0.05);
+        }
+        assertEquals(0.0, engine.getSecondsUntilWordBreach(), 1e-9);
     }
 }
