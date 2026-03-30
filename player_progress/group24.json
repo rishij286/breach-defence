@@ -1,12 +1,28 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 6,
   "username": "group24",
-  "wpm": 4,
-  "score": 900,
-  "level": "MISSION",
-  "highScore": 900,
+  "wpm": 0,
+  "score": 12,
+  "level": "ENDLESS",
+  "highScore": 12,
   "bestSurvivalSeconds": 0,
-  "highestCompletedMission": 0,
-  "currentMissionNumber": 1,
-  "savedAtEpochMs": 1774642567630
+  "highestCompletedMission": 3,
+  "currentMissionNumber": 4,
+  "sessionTimeLimit": "30 minutes",
+  "lifetimeTotalCharacters": 894,
+  "lifetimeTotalMistakes": 104,
+  "lifetimeTotalWordsNeutralized": 176,
+  "lifetimeTotalPlayTimeSeconds": 295,
+  "lifetimeBestSessionWpm": 46,
+  "lifetimeMissionsPlayed": 3,
+  "lifetimeWpmSum": 109,
+  "wpmHistory": [
+    {"t": 1774824290274, "w": 21},
+    {"t": 1774824396238, "w": 42},
+    {"t": 1774824515982, "w": 46}
+  ],
+  "achievementsUnlocked": [
+    "first_defense"
+  ],
+  "savedAtEpochMs": 1774828464316
 }

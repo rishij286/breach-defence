@@ -2,6 +2,7 @@ package com.group24.app.view;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.group24.app.model.GameplayState;
 
@@ -31,6 +32,7 @@ public class AttackLaneView extends VBox {
     private static final double LANE_PAD = 14;
     private static final double RIGHT_RESERVE = 28;
 
+    private final HBox headerRow;
     private final Label headerLabel;
     private final Label activeLabel;
     private final ProgressBar attackBar;
@@ -44,8 +46,8 @@ public class AttackLaneView extends VBox {
         setPadding(new Insets(0));
         setFillWidth(true);
 
-        HBox header = new HBox(10);
-        header.setAlignment(Pos.CENTER_LEFT);
+        headerRow = new HBox(10);
+        headerRow.setAlignment(Pos.CENTER_LEFT);
 
         headerLabel = CyberTheme.hudLabel("ATTACK PROGRESS - LANE 1", 10, CyberTheme.CYAN);
         headerLabel.setStyle(headerLabel.getStyle() + "-fx-letter-spacing: 1.3;");
@@ -57,7 +59,7 @@ public class AttackLaneView extends VBox {
         activeLabel.setVisible(false);
         activeLabel.setManaged(false);
 
-        header.getChildren().addAll(headerLabel, spacer, activeLabel);
+        headerRow.getChildren().addAll(headerLabel, spacer, activeLabel);
 
         attackBar = new ProgressBar(0);
         attackBar.setMaxWidth(Double.MAX_VALUE);
@@ -96,11 +98,20 @@ public class AttackLaneView extends VBox {
         );
         activePulse.setCycleCount(Animation.INDEFINITE);
 
-        getChildren().addAll(header, attackBar, laneShell);
+        getChildren().addAll(headerRow, attackBar, laneShell);
     }
 
     public void applyState(GameplayState.AttackLaneState state) {
-        headerLabel.setText("ATTACK PROGRESS - LANE " + state.laneNumber());
+        String family = state.attackFamilyLabel();
+        // Mission & endless: keep header; hide per-lane progress bar (word motion still shows threat).
+        attackBar.setVisible(!state.hidePerLaneAttackBar());
+        attackBar.setManaged(!state.hidePerLaneAttackBar());
+
+        if (family != null) {
+            headerLabel.setText(family.toUpperCase(Locale.ROOT) + "  ·  LANE " + state.laneNumber());
+        } else {
+            headerLabel.setText("ATTACK PROGRESS  ·  LANE " + state.laneNumber());
+        }
         setProgress(state.attackProgress());
         wordTrack.setWordStates(state.words());
         setActive(state.active());

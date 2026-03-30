@@ -83,7 +83,8 @@ class TutorialPracticeEngineTest {
         engine.resetLesson(0.01);
         String word = engine.getCurrentWord();
         char first = word.charAt(0);
-        char wrong = first == 'a' ? 'b' : 'a';
+        // Digit cannot be the next correct letter in tutorial alpha-only words
+        char wrong = '7';
         assertTrue(engine.handleTypedChar(first));
         assertFalse(engine.handleTypedChar(wrong));
         GameplayState.WordTargetState chip = engine.toLaneState().words().get(0);

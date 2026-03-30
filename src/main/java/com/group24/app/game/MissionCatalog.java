@@ -1,6 +1,7 @@
 package com.group24.app.game;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Static mission campaign and attack family definitions.
@@ -68,5 +69,20 @@ public final class MissionCatalog {
 
     public static List<AttackType> attackTypesForSeverity(AttackSeverity severity) {
         return ATTACK_TYPES.stream().filter(type -> type.severity() == severity).toList();
+    }
+
+    /**
+     * Human-readable attack vector name for a campaign lane, chosen deterministically from
+     * {@link #attackTypesForSeverity(AttackSeverity)} so the same mission and lane always map
+     * to the same catalog entry.
+     */
+    public static String attackLaneDisplayName(int missionNumber, int laneIndex, MissionDifficulty laneDifficulty) {
+        Objects.requireNonNull(laneDifficulty, "laneDifficulty");
+        List<AttackType> types = attackTypesForSeverity(laneDifficulty.getSeverity());
+        if (types.isEmpty()) {
+            return laneDifficulty.getSeverity().name();
+        }
+        int idx = Math.floorMod(missionNumber * 31 + laneIndex * 17, types.size());
+        return types.get(idx).displayName();
     }
 }

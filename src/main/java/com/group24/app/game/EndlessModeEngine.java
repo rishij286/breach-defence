@@ -473,7 +473,7 @@ public final class EndlessModeEngine {
             threatLevelLabel(),
             wpm,
             buildPowerUpDisplay(),
-            List.of(new GameplayState.AttackLaneState(1, attackProgress, true, List.of(wordChip))),
+            List.of(new GameplayState.AttackLaneState(1, attackProgress, true, List.of(wordChip), null, true)),
             sec,
             difficultyTier,
             getSecondsUntilWordBreach(),
