@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
+import com.group24.app.game.MissionCatalog;
 import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionDifficulty;
 import com.group24.app.game.MissionMode;
@@ -257,6 +258,10 @@ class BreachGameplayEngineTest {
         assertEquals(0, state.missionElapsedSeconds().intValue());
         assertNotNull(state.missionProgress());
         assertEquals(0.0, state.missionProgress(), 1e-6);
+        assertEquals("Test Op", state.level());
+        assertEquals(
+            MissionCatalog.attackLaneDisplayName(1, 0, MissionDifficulty.EASY),
+            state.lanes().get(0).attackFamilyLabel());
     }
 
     @Test

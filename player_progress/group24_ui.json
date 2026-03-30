@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "difficulty": "Hard",
+  "wordSpeed": 5.5,
+  "powerUpsEnabled": true,
+  "showAttackProgress": false,
+  "screenMode": "Fullscreen",
+  "resolution": "1920 x 1080",
+  "volume": 100,
+  "musicVolume": 100,
+  "sfxVolume": 100,
+  "muteAll": false,
+  "sessionTimeLimit": "30 minutes",
+  "requireBreaks": false,
+  "progressReports": true
+}

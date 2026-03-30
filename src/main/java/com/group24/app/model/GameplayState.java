@@ -65,12 +65,21 @@ public record GameplayState(
      * @param attackProgress attack advancement from 0.0 to 1.0 (leading hostile)
      * @param active whether this is the active input lane
      * @param words word targets with positions along the lane
+     * @param attackFamilyLabel catalog attack name for this lane (mission mode); {@code null} to use generic header
+     * @param hidePerLaneAttackBar when true, lane UI omits the thin progress bar under the header (mission / endless)
      */
     public record AttackLaneState(
         int laneNumber,
         double attackProgress,
         boolean active,
-        List<WordTargetState> words
+        List<WordTargetState> words,
+        String attackFamilyLabel,
+        boolean hidePerLaneAttackBar
     ) {
+        public AttackLaneState {
+            if (attackFamilyLabel != null && attackFamilyLabel.isBlank()) {
+                attackFamilyLabel = null;
+            }
+        }
     }
 }

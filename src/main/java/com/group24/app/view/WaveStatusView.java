@@ -20,6 +20,7 @@ import javafx.util.Duration;
  * Wave progress and threat status strip above the lanes.
  */
 public class WaveStatusView extends VBox {
+    private final Label waveSectionMeta;
     private final Label waveValue;
     private final Label threatsValue;
     private final Label threatLevelValue;
@@ -37,7 +38,7 @@ public class WaveStatusView extends VBox {
         topRow.setAlignment(Pos.CENTER_LEFT);
 
         VBox waveBox = new VBox(4);
-        waveBox.getChildren().add(CyberTheme.metaLabel("ACTIVE WAVE"));
+        waveBox.getChildren().add(waveSectionMeta = CyberTheme.metaLabel("ACTIVE WAVE"));
         waveValue = CyberTheme.hudLabel("WAVE 1 / 3", 17, CyberTheme.CYAN);
         waveBox.getChildren().add(waveValue);
 
@@ -63,16 +64,24 @@ public class WaveStatusView extends VBox {
 
         topRow.getChildren().addAll(waveBox, threatBox, severityBox, wordTimeBox, spacer);
 
-        waveProgressBar = new ProgressBar(0.15);
-        waveProgressBar.setPrefHeight(7);
+        waveProgressBar = new ProgressBar(0);
+        waveProgressBar.setPrefHeight(9);
         waveProgressBar.setMaxWidth(Double.MAX_VALUE);
-        waveProgressBar.setStyle("-fx-accent: " + CyberTheme.CYAN_SOFT + ";");
+        waveProgressBar.setStyle(
+            "-fx-accent: " + CyberTheme.CYAN_SOFT + ";"
+                + "-fx-control-inner-background: rgba(255,255,255,0.14);");
 
         getChildren().addAll(topRow, waveProgressBar);
     }
 
     public void applyState(GameplayState state) {
+        double barProgress = state.waveProgress();
+        if (state.missionProgress() != null) {
+            barProgress = state.missionProgress();
+        }
+
         if (state.survivalSeconds() != null) {
+            waveSectionMeta.setText("ENDLESS");
             int sec = state.survivalSeconds();
             waveValue.setText(String.format("SURVIVAL %02d:%02d", sec / 60, sec % 60));
             threatsValue.setText(String.format("HEALTH %d  |  NEXT RAMP IN %ds",
@@ -95,9 +104,25 @@ public class WaveStatusView extends VBox {
                 wordTimeBox.setVisible(false);
                 wordTimeBox.setManaged(false);
             }
+        } else if (state.missionProgress() != null) {
+            wordTimeBox.setVisible(false);
+            wordTimeBox.setManaged(false);
+            waveSectionMeta.setText("MISSION TIMER");
+            int el = state.missionElapsedSeconds() != null ? state.missionElapsedSeconds() : 0;
+            int dur = state.missionDurationSeconds() != null ? state.missionDurationSeconds() : 1;
+            int rem = Math.max(0, dur - el);
+            waveValue.setText(String.format("%02d:%02d  /  %02d:%02d  ·  %02d:%02d LEFT",
+                el / 60, el % 60,
+                dur / 60, dur % 60,
+                rem / 60, rem % 60));
+            int hostileCount = state.lanes() == null ? 0
+                : state.lanes().stream().mapToInt(l -> l.words() == null ? 0 : l.words().size()).sum();
+            threatsValue.setText(String.format("%02d HOSTILES ON SCREEN", hostileCount));
+            threatLevelValue.setText(state.threatLevel());
         } else {
             wordTimeBox.setVisible(false);
             wordTimeBox.setManaged(false);
+            waveSectionMeta.setText("ACTIVE WAVE");
             waveValue.setText("WAVE " + state.currentWave() + " / " + state.totalWaves());
             // In breach/demo rounds, derive HOSTILES from the actual lane word chips
             // to ensure the HUD stays consistent with what the player sees.
@@ -117,7 +142,7 @@ public class WaveStatusView extends VBox {
 
         Timeline update = new Timeline(
             new KeyFrame(Duration.millis(280),
-                new KeyValue(waveProgressBar.progressProperty(), state.waveProgress(), Interpolator.EASE_BOTH))
+                new KeyValue(waveProgressBar.progressProperty(), barProgress, Interpolator.EASE_BOTH))
         );
         update.play();
     }

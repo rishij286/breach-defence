@@ -16,7 +16,7 @@ import javafx.application.Platform;
  * Controller for the Registration view.
  * <p>
  * Manages user registration, including input validation (username, email, password) and
- * appending new users to {@code users.csv} via {@link CsvAuthService}. No backend server is used.
+ * appending new users to {@code user.csv} via {@link CsvAuthService}. No backend server is used.
  * </p>
  *
  * @version 1.0
@@ -76,7 +76,7 @@ public class RegisterController {
      * Handles registration button action.
      * <p>
      * Validates all input fields (username, email, password confirmation, password strength), displays error messages if validation fails,
-     * then appends the user to users.csv when valid.
+     * then appends the user to user.csv when valid.
      * </p>
      */
     private void handleRegister() {
