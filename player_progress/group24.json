@@ -1,10 +1,10 @@
 {
   "schemaVersion": 6,
   "username": "group24",
-  "wpm": 0,
-  "score": 0,
+  "wpm": 8,
+  "score": 1850,
   "level": "MISSION",
-  "highScore": 0,
+  "highScore": 1850,
   "bestSurvivalSeconds": 0,
   "highestCompletedMission": 1,
   "currentMissionNumber": 2,
@@ -22,5 +22,5 @@
   "achievementsUnlocked": [
     "first_defense"
   ],
-  "savedAtEpochMs": 1774807564690
+  "savedAtEpochMs": 1774833613691
 }
