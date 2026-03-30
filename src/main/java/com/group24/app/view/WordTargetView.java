@@ -1,6 +1,7 @@
 package com.group24.app.view;
 
 import com.group24.app.model.GameplayState;
+import com.group24.app.model.PowerUpType;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -68,7 +69,7 @@ public class WordTargetView extends StackPane {
         letterFlow.setVisible(strict);
         letterFlow.setManaged(strict);
 
-        applyChipStyle(state.wrongKeyFlash(), strict);
+        applyChipStyle(state.wrongKeyFlash(), strict, state.powerUpType());
 
         if (strict) {
             setPadding(new Insets(9, 18, 9, 18));
@@ -109,10 +110,23 @@ public class WordTargetView extends StackPane {
         letterFlow.setPrefWidth(cw);
     }
 
-    private void applyChipStyle(boolean wrongKeyFlash, boolean endlessVivid) {
+    private void applyChipStyle(boolean wrongKeyFlash, boolean endlessVivid, PowerUpType powerUpType) {
         if (wrongKeyFlash) {
             setStyle("-fx-background-color: rgba(255,77,109,0.22);"
                 + "-fx-border-color: " + CyberTheme.RED + ";"
+                + "-fx-border-radius: 18;"
+                + "-fx-background-radius: 18;"
+                + "-fx-border-width: 2.5;");
+            setEffect(CyberTheme.strongGlow());
+        } else if (powerUpType != null) {
+            String border = powerUpType.colorHex();
+            String background = switch (powerUpType) {
+                case FREEZE -> "rgba(42, 0, 250, 0.24)";
+                case FIREWALL_BURST -> "rgba(255, 115, 0, 0.24)";
+                case INTEGRITY_PATCH -> "rgba(2, 84, 26, 0.88)";
+            };
+            setStyle("-fx-background-color: linear-gradient(to bottom, " + background + ", rgba(8,16,24,0.58));"
+                + "-fx-border-color: " + border + ";"
                 + "-fx-border-radius: 18;"
                 + "-fx-background-radius: 18;"
                 + "-fx-border-width: 2.5;");

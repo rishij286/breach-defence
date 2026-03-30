@@ -1,11 +1,11 @@
 package com.group24.app.game;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
 import com.group24.app.model.GameplayState;
+import com.group24.app.model.PowerUpType;
 
 /**
  * Endless Mode: low starting difficulty, speed and word length scale every 60 seconds,
@@ -15,10 +15,14 @@ public final class EndlessModeEngine {
 
     private static final int MAX_HEALTH_UNITS = 3;
     private static final double DIFFICULTY_INTERVAL_SEC = 60.0;
-    private static final String[] POWER_UP_LABELS = {"SHIELD", "PURGE", "SLOW"};
-    private static final double POWER_UP_COOLDOWN_SEC = 25.0;
-    private static final double SLOW_ATTACK_DURATION_SEC = 4.0;
-    private static final double SLOW_ATTACK_FACTOR = 0.42;
+    private static final double FREEZE_DURATION_SECONDS = 5.0;
+    private static final double FREEZE_MAX_DURATION_SECONDS = 8.0;
+    private static final double FREEZE_SPEED_MULTIPLIER = 0.50;
+    private static final double INTEGRITY_PATCH_HEAL_AMOUNT = 0.40;
+    private static final double ENDLESS_POWER_UP_CHANCE_MIN = 0.09;
+    private static final double ENDLESS_POWER_UP_CHANCE_MAX = 0.15;
+    private static final int MAX_ACTIVE_POWERED_WORDS = 2;
+    private static final double HUD_EVENT_FLASH_SECONDS = 1.1;
 
     private static final String[] WORD_BANK = {
         "byte", "code", "data", "disk", "file", "fire", "gate", "hack", "host", "http",
@@ -132,7 +136,7 @@ public final class EndlessModeEngine {
 
     private final Random random = new Random();
 
-    private int healthUnits = MAX_HEALTH_UNITS;
+    private double systemIntegrity = 1.0;
     private double attackProgress;
     private double survivalSeconds;
     private double timeSinceDifficultyStep;
@@ -143,6 +147,7 @@ public final class EndlessModeEngine {
     private int typedIndex;
     private String incorrectLettersBuffer = "";
     private String currentWord;
+    private PowerUpType currentWordPowerUpType;
     private int wordsNeutralized;
     private int totalCharactersTyped;
     private int totalMistakes;
@@ -152,9 +157,13 @@ public final class EndlessModeEngine {
     /** From Settings (Easy/Hard + word speed); scales attack bar fill rate. */
     private double playerAttackSpeedScale = 1.0;
 
-    private final double[] powerUpCooldownRemaining = new double[3];
-    private double slowAttackRemainingSec;
-    private boolean powerUpsUiEnabled = true;
+    // Power-up runtime state.
+    private double activeFreezeSeconds;
+    private double powerSpawnCooldownSeconds;
+    private int activePoweredWordCount;
+    private GameplayState.PowerUpHudEvent lastPowerUpHudEvent;
+    private double powerUpHudEventRemainingSec;
+    private PowerUpType lastSpawnedPowerUpType;
 
     /**
      * Sets how fast the attack meter fills relative to default (1.0). Clamped for stability.
@@ -168,7 +177,7 @@ public final class EndlessModeEngine {
     }
 
     public void reset() {
-        healthUnits = MAX_HEALTH_UNITS;
+        systemIntegrity = 1.0;
         attackProgress = 0;
         survivalSeconds = 0;
         timeSinceDifficultyStep = 0;
@@ -179,8 +188,13 @@ public final class EndlessModeEngine {
         totalCharactersTyped = 0;
         totalMistakes = 0;
         wrongKeyFeedbackRemainingSec = 0;
-        Arrays.fill(powerUpCooldownRemaining, 0.0);
-        slowAttackRemainingSec = 0.0;
+        currentWordPowerUpType = null;
+        activeFreezeSeconds = 0;
+        powerSpawnCooldownSeconds = 0;
+        activePoweredWordCount = 0;
+        lastPowerUpHudEvent = null;
+        powerUpHudEventRemainingSec = 0;
+        lastSpawnedPowerUpType = null;
         applyDifficultyTier();
         pickNewWord();
     }
@@ -194,83 +208,9 @@ public final class EndlessModeEngine {
         }
     }
 
-    public void setPowerUpsUiEnabled(boolean enabled) {
-        this.powerUpsUiEnabled = enabled;
-    }
-
-    /**
-     * Endless power-ups: shield (+1 health), purge (reset attack meter + new word), slow (attack bar fills slower).
-     */
-    public boolean tryPowerUp(int slotIndex) {
-        if (isGameOver() || !powerUpsUiEnabled) {
-            return false;
-        }
-        if (slotIndex < 0 || slotIndex > 2) {
-            return false;
-        }
-        if (powerUpCooldownRemaining[slotIndex] > 1e-6) {
-            return false;
-        }
-        boolean ok = switch (slotIndex) {
-            case 0 -> tryShieldHealth();
-            case 1 -> tryPurgeAttack();
-            case 2 -> trySlowAttack();
-            default -> false;
-        };
-        if (ok) {
-            powerUpCooldownRemaining[slotIndex] = POWER_UP_COOLDOWN_SEC;
-        }
-        return ok;
-    }
-
-    private boolean tryShieldHealth() {
-        if (healthUnits >= MAX_HEALTH_UNITS) {
-            return false;
-        }
-        healthUnits++;
-        return true;
-    }
-
-    private boolean tryPurgeAttack() {
-        attackProgress = 0;
-        typedIndex = 0;
-        incorrectLettersBuffer = "";
-        wrongKeyFeedbackRemainingSec = 0;
-        pickNewWord();
-        return true;
-    }
-
-    private boolean trySlowAttack() {
-        slowAttackRemainingSec = SLOW_ATTACK_DURATION_SEC;
-        return true;
-    }
-
     private double effectiveAttackSpeed() {
-        double s = attackSpeed;
-        if (slowAttackRemainingSec > 1e-9) {
-            s *= SLOW_ATTACK_FACTOR;
-        }
-        return s;
-    }
-
-    private List<String> buildPowerUpDisplay() {
-        if (!powerUpsUiEnabled) {
-            return List.of("—", "—", "—");
-        }
-        List<String> out = new ArrayList<>(3);
-        for (int i = 0; i < 3; i++) {
-            String label = POWER_UP_LABELS[i];
-            if (i == 2 && slowAttackRemainingSec > 1e-6) {
-                out.add(label + " · ACTIVE " + (int) Math.ceil(slowAttackRemainingSec) + "s");
-                continue;
-            }
-            if (powerUpCooldownRemaining[i] > 1e-6) {
-                out.add(label + " · " + (int) Math.ceil(powerUpCooldownRemaining[i]) + "s");
-            } else {
-                out.add(label + " · READY");
-            }
-        }
-        return List.copyOf(out);
+        double mult = activeFreezeSeconds > 1e-9 ? FREEZE_SPEED_MULTIPLIER : 1.0;
+        return attackSpeed * mult;
     }
 
     /**
@@ -281,14 +221,9 @@ public final class EndlessModeEngine {
     public boolean tick(double deltaSec) {
         survivalSeconds += deltaSec;
         timeSinceDifficultyStep += deltaSec;
+        updatePowerUpTimers(deltaSec);
         if (wrongKeyFeedbackRemainingSec > 0) {
             wrongKeyFeedbackRemainingSec = Math.max(0, wrongKeyFeedbackRemainingSec - deltaSec);
-        }
-        for (int i = 0; i < powerUpCooldownRemaining.length; i++) {
-            powerUpCooldownRemaining[i] = Math.max(0.0, powerUpCooldownRemaining[i] - deltaSec);
-        }
-        if (slowAttackRemainingSec > 0) {
-            slowAttackRemainingSec = Math.max(0.0, slowAttackRemainingSec - deltaSec);
         }
         attackProgress = Math.min(1.0, attackProgress + effectiveAttackSpeed() * deltaSec);
         if (attackProgress >= 1.0 - 1e-9) {
@@ -305,15 +240,19 @@ public final class EndlessModeEngine {
 
     private void onBreach() {
         attackProgress = 0;
-        healthUnits = Math.max(0, healthUnits - 1);
+        systemIntegrity = Math.max(0, systemIntegrity - (1.0 / MAX_HEALTH_UNITS));
         typedIndex = 0;
         incorrectLettersBuffer = "";
         wrongKeyFeedbackRemainingSec = 0;
+        if (currentWordPowerUpType != null) {
+            activePoweredWordCount = Math.max(0, activePoweredWordCount - 1);
+            currentWordPowerUpType = null;
+        }
         pickNewWord();
     }
 
     public boolean isGameOver() {
-        return healthUnits <= 0;
+        return systemIntegrity <= 1e-9;
     }
 
     /** For SFX: true while wrong-key feedback is shown on the current word. */
@@ -409,12 +348,20 @@ public final class EndlessModeEngine {
     }
 
     private void neutralizeThreat() {
+        PowerUpType completedPowerUp = currentWordPowerUpType;
+        if (completedPowerUp != null) {
+            activePoweredWordCount = Math.max(0, activePoweredWordCount - 1);
+            currentWordPowerUpType = null;
+        }
         attackProgress = 0;
         wordsNeutralized++;
         typedIndex = 0;
         incorrectLettersBuffer = "";
         wrongKeyFeedbackRemainingSec = 0;
         pickNewWord();
+        if (completedPowerUp != null) {
+            applyPowerUpEffect(completedPowerUp);
+        }
     }
 
     private void pickNewWord() {
@@ -431,6 +378,115 @@ public final class EndlessModeEngine {
             }
         }
         currentWord = candidates.get(random.nextInt(candidates.size()));
+        currentWordPowerUpType = rollEndlessPowerUpType();
+        if (currentWordPowerUpType != null) {
+            activePoweredWordCount++;
+        }
+    }
+
+    private void updatePowerUpTimers(double deltaSec) {
+        activeFreezeSeconds = Math.max(0, activeFreezeSeconds - deltaSec);
+        powerSpawnCooldownSeconds = Math.max(0, powerSpawnCooldownSeconds - deltaSec);
+        if (lastPowerUpHudEvent != null) {
+            powerUpHudEventRemainingSec = Math.max(0, powerUpHudEventRemainingSec - deltaSec);
+            if (powerUpHudEventRemainingSec <= 1e-9) {
+                lastPowerUpHudEvent = null;
+            }
+        }
+    }
+
+    private PowerUpType rollEndlessPowerUpType() {
+        if (activePoweredWordCount >= MAX_ACTIVE_POWERED_WORDS) {
+            return null;
+        }
+        if (powerSpawnCooldownSeconds > 1e-9) {
+            return null;
+        }
+        double chance = endlessPowerUpSpawnChance();
+        if (random.nextDouble() >= chance) {
+            return null;
+        }
+
+        PowerUpType selected = weightedPowerUpRoll(random.nextDouble());
+        if (lastSpawnedPowerUpType != null && selected == lastSpawnedPowerUpType) {
+            selected = weightedPowerUpRollExcluding(lastSpawnedPowerUpType, random.nextDouble());
+        }
+        lastSpawnedPowerUpType = selected;
+        return selected;
+    }
+
+    private PowerUpType weightedPowerUpRoll(double roll) {
+        if (roll < 0.45) {
+            return PowerUpType.FREEZE;
+        }
+        if (roll < 0.65) {
+            return PowerUpType.FIREWALL_BURST;
+        }
+        return PowerUpType.INTEGRITY_PATCH;
+    }
+
+    private PowerUpType weightedPowerUpRollExcluding(PowerUpType excluded, double roll) {
+        if (excluded == PowerUpType.FREEZE) {
+            return roll < (0.20 / 0.55) ? PowerUpType.FIREWALL_BURST : PowerUpType.INTEGRITY_PATCH;
+        }
+        if (excluded == PowerUpType.FIREWALL_BURST) {
+            return roll < (0.45 / 0.80) ? PowerUpType.FREEZE : PowerUpType.INTEGRITY_PATCH;
+        }
+        return roll < (0.45 / 0.65) ? PowerUpType.FREEZE : PowerUpType.FIREWALL_BURST;
+    }
+
+    private double endlessPowerUpSpawnChance() {
+        double t = Math.min(1.0, Math.max(0.0, difficultyTier / 10.0));
+        return ENDLESS_POWER_UP_CHANCE_MIN + t * (ENDLESS_POWER_UP_CHANCE_MAX - ENDLESS_POWER_UP_CHANCE_MIN);
+    }
+
+    private void applyPowerUpEffect(PowerUpType type) {
+        switch (type) {
+            case FREEZE -> applyFreezeEffect();
+            case FIREWALL_BURST -> applyFirewallBurstEffect();
+            case INTEGRITY_PATCH -> applyIntegrityPatchEffect();
+            default -> {
+            }
+        }
+    }
+
+    private void applyFreezeEffect() {
+        activeFreezeSeconds = Math.min(
+            FREEZE_MAX_DURATION_SECONDS,
+            Math.max(activeFreezeSeconds, FREEZE_DURATION_SECONDS)
+        );
+        publishHudEvent(PowerUpType.FREEZE, "FREEZE ACTIVE", activeFreezeSeconds);
+    }
+
+    private void applyFirewallBurstEffect() {
+        attackProgress = 0;
+        typedIndex = 0;
+        incorrectLettersBuffer = "";
+        wrongKeyFeedbackRemainingSec = 0;
+        if (currentWordPowerUpType != null) {
+            activePoweredWordCount = Math.max(0, activePoweredWordCount - 1);
+            currentWordPowerUpType = null;
+        }
+        pickNewWord();
+        publishHudEvent(PowerUpType.FIREWALL_BURST, "FIREWALL BURST", HUD_EVENT_FLASH_SECONDS);
+    }
+
+    private void applyIntegrityPatchEffect() {
+        systemIntegrity = Math.min(1.0, systemIntegrity + INTEGRITY_PATCH_HEAL_AMOUNT);
+        publishHudEvent(PowerUpType.INTEGRITY_PATCH, "INTEGRITY PATCH", HUD_EVENT_FLASH_SECONDS);
+    }
+
+    private void publishHudEvent(PowerUpType type, String message, double secondsRemaining) {
+        double normalized = Math.max(0, secondsRemaining);
+        lastPowerUpHudEvent = new GameplayState.PowerUpHudEvent(type, message, normalized);
+        powerUpHudEventRemainingSec = normalized;
+    }
+
+    private int healthUnitsForUi() {
+        if (systemIntegrity <= 1e-9) {
+            return 0;
+        }
+        return Math.max(1, Math.min(MAX_HEALTH_UNITS, (int) Math.ceil(systemIntegrity * MAX_HEALTH_UNITS)));
     }
 
     public String threatLevelLabel() {
@@ -447,7 +503,7 @@ public final class EndlessModeEngine {
     }
 
     public GameplayState toGameplayState(int bestSurvivalSecondsStored) {
-        double integrity = healthUnits / (double) MAX_HEALTH_UNITS;
+        double integrity = systemIntegrity;
         int sec = getSurvivalSecondsInt();
         int wpm = sec > 0 ? (int) Math.round(wordsNeutralized * 60.0 / sec) : 0;
         int score = sec;
@@ -459,7 +515,13 @@ public final class EndlessModeEngine {
             typedIndex,
             wrongKeyFeedbackRemainingSec > 1e-9,
             true,
-            incorrectLettersBuffer);
+            incorrectLettersBuffer,
+            currentWordPowerUpType);
+
+        List<GameplayState.ActivePowerEffectState> activeEffects = new ArrayList<>();
+        if (activeFreezeSeconds > 1e-9) {
+            activeEffects.add(new GameplayState.ActivePowerEffectState(PowerUpType.FREEZE, activeFreezeSeconds));
+        }
 
         return new GameplayState(
             integrity,
@@ -469,10 +531,12 @@ public final class EndlessModeEngine {
             1,
             0,
             getWaveProgressForUi(),
-            healthUnits,
+            healthUnitsForUi(),
             threatLevelLabel(),
             wpm,
-            buildPowerUpDisplay(),
+            List.of(),
+            List.copyOf(activeEffects),
+            lastPowerUpHudEvent,
             List.of(new GameplayState.AttackLaneState(1, attackProgress, true, List.of(wordChip), null, true)),
             sec,
             difficultyTier,

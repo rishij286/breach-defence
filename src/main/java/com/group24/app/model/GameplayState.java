@@ -24,6 +24,8 @@ public record GameplayState(
     String threatLevel,
     int wordsPerMinute,
     List<String> powerUps,
+    List<ActivePowerEffectState> activePowerEffects,
+    PowerUpHudEvent lastPowerUpEvent,
     List<AttackLaneState> lanes,
     Integer survivalSeconds,
     Integer endlessDifficultyTier,
@@ -32,6 +34,32 @@ public record GameplayState(
     Integer missionDurationSeconds,
     Double missionProgress
 ) {
+
+    /**
+     * Active timed power-up effect state for HUD countdown display.
+     */
+    public record ActivePowerEffectState(
+        PowerUpType type,
+        double secondsRemaining
+    ) {
+        public ActivePowerEffectState {
+            secondsRemaining = Math.max(0.0, secondsRemaining);
+        }
+    }
+
+    /**
+     * One-shot HUD event used by short activation flashes.
+     */
+    public record PowerUpHudEvent(
+        PowerUpType type,
+        String message,
+        double secondsRemaining
+    ) {
+        public PowerUpHudEvent {
+            message = message == null ? "" : message;
+            secondsRemaining = Math.max(0.0, secondsRemaining);
+        }
+    }
 
     /**
      * Per-word visual state inside a lane (left → right motion uses {@code position01}).
@@ -45,10 +73,22 @@ public record GameplayState(
         int highlightPrefixLength,
         boolean wrongKeyFlash,
         boolean strictPerLetterHighlight,
-        String incorrectLettersChain
+        String incorrectLettersChain,
+        PowerUpType powerUpType
     ) {
         public WordTargetState(String text, double position01, int highlightPrefixLength) {
-            this(text, position01, highlightPrefixLength, false, false, "");
+            this(text, position01, highlightPrefixLength, false, false, "", null);
+        }
+
+        public WordTargetState(
+            String text,
+            double position01,
+            int highlightPrefixLength,
+            boolean wrongKeyFlash,
+            boolean strictPerLetterHighlight,
+            String incorrectLettersChain
+        ) {
+            this(text, position01, highlightPrefixLength, wrongKeyFlash, strictPerLetterHighlight, incorrectLettersChain, null);
         }
 
         public WordTargetState {

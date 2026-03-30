@@ -11,9 +11,12 @@ import com.group24.app.controller.TutorialController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.CsvAuthService;
+import com.group24.app.service.AudioSettingsPersistenceService;
 import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
+import com.group24.app.service.PowerUpSfxPlayer;
 import com.group24.app.service.ProgressSaveService;
+import com.group24.app.service.RuntimeAudioSettings;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.LoginView;
@@ -56,6 +59,9 @@ public class MainApp extends Application {
         PlayerSession playerSession = new PlayerSession();
         SceneNavigator navigator = new SceneNavigator(stage, menuMusicPlayer, playerSession);
         ProgressSaveService progressSaveService = new ProgressSaveService();
+        RuntimeAudioSettings runtimeAudioSettings = new RuntimeAudioSettings();
+        AudioSettingsPersistenceService audioSettingsPersistenceService = new AudioSettingsPersistenceService();
+        PowerUpSfxPlayer powerUpSfxPlayer = new PowerUpSfxPlayer();
 
         LoginView loginView = new LoginView();
         RegisterView registerView = new RegisterView();
@@ -68,8 +74,17 @@ public class MainApp extends Application {
         // Deferred: afterNavigate is set below after controllers are created.
 
         SettingsController settingsController =
-            new SettingsController(settingsView, navigator, playerSession, progressSaveService, menuMusicPlayer,
-                authService);
+            new SettingsController(
+                settingsView,
+                navigator,
+                playerSession,
+                progressSaveService,
+                menuMusicPlayer,
+                runtimeAudioSettings,
+                audioSettingsPersistenceService,
+                powerUpSfxPlayer,
+                authService
+            );
         TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         HomeController homeController =
@@ -107,6 +122,7 @@ public class MainApp extends Application {
         });
 
         gameplayScreen.bindPlayerSession(playerSession);
+        gameplayScreen.bindPowerUpSfxPlayer(powerUpSfxPlayer);
         gameplayScreen.setEndlessGameOverHomeAction(() -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
             progressSaveService.save(playerSession);

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.group24.app.model.GameplayState;
+import com.group24.app.model.PowerUpType;
 
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -103,7 +104,7 @@ public class TopHud extends VBox {
         highScoreValue.setText(String.format("%06d", state.highScore()));
         levelValue.setText(state.level());
         wpmValue.setText(Integer.toString(state.wordsPerMinute()));
-        updatePowerUps(state.powerUps());
+        updatePowerUps(state);
     }
 
     public Button getSaveButton() {
@@ -148,14 +149,59 @@ public class TopHud extends VBox {
         integrityPercent.setText((int) Math.round(progress * 100) + "%");
     }
 
-    private void updatePowerUps(List<String> powerUps) {
-        for (int i = 0; i < powerUpSlots.size(); i++) {
-            StackPane slot = powerUpSlots.get(i);
-            slot.getChildren().clear();
-            String text = i < powerUps.size() ? powerUps.get(i) : "EMPTY";
-            Label label = CyberTheme.hudLabel(text, 9, i < powerUps.size() ? CyberTheme.CYAN : CyberTheme.TEXT_DIM);
-            label.setWrapText(true);
-            slot.getChildren().add(label);
+    private void updatePowerUps(GameplayState state) {
+        GameplayState.ActivePowerEffectState freeze = state.activePowerEffects().stream()
+            .filter(effect -> effect.type() == PowerUpType.FREEZE)
+            .findFirst()
+            .orElse(null);
+        GameplayState.PowerUpHudEvent event = state.lastPowerUpEvent();
+
+        // Slot 0: freeze countdown when active.
+        if (freeze != null) {
+            setPowerUpSlot(powerUpSlots.get(0), "FREEZE " + String.format("%.1fs", freeze.secondsRemaining()), PowerUpType.FREEZE);
+        } else {
+            setPowerUpSlot(powerUpSlots.get(0), "EMPTY", null);
         }
+
+        // Slot 1: firewall burst activation flash.
+        if (event != null && event.type() == PowerUpType.FIREWALL_BURST && event.secondsRemaining() > 1e-9) {
+            setPowerUpSlot(powerUpSlots.get(1), "BURST", PowerUpType.FIREWALL_BURST);
+        } else {
+            setPowerUpSlot(powerUpSlots.get(1), "EMPTY", null);
+        }
+
+        // Slot 2: integrity patch activation flash.
+        if (event != null && event.type() == PowerUpType.INTEGRITY_PATCH && event.secondsRemaining() > 1e-9) {
+            setPowerUpSlot(powerUpSlots.get(2), "PATCH", PowerUpType.INTEGRITY_PATCH);
+        } else {
+            setPowerUpSlot(powerUpSlots.get(2), "EMPTY", null);
+        }
+
+        // Fallback to legacy static labels when there is no active effect/event.
+        if (freeze == null && (event == null || event.secondsRemaining() <= 1e-9)) {
+            List<String> legacy = state.powerUps();
+            for (int i = 0; i < powerUpSlots.size() && i < legacy.size(); i++) {
+                setPowerUpSlot(powerUpSlots.get(i), legacy.get(i), null);
+            }
+        }
+    }
+
+    private void setPowerUpSlot(StackPane slot, String text, PowerUpType type) {
+        slot.getChildren().clear();
+        String color = type == null ? CyberTheme.TEXT_DIM : type.colorHex();
+        Label label = CyberTheme.hudLabel(text, 9, color);
+        label.setWrapText(true);
+        slot.getChildren().add(label);
+
+        if (type == null) {
+            slot.setStyle(CyberTheme.insetPanelStyle());
+            return;
+        }
+
+        slot.setStyle("-fx-background-color: rgba(8,14,24,0.88);"
+            + "-fx-border-color: " + type.colorHex() + ";"
+            + "-fx-border-width: 1.2;"
+            + "-fx-border-radius: 6;"
+            + "-fx-background-radius: 6;");
     }
 }

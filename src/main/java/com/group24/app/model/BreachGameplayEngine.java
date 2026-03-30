@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 
 import com.group24.app.game.MissionCatalog;
@@ -24,6 +25,14 @@ public final class BreachGameplayEngine {
     private static final long WPM_WINDOW_MS = 60_000L;
     private static final double SPAWN_INTERVAL_BASE_MS = 2500.0; // base interval for EASY difficulty
     private static final double WRONG_KEY_FLASH_SECONDS = 0.18;
+    private static final double FREEZE_DURATION_SECONDS = 5.0;
+    private static final double FREEZE_MAX_DURATION_SECONDS = 8.0;
+    private static final double FREEZE_SPEED_MULTIPLIER = 0.50;
+    private static final double INTEGRITY_PATCH_HEAL_AMOUNT = 0.40;
+    private static final double MISSION_POWER_UP_CHANCE_MIN = 0.15;
+    private static final double MISSION_POWER_UP_CHANCE_MAX = 0.23;
+    private static final int MAX_ACTIVE_POWERED_WORDS = 2;
+    private static final double HUD_EVENT_FLASH_SECONDS = 1.1;
 
     private final double moveSpeedPerSecond;
     private final double damagePerBreach;
@@ -65,6 +74,15 @@ public final class BreachGameplayEngine {
     private Integer missionNumber;
     private boolean missionCompleted;
 
+    // Power-up runtime state.
+    private final Random powerUpRandom = new Random();
+    private double activeFreezeSeconds;
+    private double powerSpawnCooldownSeconds;
+    private int activePoweredWordCount;
+    private GameplayState.PowerUpHudEvent lastPowerUpHudEvent;
+    private double powerUpHudEventRemainingSeconds;
+    private PowerUpType lastSpawnedPowerUpType;
+
     // Typing statistics counters
     private int totalCharactersTyped;
     private int totalMistakes;
@@ -73,12 +91,14 @@ public final class BreachGameplayEngine {
     private static final class Hostile {
         final long id;
         final String word;
+        final PowerUpType powerUpType;
         double x;
 
-        Hostile(long id, String word, double x) {
+        Hostile(long id, String word, double x, PowerUpType powerUpType) {
             this.id = id;
             this.word = word;
             this.x = x;
+            this.powerUpType = powerUpType;
         }
     }
 
@@ -126,7 +146,7 @@ public final class BreachGameplayEngine {
         for (List<LaneWordSpawn> spawns : laneSpawns) {
             List<Hostile> lane = new ArrayList<>();
             for (LaneWordSpawn s : spawns) {
-                lane.add(new Hostile(nextHostileId++, s.word(), clamp01(s.startPosition())));
+                lane.add(new Hostile(nextHostileId++, s.word(), clamp01(s.startPosition()), null));
                 count++;
             }
             built.add(lane);
@@ -148,6 +168,12 @@ public final class BreachGameplayEngine {
         this.wrongKeyFlashRemainingSec = 0.0;
         this.missionNumber = null;
         this.missionCompleted = false;
+        this.activeFreezeSeconds = 0.0;
+        this.powerSpawnCooldownSeconds = 0.0;
+        this.activePoweredWordCount = 0;
+        this.lastPowerUpHudEvent = null;
+        this.powerUpHudEventRemainingSeconds = 0.0;
+        this.lastSpawnedPowerUpType = null;
     }
 
     /**
@@ -208,6 +234,12 @@ public final class BreachGameplayEngine {
         this.wrongKeyFlashRemainingSec = 0.0;
         this.missionNumber = null;
         this.missionCompleted = false;
+        this.activeFreezeSeconds = 0.0;
+        this.powerSpawnCooldownSeconds = 0.0;
+        this.activePoweredWordCount = 0;
+        this.lastPowerUpHudEvent = null;
+        this.powerUpHudEventRemainingSeconds = 0.0;
+        this.lastSpawnedPowerUpType = null;
     }
 
     /**
@@ -356,6 +388,7 @@ public final class BreachGameplayEngine {
         }
 
         wrongKeyFlashRemainingSec = Math.max(0.0, wrongKeyFlashRemainingSec - deltaSeconds);
+        updatePowerUpTimers(deltaSeconds);
 
         // Track mission elapsed time if in mission mode
         if (missionElapsedSeconds != null) {
@@ -374,7 +407,8 @@ public final class BreachGameplayEngine {
         }
 
         pruneWpmWindow(nowMillis);
-        double step = moveSpeedPerSecond * deltaSeconds;
+        double speedMultiplier = activeFreezeSeconds > 1e-9 ? FREEZE_SPEED_MULTIPLIER : 1.0;
+        double step = moveSpeedPerSecond * speedMultiplier * deltaSeconds;
         for (List<Hostile> lane : lanes) {
             List<Hostile> breached = new ArrayList<>();
             for (Hostile h : lane) {
@@ -426,8 +460,12 @@ public final class BreachGameplayEngine {
                 String nextWord = findUnusedWordForDifficulty(laneDifficulty, blockedInitials);
                 if (nextWord != null) {
                     List<Hostile> lane = lanes.get(laneIndex);
+                    PowerUpType powerUpType = rollMissionPowerUpType();
                     // Spawn at position 0.0 (far left, plenty of time to type)
-                    lane.add(new Hostile(nextHostileId++, nextWord, 0.0));
+                    lane.add(new Hostile(nextHostileId++, nextWord, 0.0, powerUpType));
+                    if (powerUpType != null) {
+                        activePoweredWordCount++;
+                    }
                     usedWords.add(nextWord);
                     // Reset timer for next spawn
                     laneSpawnTimersMs[laneIndex] += laneSpawnIntervalMs[laneIndex];
@@ -514,14 +552,8 @@ public final class BreachGameplayEngine {
     }
 
     private void applyBreach(Hostile hostile, List<Hostile> lane) {
-        lane.remove(hostile);
+        removeHostileFromLane(lane, hostile);
         systemIntegrity = Math.max(0, systemIntegrity - damagePerBreach);
-        Hostile target = currentTypingTarget();
-        if (target != null && target.id == hostile.id) {
-            typedBuffer = "";
-            incorrectLettersBuffer = "";
-            typingTargetId = null;
-        }
     }
 
     public void onBackspace() {
@@ -638,10 +670,15 @@ public final class BreachGameplayEngine {
     }
 
     private void neutralize(Hostile hostile) {
+        boolean removed = false;
         for (List<Hostile> lane : lanes) {
-            if (lane.remove(hostile)) {
+            if (removeHostileFromLane(lane, hostile)) {
+                removed = true;
                 break;
             }
+        }
+        if (!removed) {
+            return;
         }
         typedBuffer = "";
         incorrectLettersBuffer = "";
@@ -652,6 +689,149 @@ public final class BreachGameplayEngine {
         long now = System.currentTimeMillis();
         wordCompletionTimestampsMs.addLast(now);
         pruneWpmWindow(now);
+
+        if (hostile.powerUpType != null) {
+            applyPowerUpEffect(hostile.powerUpType);
+        }
+    }
+
+    private void updatePowerUpTimers(double deltaSeconds) {
+        activeFreezeSeconds = Math.max(0.0, activeFreezeSeconds - deltaSeconds);
+        powerSpawnCooldownSeconds = Math.max(0.0, powerSpawnCooldownSeconds - deltaSeconds);
+        if (lastPowerUpHudEvent != null) {
+            powerUpHudEventRemainingSeconds = Math.max(0.0, powerUpHudEventRemainingSeconds - deltaSeconds);
+            if (powerUpHudEventRemainingSeconds <= 1e-9) {
+                lastPowerUpHudEvent = null;
+            }
+        }
+    }
+
+    private boolean removeHostileFromLane(List<Hostile> lane, Hostile hostile) {
+        if (!lane.remove(hostile)) {
+            return false;
+        }
+        if (hostile.powerUpType != null) {
+            activePoweredWordCount = Math.max(0, activePoweredWordCount - 1);
+        }
+        if (typingTargetId != null && typingTargetId == hostile.id) {
+            typedBuffer = "";
+            incorrectLettersBuffer = "";
+            typingTargetId = null;
+        }
+        return true;
+    }
+
+    private PowerUpType rollMissionPowerUpType() {
+        if (!isMissionMode()) {
+            return null;
+        }
+        if (activePoweredWordCount >= MAX_ACTIVE_POWERED_WORDS) {
+            return null;
+        }
+        if (powerSpawnCooldownSeconds > 1e-9) {
+            return null;
+        }
+        double chance = missionPowerUpSpawnChance();
+        if (powerUpRandom.nextDouble() >= chance) {
+            return null;
+        }
+
+        // Weighted distribution: Freeze appears most often, Firewall least often.
+        PowerUpType selected = weightedPowerUpRoll(powerUpRandom.nextDouble());
+
+        // Prevent consecutive identical power-up assignments.
+        if (lastSpawnedPowerUpType != null && selected == lastSpawnedPowerUpType) {
+            selected = weightedPowerUpRollExcluding(lastSpawnedPowerUpType, powerUpRandom.nextDouble());
+        }
+
+        lastSpawnedPowerUpType = selected;
+        return selected;
+    }
+
+    private PowerUpType weightedPowerUpRoll(double roll) {
+        if (roll < 0.45) {
+            return PowerUpType.FREEZE;
+        }
+        if (roll < 0.65) {
+            return PowerUpType.FIREWALL_BURST;
+        }
+        return PowerUpType.INTEGRITY_PATCH;
+    }
+
+    private PowerUpType weightedPowerUpRollExcluding(PowerUpType excluded, double roll) {
+        if (excluded == PowerUpType.FREEZE) {
+            // Re-normalized from FIREWALL_BURST (0.20) and INTEGRITY_PATCH (0.35)
+            return roll < (0.20 / 0.55) ? PowerUpType.FIREWALL_BURST : PowerUpType.INTEGRITY_PATCH;
+        }
+        if (excluded == PowerUpType.FIREWALL_BURST) {
+            // Re-normalized from FREEZE (0.45) and INTEGRITY_PATCH (0.35)
+            return roll < (0.45 / 0.80) ? PowerUpType.FREEZE : PowerUpType.INTEGRITY_PATCH;
+        }
+        // Re-normalized from FREEZE (0.45) and FIREWALL_BURST (0.20)
+        return roll < (0.45 / 0.65) ? PowerUpType.FREEZE : PowerUpType.FIREWALL_BURST;
+    }
+
+    private double missionPowerUpSpawnChance() {
+        int missionIdx = missionNumber == null ? 1 : missionNumber;
+        int clampedMission = Math.max(1, Math.min(10, missionIdx));
+        double t = (clampedMission - 1) / 9.0;
+        return MISSION_POWER_UP_CHANCE_MIN + t * (MISSION_POWER_UP_CHANCE_MAX - MISSION_POWER_UP_CHANCE_MIN);
+    }
+
+    private void applyPowerUpEffect(PowerUpType type) {
+        switch (type) {
+            case FREEZE -> applyFreezeEffect();
+            case FIREWALL_BURST -> applyFirewallBurstEffect();
+            case INTEGRITY_PATCH -> applyIntegrityPatchEffect();
+            default -> {
+            }
+        }
+    }
+
+    private void applyFreezeEffect() {
+        activeFreezeSeconds = Math.min(
+            FREEZE_MAX_DURATION_SECONDS,
+            Math.max(activeFreezeSeconds, FREEZE_DURATION_SECONDS)
+        );
+        publishHudEvent(PowerUpType.FREEZE, "FREEZE ACTIVE", activeFreezeSeconds);
+    }
+
+    private void applyFirewallBurstEffect() {
+        List<Hostile> frontMostPerLane = new ArrayList<>();
+        List<List<Hostile>> ownerLanes = new ArrayList<>();
+
+        for (List<Hostile> lane : lanes) {
+            Hostile frontMost = lane.stream()
+                .filter(h -> h.x < 1.0)
+                .max(Comparator.comparingDouble(h -> h.x))
+                .orElse(null);
+            if (frontMost != null) {
+                frontMostPerLane.add(frontMost);
+                ownerLanes.add(lane);
+            }
+        }
+
+        for (int i = 0; i < frontMostPerLane.size(); i++) {
+            removeHostileFromLane(ownerLanes.get(i), frontMostPerLane.get(i));
+        }
+
+        // Burst can invalidate active typing context across lanes in one frame.
+        typedBuffer = "";
+        incorrectLettersBuffer = "";
+        typingTargetId = null;
+
+        publishHudEvent(PowerUpType.FIREWALL_BURST, "FIREWALL BURST", HUD_EVENT_FLASH_SECONDS);
+    }
+
+    private void applyIntegrityPatchEffect() {
+        systemIntegrity = Math.min(1.0, systemIntegrity + INTEGRITY_PATCH_HEAL_AMOUNT);
+        publishHudEvent(PowerUpType.INTEGRITY_PATCH, "INTEGRITY PATCH", HUD_EVENT_FLASH_SECONDS);
+    }
+
+    private void publishHudEvent(PowerUpType type, String message, double secondsRemaining) {
+        double normalizedDuration = Math.max(0.0, secondsRemaining);
+        lastPowerUpHudEvent = new GameplayState.PowerUpHudEvent(type, message, normalizedDuration);
+        powerUpHudEventRemainingSeconds = normalizedDuration;
     }
 
     private void pruneWpmWindow(long nowMillis) {
@@ -758,7 +938,8 @@ public final class BreachGameplayEngine {
                     highlight,
                     wrongFlash,
                     strictHighlight,
-                    incorrectChain
+                    incorrectChain,
+                    h.powerUpType
                 ));
             }
             String attackFamilyLabel = null;
@@ -782,6 +963,11 @@ public final class BreachGameplayEngine {
             missionProgress = Math.max(0, Math.min(1, missionProgress));
         }
 
+        List<GameplayState.ActivePowerEffectState> activeEffects = new ArrayList<>();
+        if (activeFreezeSeconds > 1e-9) {
+            activeEffects.add(new GameplayState.ActivePowerEffectState(PowerUpType.FREEZE, activeFreezeSeconds));
+        }
+
         return new GameplayState(
             systemIntegrity,
             score,
@@ -794,6 +980,8 @@ public final class BreachGameplayEngine {
             threatLevel,
             computeWpm(nowMillis),
             powerUps,
+            List.copyOf(activeEffects),
+            lastPowerUpHudEvent,
             List.copyOf(laneStates),
             null,
             null,

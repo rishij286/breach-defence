@@ -96,8 +96,16 @@ class PlayerSessionTest {
         PlayerSession s = new PlayerSession();
         GameplayState state = new GameplayState(
             0.8, 500, 900, "ENDLESS", 2, 5, 0.3, 3, "HIGH", 72,
-            List.of(), List.of(),
-            10, 1, 5.0, null, null, null);
+            List.of(),
+            List.of(),
+            null,
+            List.of(),
+            10,
+            1,
+            5.0,
+            null,
+            null,
+            null);
         s.recordGameplaySnapshot(state);
         assertEquals(72, s.getLastWpm());
         assertEquals(500, s.getLastScore());
