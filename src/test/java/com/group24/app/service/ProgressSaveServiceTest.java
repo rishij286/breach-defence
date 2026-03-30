@@ -331,7 +331,11 @@ class ProgressSaveServiceTest {
         session.setProgressStorageStem(lp.storageStem());
         session.applyLoadedProgress(lp.snapshot());
         session.recordGameplaySnapshot(new GameplayState(
-            1.0, 999, 0, "ROUND 1", 0, 0, 0.0, 0, "", 0, List.of(), List.of(),
+            1.0, 999, 0, "ROUND 1", 0, 0, 0.0, 0, "", 0,
+            List.of(),
+            List.of(),
+            null,
+            List.of(),
             null, null, null, null, null, null));
         assertTrue(service.save(session));
 
