@@ -154,6 +154,9 @@ public final class EndlessModeEngine {
     /** Seconds left to show wrong-key feedback in the UI (strict sequential typing). */
     private double wrongKeyFeedbackRemainingSec;
 
+    /** From Settings (Easy/Hard + word speed); scales attack bar fill rate. */
+    private double playerAttackSpeedScale = 1.0;
+
     // Power-up runtime state.
     private double activeFreezeSeconds;
     private double powerSpawnCooldownSeconds;
@@ -161,6 +164,17 @@ public final class EndlessModeEngine {
     private GameplayState.PowerUpHudEvent lastPowerUpHudEvent;
     private double powerUpHudEventRemainingSec;
     private PowerUpType lastSpawnedPowerUpType;
+
+    /**
+     * Sets how fast the attack meter fills relative to default (1.0). Clamped for stability.
+     */
+    public void setPlayerAttackSpeedScale(double scale) {
+        if (Double.isNaN(scale) || Double.isInfinite(scale)) {
+            this.playerAttackSpeedScale = 1.0;
+            return;
+        }
+        this.playerAttackSpeedScale = Math.max(0.55, Math.min(1.5, scale));
+    }
 
     public void reset() {
         systemIntegrity = 1.0;
@@ -186,12 +200,17 @@ public final class EndlessModeEngine {
     }
 
     public void applyDifficultyTier() {
-        attackSpeed = 0.10 + difficultyTier * 0.028;
+        attackSpeed = (0.10 + difficultyTier * 0.028) * playerAttackSpeedScale;
         minWordLen = Math.min(4 + difficultyTier / 2, 11);
         maxWordLen = Math.min(6 + difficultyTier, 16);
         if (maxWordLen < minWordLen) {
             maxWordLen = minWordLen;
         }
+    }
+
+    private double effectiveAttackSpeed() {
+        double mult = activeFreezeSeconds > 1e-9 ? FREEZE_SPEED_MULTIPLIER : 1.0;
+        return attackSpeed * mult;
     }
 
     /**
@@ -206,8 +225,7 @@ public final class EndlessModeEngine {
         if (wrongKeyFeedbackRemainingSec > 0) {
             wrongKeyFeedbackRemainingSec = Math.max(0, wrongKeyFeedbackRemainingSec - deltaSec);
         }
-        double speedMultiplier = activeFreezeSeconds > 1e-9 ? FREEZE_SPEED_MULTIPLIER : 1.0;
-        attackProgress = Math.min(1.0, attackProgress + attackSpeed * speedMultiplier * deltaSec);
+        attackProgress = Math.min(1.0, attackProgress + effectiveAttackSpeed() * deltaSec);
         if (attackProgress >= 1.0 - 1e-9) {
             onBreach();
         }
@@ -235,6 +253,11 @@ public final class EndlessModeEngine {
 
     public boolean isGameOver() {
         return systemIntegrity <= 1e-9;
+    }
+
+    /** For SFX: true while wrong-key feedback is shown on the current word. */
+    public boolean isWrongKeyFeedbackActive() {
+        return wrongKeyFeedbackRemainingSec > 1e-9;
     }
 
     public int getSurvivalSecondsInt() {
@@ -279,11 +302,12 @@ public final class EndlessModeEngine {
      * Estimated seconds until the current word breaches (attack bar reaches 100%).
      */
     public double getSecondsUntilWordBreach() {
-        if (isGameOver() || attackSpeed <= 1e-9) {
+        double eff = effectiveAttackSpeed();
+        if (isGameOver() || eff <= 1e-9) {
             return 0;
         }
         double remaining = 1.0 - attackProgress;
-        return Math.max(0, remaining / attackSpeed);
+        return Math.max(0, remaining / eff);
     }
 
     public boolean handleTypedChar(char c) {
@@ -513,7 +537,7 @@ public final class EndlessModeEngine {
             List.of(),
             List.copyOf(activeEffects),
             lastPowerUpHudEvent,
-            List.of(new GameplayState.AttackLaneState(1, attackProgress, true, List.of(wordChip))),
+            List.of(new GameplayState.AttackLaneState(1, attackProgress, true, List.of(wordChip), null, true)),
             sec,
             difficultyTier,
             getSecondsUntilWordBreach(),

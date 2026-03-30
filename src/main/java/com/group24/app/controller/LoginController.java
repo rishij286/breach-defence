@@ -13,7 +13,7 @@ import com.group24.app.view.LoginView;
  * <p>
  * Manages user interactions in the login scene, including input validation and
  * CSV-based authentication. Only navigates to Home when credentials match a user
- * stored in users.csv.
+ * stored in user.csv.
  * </p>
  *
  * @version 1.0
@@ -80,7 +80,7 @@ public class LoginController {
     /**
      * Handles login button action.
      * <p>
-     * Validates username/email and password against users.csv. Navigates to Home
+     * Validates username/email and password against user.csv. Navigates to Home
      * only when credentials match; otherwise shows an error.
      * </p>
      */

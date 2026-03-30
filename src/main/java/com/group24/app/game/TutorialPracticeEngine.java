@@ -201,6 +201,6 @@ public final class TutorialPracticeEngine {
         if (wordAfter != null) {
             chips.add(new GameplayState.WordTargetState(wordAfter, 0.0, 0, false, false, ""));
         }
-        return new GameplayState.AttackLaneState(1, attackProgress, true, chips);
+        return new GameplayState.AttackLaneState(1, attackProgress, true, chips, null, false);
     }
 }

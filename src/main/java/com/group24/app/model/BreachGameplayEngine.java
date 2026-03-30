@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 
+import com.group24.app.game.MissionCatalog;
 import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionDifficulty;
 
@@ -186,12 +187,13 @@ public final class BreachGameplayEngine {
         double damagePerBreach,
         int pointsPerLetter,
         int missionDuration,
-        List<String> availableWords
+        List<String> availableWords,
+        String missionOperationTitle
     ) {
         this.systemIntegrity = systemIntegrity;
         this.score = 0;
         this.highScore = 0;
-        this.levelLabel = "MISSION";
+        this.levelLabel = Objects.requireNonNull(missionOperationTitle);
         this.currentWave = 1;
         this.totalWaves = 1;
         this.threatLevel = "MISSION";
@@ -272,7 +274,8 @@ public final class BreachGameplayEngine {
             0.10,        // modest breach damage
             50,          // points per letter
             mission.durationSeconds(),
-            availableWords
+            availableWords,
+            mission.operationName()
         ).withMissionNumber(mission.missionNumber());
     }
 
@@ -939,7 +942,14 @@ public final class BreachGameplayEngine {
                     h.powerUpType
                 ));
             }
-            laneStates.add(new GameplayState.AttackLaneState(i + 1, maxX, active, List.copyOf(chips)));
+            String attackFamilyLabel = null;
+            if (missionLaneDifficulties != null && missionNumber != null && i < missionLaneDifficulties.size()) {
+                attackFamilyLabel = MissionCatalog.attackLaneDisplayName(
+                    missionNumber, i, missionLaneDifficulties.get(i));
+            }
+            boolean hideLaneBar = missionElapsedSeconds != null;
+            laneStates.add(new GameplayState.AttackLaneState(
+                i + 1, maxX, active, List.copyOf(chips), attackFamilyLabel, hideLaneBar));
         }
 
         // Calculate mission progress if in mission mode

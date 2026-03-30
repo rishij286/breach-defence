@@ -91,7 +91,7 @@ public class TopHud extends VBox {
         exitButton.setOnMouseEntered(event -> styleExitButton(true));
         exitButton.setOnMouseExited(event -> styleExitButton(false));
 
-        VBox actionBox = new VBox(8, pauseButton, exitButton);
+        VBox actionBox = new VBox(8, saveButton, pauseButton, exitButton);
         actionBox.setAlignment(Pos.CENTER_RIGHT);
 
         topRow.getChildren().addAll(integrityBox, statRow, centerSpacer, powerUpBox, actionBox);
