@@ -5,6 +5,7 @@ import java.util.List;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -15,6 +16,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
@@ -42,6 +44,28 @@ import javafx.util.Duration;
  * @version 1.0
  */
 public class SettingsView extends StackPane {
+
+    /**
+     * Commit handler for the in-app parent PIN panel. Return {@code null} on success (panel closes).
+     */
+    @FunctionalInterface
+    public interface PinCommitHandler {
+        /**
+         * @return {@code null} if the PIN was applied; otherwise an error message shown in the panel.
+         */
+        String validateAndApply(String oldPin, String newPin, String confirmPin);
+    }
+
+    /**
+     * Single-field PIN check (e.g. authorizing session time limit change).
+     */
+    @FunctionalInterface
+    public interface PinVerifyHandler {
+        /**
+         * @return {@code null} if the PIN is valid; otherwise an error message.
+         */
+        String verify(String pinEntered);
+    }
 
     // ── Colours ────────────────────────────────────────────────────────────────
     private static final String BG        = "#050A0F";
@@ -157,12 +181,8 @@ public class SettingsView extends StackPane {
     private final Slider           musicVolumeSlider;
     private final Slider           sfxVolumeSlider;
     private final ComboBox<String> sessionTimeLimitComboBox;
-    private final CheckBox         requireBreaksCheckBox;
-    private final CheckBox         progressReportsCheckBox;
-    private final Button           viewActivityLogButton;
     private final Button           changePinButton;
     private final Button           changeUsernameButton;
-    private final Button           resetAccountButton;
     private final Button           logoutButton;
     private final StackPane        noticeOverlay;
     private final Label            noticeTitleLabel;
@@ -170,6 +190,23 @@ public class SettingsView extends StackPane {
     private final Button           noticePrimaryButton;
     private final Button           noticeSecondaryButton;
     private Runnable               noticePrimaryAction;
+
+    private final StackPane        pinOverlay;
+    private final PasswordField    pinOldField;
+    private final PasswordField    pinNewField;
+    private final PasswordField    pinConfirmField;
+    private final Label            pinStatusLabel;
+    private final Label            pinHeadline;
+    private final VBox             pinOldBlock;
+    private PinCommitHandler       pinCommitHandler;
+
+    private final StackPane        pinVerifyOverlay;
+    private final PasswordField    pinVerifyField;
+    private final Label            pinVerifyStatusLabel;
+    private final Label            pinVerifyHeadline;
+    private PinVerifyHandler       pinVerifyHandler;
+    private Runnable               pinVerifyOnSuccess;
+    private Runnable               pinVerifyOnAbort;
 
     public SettingsView() {
         setStyle("-fx-background-color: " + BG + ";");
@@ -286,17 +323,10 @@ public class SettingsView extends StackPane {
         sessionTimeLimitComboBox.getItems().addAll("30 minutes", "60 minutes", "90 minutes");
         sessionTimeLimitComboBox.getSelectionModel().selectFirst();
         applyComboBoxStyle(sessionTimeLimitComboBox);
-        requireBreaksCheckBox = new CheckBox();
-        applyCheckBoxStyle(requireBreaksCheckBox);
-        progressReportsCheckBox = new CheckBox();
-        progressReportsCheckBox.setSelected(true);
-        applyCheckBoxStyle(progressReportsCheckBox);
 
-        viewActivityLogButton = smallActionButton("VIEW ACTIVITY LOG");
         changePinButton = smallActionButton("CHANGE PIN");
 
         changeUsernameButton = smallActionButton("CHANGE USERNAME");
-        resetAccountButton = dangerButton("RESET ACCOUNT");
         logoutButton = dangerButton("LOGOUT");
 
         // Create main content pane
@@ -331,6 +361,25 @@ public class SettingsView extends StackPane {
         noticeOverlay.setVisible(false);
         noticeOverlay.setManaged(false);
         getChildren().add(noticeOverlay);
+
+        pinOldField = new PasswordField();
+        pinNewField = new PasswordField();
+        pinConfirmField = new PasswordField();
+        pinHeadline = new Label();
+        pinStatusLabel = new Label();
+        pinOldBlock = new VBox(6);
+        pinOverlay = buildPinOverlay();
+        pinOverlay.setVisible(false);
+        pinOverlay.setManaged(false);
+        getChildren().add(pinOverlay);
+
+        pinVerifyField = new PasswordField();
+        pinVerifyStatusLabel = new Label();
+        pinVerifyHeadline = new Label();
+        pinVerifyOverlay = buildPinVerifyOverlay();
+        pinVerifyOverlay.setVisible(false);
+        pinVerifyOverlay.setManaged(false);
+        getChildren().add(pinVerifyOverlay);
     }
 
     /**
@@ -485,9 +534,6 @@ public class SettingsView extends StackPane {
         card.setMaxWidth(Double.MAX_VALUE);
         card.getChildren().addAll(
             comboRow("Session Time Limit", sessionTimeLimitComboBox),
-            checkRow("Require Breaks", requireBreaksCheckBox),
-            checkRow("Progress Reports", progressReportsCheckBox),
-            fullWidthButton(viewActivityLogButton),
             fullWidthButton(changePinButton)
         );
         return card;
@@ -520,7 +566,6 @@ public class SettingsView extends StackPane {
         form.getChildren().addAll(
             textRow("Username", usernameField),
             fullWidthButton(changeUsernameButton),
-            fullWidthButton(resetAccountButton),
             fullWidthButton(logoutButton)
         );
 
@@ -998,8 +1043,6 @@ public class SettingsView extends StackPane {
         muteAllCheckBox.setSelected(false);
 
         sessionTimeLimitComboBox.getSelectionModel().selectFirst();
-        requireBreaksCheckBox.setSelected(false);
-        progressReportsCheckBox.setSelected(true);
     }
 
     public Button getResetDefaultsButton() {
@@ -1010,16 +1053,8 @@ public class SettingsView extends StackPane {
         return changeUsernameButton;
     }
 
-    public Button getResetAccountButton() {
-        return resetAccountButton;
-    }
-
     public Button getChangePinButton() {
         return changePinButton;
-    }
-
-    public Button getViewActivityLogButton() {
-        return viewActivityLogButton;
     }
 
     public ComboBox<String> getScreenModeComboBox() {
@@ -1054,11 +1089,253 @@ public class SettingsView extends StackPane {
         return sessionTimeLimitComboBox;
     }
 
-    public CheckBox getRequireBreaksCheckBox() {
-        return requireBreaksCheckBox;
+    /**
+     * In-app PIN prompt matching the Change PIN aesthetic. On success runs {@code onSuccess}; on abort runs
+     * {@code onAbort} (e.g. revert UI).
+     */
+    public void showPinVerifyPanel(String headline, PinVerifyHandler verify, Runnable onSuccess, Runnable onAbort) {
+        this.pinVerifyHandler = verify;
+        this.pinVerifyOnSuccess = onSuccess;
+        this.pinVerifyOnAbort = onAbort;
+        pinVerifyHeadline.setText(headline != null && !headline.isBlank() ? headline : "AUTHORIZE");
+        pinVerifyField.clear();
+        pinVerifyStatusLabel.setText("");
+        pinVerifyOverlay.setVisible(true);
+        pinVerifyOverlay.setManaged(true);
+        Platform.runLater(() -> pinVerifyField.requestFocus());
     }
 
-    public CheckBox getProgressReportsCheckBox() {
-        return progressReportsCheckBox;
+    private void hidePinVerifyOverlay() {
+        pinVerifyOverlay.setVisible(false);
+        pinVerifyOverlay.setManaged(false);
+        pinVerifyHandler = null;
+        pinVerifyOnSuccess = null;
+        pinVerifyOnAbort = null;
+        pinVerifyField.clear();
+        pinVerifyStatusLabel.setText("");
+    }
+
+    /**
+     * Shows the custom parent-PIN panel (set or change). Invokes {@code handler} on commit.
+     */
+    public void showPinCommitPanel(boolean existingPinSet, PinCommitHandler handler) {
+        this.pinCommitHandler = handler;
+        pinHeadline.setText(existingPinSet ? "ROTATE ACCESS KEY" : "INITIALIZE ACCESS KEY");
+        pinOldField.clear();
+        pinNewField.clear();
+        pinConfirmField.clear();
+        pinStatusLabel.setText("");
+        pinOldBlock.setVisible(existingPinSet);
+        pinOldBlock.setManaged(existingPinSet);
+        pinOverlay.setVisible(true);
+        pinOverlay.setManaged(true);
+        Platform.runLater(() -> {
+            if (existingPinSet) {
+                pinOldField.requestFocus();
+            } else {
+                pinNewField.requestFocus();
+            }
+        });
+    }
+
+    private void hidePinOverlay() {
+        pinOverlay.setVisible(false);
+        pinOverlay.setManaged(false);
+        pinCommitHandler = null;
+        pinOldField.clear();
+        pinNewField.clear();
+        pinConfirmField.clear();
+        pinStatusLabel.setText("");
+    }
+
+    private StackPane buildPinOverlay() {
+        StackPane root = new StackPane();
+        root.setStyle("-fx-background-color: rgba(2,6,14,0.90);");
+        root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+
+        VBox card = new VBox(14);
+        card.setPadding(new Insets(28, 34, 26, 34));
+        card.setMaxWidth(440);
+        card.setSpacing(12);
+        card.setStyle(
+            "-fx-background-color: linear-gradient(to bottom, rgba(14,26,44,0.98), rgba(6,12,22,0.99));"
+                + "-fx-border-color: " + CYAN + "; -fx-border-width: 2;"
+                + "-fx-effect: dropshadow(gaussian, rgba(0,255,209,0.42), 22, 0.22, 0, 0);");
+
+        Label band = new Label("◆  SECURE CHANNEL  //  PARENT LOCK  ◆");
+        band.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + TEXT_DIM + "; -fx-letter-spacing: 0.8;");
+
+        pinHeadline.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 20px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + CYAN + ";");
+
+        pinOldField.getStyleClass().add("themed-field");
+        pinOldField.setPromptText("········");
+        pinNewField.getStyleClass().add("themed-field");
+        pinNewField.setPromptText("········");
+        pinConfirmField.getStyleClass().add("themed-field");
+        pinConfirmField.setPromptText("········");
+
+        String fieldSizing = "-fx-pref-height: 44; -fx-min-height: 40; -fx-font-size: 16px;";
+        pinOldField.setStyle((pinOldField.getStyle() != null ? pinOldField.getStyle() : "") + fieldSizing);
+        pinNewField.setStyle((pinNewField.getStyle() != null ? pinNewField.getStyle() : "") + fieldSizing);
+        pinConfirmField.setStyle((pinConfirmField.getStyle() != null ? pinConfirmField.getStyle() : "") + fieldSizing);
+
+        Label oldLbl = pinFieldLabel("CURRENT KEY");
+        pinOldBlock.getChildren().addAll(oldLbl, pinOldField);
+        pinOldBlock.setVisible(false);
+        pinOldBlock.setManaged(false);
+
+        VBox newBlock = new VBox(6, pinFieldLabel("NEW KEY"), pinNewField);
+        VBox confBlock = new VBox(6, pinFieldLabel("CONFIRM NEW KEY"), pinConfirmField);
+
+        pinStatusLabel.setWrapText(true);
+        pinStatusLabel.setMinHeight(36);
+        pinStatusLabel.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 12px; -fx-text-fill: " + RED + ";");
+
+        Button abort = new Button("ABORT");
+        abort.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 15px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent;"
+                + "-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 12 22 12 22;");
+        abort.setOnAction(e -> hidePinOverlay());
+
+        Button commit = new Button("COMMIT");
+        commit.setDefaultButton(true);
+        commit.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 15px; -fx-font-weight: bold;"
+                + "-fx-text-fill: #031519; -fx-background-color: " + CYAN + ";"
+                + "-fx-border-color: " + CYAN + "; -fx-border-width: 1; -fx-padding: 12 28 12 28;");
+        commit.setOnAction(e -> {
+            if (pinCommitHandler == null) {
+                return;
+            }
+            String msg = pinCommitHandler.validateAndApply(
+                pinOldField.getText(), pinNewField.getText(), pinConfirmField.getText());
+            if (msg == null) {
+                hidePinOverlay();
+            } else {
+                pinStatusLabel.setText(msg);
+            }
+        });
+
+        HBox actions = new HBox(14);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        actions.setPadding(new Insets(8, 0, 0, 0));
+        actions.getChildren().addAll(abort, commit);
+
+        Region rule = new Region();
+        rule.setPrefHeight(1);
+        rule.setStyle("-fx-background-color: " + BORDER + ";");
+
+        card.getChildren().addAll(
+            band,
+            pinHeadline,
+            rule,
+            pinOldBlock,
+            newBlock,
+            confBlock,
+            pinStatusLabel,
+            actions);
+
+        root.getChildren().add(card);
+        StackPane.setAlignment(card, Pos.CENTER);
+        return root;
+    }
+
+    private static Label pinFieldLabel(String text) {
+        Label l = new Label(text);
+        l.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 11px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + TEXT_MID + "; -fx-letter-spacing: 1.1;");
+        return l;
+    }
+
+    private StackPane buildPinVerifyOverlay() {
+        StackPane root = new StackPane();
+        root.setStyle("-fx-background-color: rgba(2,6,14,0.90);");
+        root.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+
+        VBox card = new VBox(14);
+        card.setPadding(new Insets(28, 34, 26, 34));
+        card.setMaxWidth(420);
+        card.setSpacing(12);
+        card.setStyle(
+            "-fx-background-color: linear-gradient(to bottom, rgba(14,26,44,0.98), rgba(6,12,22,0.99));"
+                + "-fx-border-color: " + CYAN + "; -fx-border-width: 2;"
+                + "-fx-effect: dropshadow(gaussian, rgba(0,255,209,0.42), 22, 0.22, 0, 0);");
+
+        Label band = new Label("◆  SECURE CHANNEL  //  VERIFY  ◆");
+        band.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + TEXT_DIM + "; -fx-letter-spacing: 0.8;");
+
+        pinVerifyHeadline.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 18px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + CYAN + ";");
+
+        pinVerifyField.getStyleClass().add("themed-field");
+        pinVerifyField.setPromptText("········");
+        String fieldSizing = "-fx-pref-height: 44; -fx-min-height: 40; -fx-font-size: 16px;";
+        pinVerifyField.setStyle((pinVerifyField.getStyle() != null ? pinVerifyField.getStyle() : "") + fieldSizing);
+
+        VBox fieldBlock = new VBox(6, pinFieldLabel("PARENT PIN"), pinVerifyField);
+
+        pinVerifyStatusLabel.setWrapText(true);
+        pinVerifyStatusLabel.setMinHeight(32);
+        pinVerifyStatusLabel.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 12px; -fx-text-fill: " + RED + ";");
+
+        Button abort = new Button("ABORT");
+        abort.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 15px; -fx-font-weight: bold;"
+                + "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent;"
+                + "-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 12 22 12 22;");
+        abort.setOnAction(e -> {
+            Runnable a = pinVerifyOnAbort;
+            hidePinVerifyOverlay();
+            if (a != null) {
+                a.run();
+            }
+        });
+
+        Button commit = new Button("COMMIT");
+        commit.setDefaultButton(true);
+        commit.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 15px; -fx-font-weight: bold;"
+                + "-fx-text-fill: #031519; -fx-background-color: " + CYAN + ";"
+                + "-fx-border-color: " + CYAN + "; -fx-border-width: 1; -fx-padding: 12 28 12 28;");
+        commit.setOnAction(e -> {
+            if (pinVerifyHandler == null) {
+                return;
+            }
+            String msg = pinVerifyHandler.verify(pinVerifyField.getText());
+            if (msg != null) {
+                pinVerifyStatusLabel.setText(msg);
+                return;
+            }
+            Runnable ok = pinVerifyOnSuccess;
+            hidePinVerifyOverlay();
+            if (ok != null) {
+                ok.run();
+            }
+        });
+
+        HBox actions = new HBox(14);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        actions.setPadding(new Insets(8, 0, 0, 0));
+        actions.getChildren().addAll(abort, commit);
+
+        Region rule = new Region();
+        rule.setPrefHeight(1);
+        rule.setStyle("-fx-background-color: " + BORDER + ";");
+
+        card.getChildren().addAll(band, pinVerifyHeadline, rule, fieldBlock, pinVerifyStatusLabel, actions);
+        root.getChildren().add(card);
+        StackPane.setAlignment(card, Pos.CENTER);
+        return root;
     }
 }

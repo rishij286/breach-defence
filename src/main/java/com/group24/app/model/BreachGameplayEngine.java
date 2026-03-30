@@ -82,6 +82,11 @@ public final class BreachGameplayEngine {
     private double powerUpHudEventRemainingSeconds;
     private PowerUpType lastSpawnedPowerUpType;
 
+    // Typing statistics counters
+    private int totalCharactersTyped;
+    private int totalMistakes;
+    private int totalWordsNeutralized;
+
     private static final class Hostile {
         final long id;
         final String word;
@@ -581,6 +586,7 @@ public final class BreachGameplayEngine {
         }
         char lowerTyped = Character.toLowerCase(c);
         String nextPrefix = (typedBuffer + lowerTyped).toLowerCase(Locale.ROOT);
+        totalCharactersTyped++;
 
         // While user is in an error chain, keep collecting wrong letters unless they retarget another word.
         if (!incorrectLettersBuffer.isEmpty()) {
@@ -600,6 +606,7 @@ public final class BreachGameplayEngine {
                 return;
             }
             incorrectLettersBuffer += c;
+            totalMistakes++;
             wrongKeyFlashRemainingSec = WRONG_KEY_FLASH_SECONDS;
             return;
         }
@@ -623,6 +630,7 @@ public final class BreachGameplayEngine {
                 return;
             }
             incorrectLettersBuffer += c;
+            totalMistakes++;
             wrongKeyFlashRemainingSec = WRONG_KEY_FLASH_SECONDS;
             return;
         }
@@ -653,6 +661,7 @@ public final class BreachGameplayEngine {
                 return;
             }
             incorrectLettersBuffer += c;
+            totalMistakes++;
             wrongKeyFlashRemainingSec = WRONG_KEY_FLASH_SECONDS;
         }
     }
@@ -673,6 +682,7 @@ public final class BreachGameplayEngine {
         typingTargetId = null;
         score += hostile.word.length() * pointsPerLetter;
         highScore = Math.max(highScore, score);
+        totalWordsNeutralized++;
         long now = System.currentTimeMillis();
         wordCompletionTimestampsMs.addLast(now);
         pruneWpmWindow(now);
@@ -1022,5 +1032,21 @@ public final class BreachGameplayEngine {
      */
     private int calculateMaxHostilesForLaneCount(int laneCount) {
         return laneCount * 2;
+    }
+
+    public int getTotalCharactersTyped() {
+        return totalCharactersTyped;
+    }
+
+    public int getTotalMistakes() {
+        return totalMistakes;
+    }
+
+    public int getTotalWordsNeutralized() {
+        return totalWordsNeutralized;
+    }
+
+    public double getMissionElapsedSeconds() {
+        return missionElapsedSeconds != null ? missionElapsedSeconds : 0.0;
     }
 }

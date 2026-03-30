@@ -15,11 +15,15 @@ import com.group24.app.game.MissionMode;
 import com.group24.app.game.MissionResult;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
+import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
 import com.group24.app.view.GameplayScreen;
 import com.group24.app.view.HomeView;
 import com.group24.app.view.MissionCardState;
+
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
 
 /**
  * Controller for the Home view.
@@ -45,6 +49,7 @@ public class HomeController {
     private final GameplayScreen gameplayScreen;
     private final SettingsController settingsController;
     private final TutorialController tutorialController;
+    private final MenuMusicPlayer menuMusicPlayer;
 
     /**
      * Creates a new HomeController and binds view actions.
@@ -56,11 +61,12 @@ public class HomeController {
      * @param gameplayScreen used to reset demo state before starting the standard mission
      * @param settingsController refreshes settings UI when opening the settings scene
      * @param tutorialController hands-on tutorial and static HUD reference
+     * @param menuMusicPlayer menu / HUD music mute toggle for the home bar
      */
     public HomeController(HomeView view, SceneNavigator navigator,
                           PlayerSession playerSession, ProgressSaveService progressSaveService,
                           GameplayScreen gameplayScreen, SettingsController settingsController,
-                          TutorialController tutorialController) {
+                          TutorialController tutorialController, MenuMusicPlayer menuMusicPlayer) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
@@ -68,8 +74,10 @@ public class HomeController {
         this.gameplayScreen = gameplayScreen;
         this.settingsController = settingsController;
         this.tutorialController = tutorialController;
+        this.menuMusicPlayer = menuMusicPlayer;
         this.gameplayScreen.setMissionResultListener(this::handleMissionResult);
         bindActions();
+        syncMenuMusicMuteButton();
         refreshMissionHomeState();
     }
 
@@ -83,6 +91,10 @@ public class HomeController {
         view.getSettingsButton().setOnAction(event -> {
             settingsController.prepareForShow();
             navigator.goTo(SceneType.SETTINGS);
+        });
+        view.getMuteMenuMusicButton().setOnAction(event -> {
+            menuMusicPlayer.setMenuMuted(!menuMusicPlayer.isMenuMuted());
+            syncMenuMusicMuteButton();
         });
         view.getStartMissionButton().setOnAction(event -> handleStartMission());
         view.getTutorialButton().setOnAction(event -> handleTutorial());
@@ -105,6 +117,9 @@ public class HomeController {
      * </p>
      */
     private void handleStartMission() {
+        if (blockIfSessionPlayBlocked()) {
+            return;
+        }
         MissionMode mode = view.getSelectedMissionMode();
         switch (mode) {
             case STORY_OPS -> {
@@ -130,6 +145,7 @@ public class HomeController {
         } else {
             playerSession.recordMissionFailure(result.missionNumber());
         }
+        playerSession.accumulateMissionStats(result);
         progressSaveService.save(playerSession);
         refreshMissionHomeState();
     }
@@ -143,12 +159,22 @@ public class HomeController {
         double overallProgress = total > 0 ? unlocked / (double) total : 0.0;
 
         view.setMissions(done, total);
+        String displayUser = playerSession.getLoggedInUser();
+        view.setUsername(displayUser != null && !displayUser.isBlank() ? displayUser : "—");
+        view.setHighestWpm(playerSession.getLifetimeBestSessionWpm());
         view.setOverallProgress(overallProgress);
         view.setMissionTitle(mission.operationName());
         view.setMissionDesc(mission.briefing());
         view.setStartMissionLabel("Primary: Start Mission " + next);
 
-        // Update mission card states based on player progression
+        view.setBestSession(playerSession.getLifetimeBestSessionWpm());
+        view.setAvgWpm(playerSession.getAverageWpm());
+        view.setAccuracy(playerSession.getAccuracy());
+        view.setTotalTime(playerSession.getTotalPlayTimeHours());
+
+        playerSession.refreshAchievementsFromStats();
+        view.refreshAchievementPreview(playerSession);
+
         updateMissionCardStates(next, total);
     }
 
@@ -156,7 +182,13 @@ public class HomeController {
      * Refreshes Home mission labels/cards right before the scene is shown.
      */
     public void prepareForShow() {
+        syncMenuMusicMuteButton();
         refreshMissionHomeState();
+    }
+
+    private void syncMenuMusicMuteButton() {
+        boolean muted = menuMusicPlayer.isMenuMuted();
+        view.getMuteMenuMusicButton().setText(muted ? "UNMUTE" : "MUTE");
     }
 
     /**
@@ -201,6 +233,9 @@ public class HomeController {
      * @param missionNumber the mission number (1-10) that was clicked
      */
     private void handleMissionCardClicked(int missionNumber) {
+        if (blockIfSessionPlayBlocked()) {
+            return;
+        }
         int total = MissionCatalog.totalMissions();
         if (missionNumber < 1 || missionNumber > total) {
             return;
@@ -248,14 +283,17 @@ public class HomeController {
     }
 
     /**
-     * Handles credits button action.
-     * <p>
-     * Placeholder for credits display functionality.
-     * </p>
+     * Shows credits for the course project.
      */
     private void handleCredits() {
-        // TODO: Implement credits display logic
-        System.out.println("Credits clicked");
+        Alert alert = new Alert(AlertType.INFORMATION);
+        alert.setTitle("Credits");
+        alert.setHeaderText(null);
+        alert.setContentText("Made by Group24 – CS2212");
+        if (navigator.getStage() != null) {
+            alert.initOwner(navigator.getStage());
+        }
+        alert.show();
     }
 
     /**
@@ -267,7 +305,23 @@ public class HomeController {
     private void handleLogout() {
         progressSaveService.save(playerSession);
         playerSession.clearLoggedInUser();
+        navigator.stopSessionTimer();
         navigator.goTo(SceneType.LOGIN);
+    }
+
+    private boolean blockIfSessionPlayBlocked() {
+        if (!navigator.isSessionPlayBlocked()) {
+            return false;
+        }
+        Alert a = new Alert(AlertType.WARNING);
+        a.setTitle("Session ended");
+        a.setHeaderText("Session time limit reached");
+        a.setContentText("Log out and sign in again to start a new session.");
+        if (navigator.getStage() != null) {
+            a.initOwner(navigator.getStage());
+        }
+        a.show();
+        return true;
     }
 
     /**

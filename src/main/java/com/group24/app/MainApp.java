@@ -42,6 +42,8 @@ public class MainApp extends Application {
     /** Shared music player - disposed on application stop. */
     private MenuMusicPlayer menuMusicPlayer;
 
+    private GameplayScreen gameplayScreen;
+
     /**
      * Starts the JavaFX application and initializes all scenes and controllers.
      *
@@ -50,12 +52,12 @@ public class MainApp extends Application {
     @Override
     public void start(Stage stage) {
         menuMusicPlayer = new MenuMusicPlayer();
-        SceneNavigator navigator = new SceneNavigator(stage, menuMusicPlayer);
 
         CsvAuthService authService = new CsvAuthService();
         authService.ensureFileExists();
 
         PlayerSession playerSession = new PlayerSession();
+        SceneNavigator navigator = new SceneNavigator(stage, menuMusicPlayer, playerSession);
         ProgressSaveService progressSaveService = new ProgressSaveService();
         RuntimeAudioSettings runtimeAudioSettings = new RuntimeAudioSettings();
         AudioSettingsPersistenceService audioSettingsPersistenceService = new AudioSettingsPersistenceService();
@@ -67,7 +69,9 @@ public class MainApp extends Application {
         PlayerDashboardView playerDashboardView = new PlayerDashboardView();
         SettingsView settingsView = new SettingsView();
         TutorialView tutorialView = new TutorialView();
-        GameplayScreen gameplayScreen = new GameplayScreen();
+        gameplayScreen = new GameplayScreen();
+
+        // Deferred: afterNavigate is set below after controllers are created.
 
         SettingsController settingsController =
             new SettingsController(
@@ -78,21 +82,23 @@ public class MainApp extends Application {
                 menuMusicPlayer,
                 runtimeAudioSettings,
                 audioSettingsPersistenceService,
-                powerUpSfxPlayer
+                powerUpSfxPlayer,
+                authService
             );
         TutorialController tutorialController = new TutorialController(tutorialView, navigator);
 
         HomeController homeController =
             new HomeController(homeView, navigator, playerSession, progressSaveService, gameplayScreen,
-                settingsController, tutorialController);
+                settingsController, tutorialController, menuMusicPlayer);
         settingsController.setHomePrepareForShow(homeController::prepareForShow);
         LoginController loginController =
             new LoginController(loginView, navigator, authService, playerSession, progressSaveService,
-                homeController::prepareForShow);
-        RegisterController registerController = new RegisterController(registerView, navigator, authService);
+                menuMusicPlayer, homeController::prepareForShow);
+        RegisterController registerController =
+            new RegisterController(registerView, navigator, authService, menuMusicPlayer);
         PlayerDashboardController playerDashboardController =
             new PlayerDashboardController(playerDashboardView, navigator, playerSession, progressSaveService,
-                gameplayScreen, settingsController);
+                settingsController);
 
         Objects.requireNonNull(loginController);
         Objects.requireNonNull(registerController);
@@ -100,6 +106,20 @@ public class MainApp extends Application {
         Objects.requireNonNull(playerDashboardController);
         Objects.requireNonNull(settingsController);
         Objects.requireNonNull(tutorialController);
+
+        navigator.setAfterNavigate(sceneType -> {
+            if (sceneType == SceneType.GAMEPLAY) {
+                gameplayScreen.notifyNavigatedToGameplay();
+            } else if (sceneType == SceneType.PLAYER_DASHBOARD) {
+                playerDashboardController.prepareForShow();
+            } else if (sceneType == SceneType.HOME) {
+                homeController.prepareForShow();
+            } else if (sceneType == SceneType.LOGIN) {
+                loginController.syncMuteButtonWithPlayer();
+            } else if (sceneType == SceneType.REGISTER) {
+                registerController.syncMuteButtonWithPlayer();
+            }
+        });
 
         gameplayScreen.bindPlayerSession(playerSession);
         gameplayScreen.bindPowerUpSfxPlayer(powerUpSfxPlayer);
@@ -117,8 +137,8 @@ public class MainApp extends Application {
         gameplayScreen.getCompleteLevelSaveButton().setOnAction(event -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
             progressSaveService.save(playerSession);
-            gameplayScreen.hidePauseOverlay();
             gameplayScreen.startDemoMode();
+            gameplayScreen.hidePauseOverlay();
             navigator.goTo(SceneType.HOME);
         });
 
@@ -131,16 +151,24 @@ public class MainApp extends Application {
         gameplayScreen.getPauseExitButton().setOnAction(event -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
             progressSaveService.save(playerSession);
-            gameplayScreen.hidePauseOverlay();
             gameplayScreen.startDemoMode();
+            gameplayScreen.hidePauseOverlay();
             navigator.goTo(SceneType.HOME);
         });
         gameplayScreen.getPauseSettingsButton().setOnAction(event -> {
             playerSession.recordGameplaySnapshot(gameplayScreen.getState());
             progressSaveService.save(playerSession);
-            gameplayScreen.hidePauseOverlay();
+            gameplayScreen.hidePauseOverlay(false);
             settingsController.prepareForShow();
             navigator.goTo(SceneType.SETTINGS);
+        });
+
+        navigator.setSessionExpiredSaveHook(() -> {
+            if (navigator.getCurrentSceneType() == SceneType.GAMEPLAY) {
+                playerSession.recordGameplaySnapshot(gameplayScreen.getState());
+                progressSaveService.save(playerSession);
+                gameplayScreen.startDemoMode();
+            }
         });
 
         navigator.register(SceneType.LOGIN, loginView, "Login", 1280, 820);
@@ -156,6 +184,9 @@ public class MainApp extends Application {
 
     @Override
     public void stop() {
+        if (gameplayScreen != null) {
+            gameplayScreen.disposeAudioResources();
+        }
         if (menuMusicPlayer != null) {
             menuMusicPlayer.dispose();
         }
