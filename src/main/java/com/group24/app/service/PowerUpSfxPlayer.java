@@ -19,6 +19,7 @@ public class PowerUpSfxPlayer {
     private static final String FREEZE_SFX = "/com/group24/app/audio/freeze-04.mp3";
     private static final String FIREWALL_SFX = "/com/group24/app/audio/p-flame-arrow-03.mp3";
     private static final String PATCH_SFX = "/com/group24/app/audio/heal-magic-03.mp3";
+    private static final double DEFAULT_POWER_UP_ATTENUATION = 0.75;
 
     private final Map<PowerUpType, String> mediaUris = new EnumMap<>(PowerUpType.class);
     private final Set<MediaPlayer> activePlayers = new HashSet<>();
@@ -48,7 +49,7 @@ public class PowerUpSfxPlayer {
         }
         try {
             MediaPlayer player = new MediaPlayer(new Media(uri));
-            player.setVolume(volume);
+            player.setVolume(Math.max(0.0, Math.min(1.0, volume * DEFAULT_POWER_UP_ATTENUATION)));
             player.setOnEndOfMedia(() -> disposePlayer(player));
             player.setOnStopped(() -> disposePlayer(player));
             player.setOnError(() -> {
