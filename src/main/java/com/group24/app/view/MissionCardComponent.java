@@ -47,8 +47,10 @@ public class MissionCardComponent extends StackPane {
     }
 
     private void applyBaseStyle() {
-        setPrefSize(120, 100);
-        setMaxSize(120, 100);
+        setMinSize(76, 100);
+        setPrefSize(108, 100);
+        setMaxWidth(Double.MAX_VALUE);
+        setMaxHeight(100);
         setStyle(
             "-fx-background-color: " + PANEL + ";" +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +

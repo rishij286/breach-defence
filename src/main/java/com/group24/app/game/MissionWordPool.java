@@ -6,9 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 /**
  * Loads the mission typing word pool from the bundled JSON resource.
  */
@@ -41,22 +38,108 @@ public final class MissionWordPool {
     }
 
     static List<String> parseWordsJson(String json) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode root = mapper.readTree(json);
-        JsonNode arr = root.get("words");
-        if (arr == null || !arr.isArray()) {
+        int key = json.indexOf("\"words\"");
+        if (key < 0) {
             return List.of();
         }
+        int start = json.indexOf('[', key);
+        if (start < 0) {
+            throw new IOException("Invalid mission_words.json: missing words array");
+        }
+        int end = findArrayEnd(json, start);
+        if (end < 0) {
+            throw new IOException("Invalid mission_words.json: unterminated words array");
+        }
+
         List<String> out = new ArrayList<>();
-        for (JsonNode n : arr) {
-            if (n.isTextual()) {
-                String w = n.asText().trim();
-                if (!w.isEmpty()) {
-                    out.add(w);
+        int i = start + 1;
+        while (i < end) {
+            char c = json.charAt(i);
+            if (Character.isWhitespace(c) || c == ',') {
+                i++;
+                continue;
+            }
+
+            if (c != '"') {
+                i++;
+                continue;
+            }
+
+            StringBuilder sb = new StringBuilder();
+            i++;
+            boolean escaped = false;
+            while (i < end) {
+                char ch = json.charAt(i++);
+                if (escaped) {
+                    sb.append(unescapeJsonChar(ch));
+                    escaped = false;
+                    continue;
                 }
+                if (ch == '\\') {
+                    escaped = true;
+                    continue;
+                }
+                if (ch == '"') {
+                    break;
+                }
+                sb.append(ch);
+            }
+
+            String w = sb.toString().trim();
+            if (!w.isEmpty()) {
+                out.add(w);
             }
         }
         return out;
+    }
+
+    private static int findArrayEnd(String json, int start) {
+        boolean inString = false;
+        boolean escaped = false;
+        int depth = 0;
+        for (int i = start; i < json.length(); i++) {
+            char ch = json.charAt(i);
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (ch == '\\') {
+                    escaped = true;
+                } else if (ch == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+
+            if (ch == '"') {
+                inString = true;
+                continue;
+            }
+            if (ch == '[') {
+                depth++;
+                continue;
+            }
+            if (ch == ']') {
+                depth--;
+                if (depth == 0) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static char unescapeJsonChar(char ch) {
+        return switch (ch) {
+            case '"' -> '"';
+            case '\\' -> '\\';
+            case '/' -> '/';
+            case 'b' -> '\b';
+            case 'f' -> '\f';
+            case 'n' -> '\n';
+            case 'r' -> '\r';
+            case 't' -> '\t';
+            default -> ch;
+        };
     }
 
     public static List<String> fallback() {

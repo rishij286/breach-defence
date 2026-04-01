@@ -39,6 +39,8 @@ public class HomeController {
     private final SettingsController settingsController;
     private final TutorialController tutorialController;
     private final MenuMusicPlayer menuMusicPlayer;
+    private int featuredMissionNumber = 1;
+    private boolean featuredMissionExplicitlySelected;
 
     /**
      * Creates a new HomeController and binds view actions.
@@ -88,6 +90,7 @@ public class HomeController {
             menuMusicPlayer.setMenuMuted(!menuMusicPlayer.isMenuMuted());
             syncMenuMusicMuteButton();
         });
+        view.getMissionModeCombo().valueProperty().addListener((obs, oldMode, newMode) -> refreshMissionHomeState());
         view.getStartMissionButton().setOnAction(event -> handleStartMission());
         view.getTutorialButton().setOnAction(event -> handleTutorial());
         view.getHelpButton().setOnAction(event -> handleHelp());
@@ -117,8 +120,13 @@ public class HomeController {
             case STORY_OPS -> {
                 int nextMission = playerSession.getCurrentMissionNumber();
                 int total = MissionCatalog.totalMissions();
-                int clamped = Math.max(1, Math.min(total, nextMission));
-                MissionDefinition mission = MissionCatalog.mission(clamped);
+                int missionNumber = HomeMissionFlow.resolveMissionToLaunch(
+                    playerSession.getHighestCompletedMission(),
+                    nextMission,
+                    featuredMissionNumber,
+                    total
+                );
+                MissionDefinition mission = MissionCatalog.mission(missionNumber);
                 gameplayScreen.startMissionMode(mission, loadMissionWordPool());
             }
             case ENDLESS -> gameplayScreen.startEndlessMode(playerSession, progressSaveService);
@@ -144,8 +152,21 @@ public class HomeController {
     private void refreshMissionHomeState() {
         int total = MissionCatalog.totalMissions();
         int done = Math.min(playerSession.getHighestCompletedMission(), total);
-        int next = Math.max(1, Math.min(total, playerSession.getCurrentMissionNumber()));
-        MissionDefinition mission = MissionCatalog.mission(next);
+        boolean campaignComplete = HomeMissionFlow.isCampaignComplete(done, total);
+        if (!campaignComplete) {
+            featuredMissionExplicitlySelected = false;
+            featuredMissionNumber = playerSession.getCurrentMissionNumber();
+        } else if (!featuredMissionExplicitlySelected) {
+            featuredMissionNumber = playerSession.getCurrentMissionNumber();
+        }
+        featuredMissionNumber = HomeMissionFlow.resolveFeaturedMission(
+            done,
+            playerSession.getCurrentMissionNumber(),
+            featuredMissionNumber,
+            total
+        );
+        MissionDefinition mission = MissionCatalog.mission(featuredMissionNumber);
+        MissionMode selectedMode = view.getSelectedMissionMode();
         int unlocked = total > 0 ? Math.min(total, done + 1) : 0;
         double overallProgress = total > 0 ? unlocked / (double) total : 0.0;
 
@@ -154,9 +175,6 @@ public class HomeController {
         view.setUsername(displayUser != null && !displayUser.isBlank() ? displayUser : "—");
         view.setHighestWpm(playerSession.getLifetimeBestSessionWpm());
         view.setOverallProgress(overallProgress);
-        view.setMissionTitle(mission.operationName());
-        view.setMissionDesc(mission.briefing());
-        view.setStartMissionLabel("Primary: Start Mission " + next);
 
         view.setBestSession(playerSession.getLifetimeBestSessionWpm());
         view.setAvgWpm(playerSession.getAverageWpm());
@@ -166,7 +184,8 @@ public class HomeController {
         playerSession.refreshAchievementsFromStats();
         view.refreshAchievementPreview(playerSession);
 
-        updateMissionCardStates(next, total);
+        applyModeSpotlight(selectedMode, mission);
+        updateMissionCardStates(done, featuredMissionNumber, total);
     }
 
     /**
@@ -177,37 +196,48 @@ public class HomeController {
         refreshMissionHomeState();
     }
 
+    private void applyModeSpotlight(MissionMode mode, MissionDefinition mission) {
+        if (mode == MissionMode.ENDLESS) {
+            view.updateModeSpotlight(
+                MissionMode.ENDLESS,
+                MissionMode.ENDLESS.getOperationName(),
+                "SURVIVAL RECORD: " + formatClock(playerSession.getBestSurvivalSeconds()),
+                MissionMode.ENDLESS.getBriefing(),
+                "BEST WPM: " + playerSession.getLifetimeBestSessionWpm()
+                    + "\nRAMP: DIFFICULTY + WORD SIZE EVERY 60 SEC",
+                "PRIMARY: START ENDLESS"
+            );
+            return;
+        }
+
+        String threatSummary = String.join(" / ", MissionCatalog.laneThreatLabelsForMission(mission));
+        view.updateModeSpotlight(
+            MissionMode.STORY_OPS,
+            mission.operationName(),
+            "STATUS: MISSION " + mission.missionNumber() + " READY FOR DEPLOYMENT",
+            mission.briefing(),
+            "PROFILE: " + mission.laneCount() + " LANES | " + mission.durationSeconds() + " SEC"
+                + "\nTHREATS: " + threatSummary,
+            "PRIMARY: START MISSION " + mission.missionNumber()
+        );
+    }
+
+    private static String formatClock(int totalSeconds) {
+        int clamped = Math.max(0, totalSeconds);
+        int minutes = clamped / 60;
+        int seconds = clamped % 60;
+        return String.format("%02d:%02d", minutes, seconds);
+    }
+
     private void syncMenuMusicMuteButton() {
         boolean muted = menuMusicPlayer.isMenuMuted();
         view.getMuteMenuMusicButton().setText(muted ? "UNMUTE" : "MUTE");
     }
 
-    /**
-     * Updates the visual state of all mission cards based on player progression.
-     * <p>
-     * Unlock rule: A mission is UNLOCKED if mission_number <= highestCompletedMission + 1
-     * - Completed missions (1 to highestCompleted): shown as UNLOCKED (replayable)
-     * - Next mission (highestCompleted + 1): shown as UNLOCKED (currently playable)
-     * - Future missions: shown as LOCKED (not yet available)
-     * </p>
-     *
-     * @param nextUncompleted highest completed mission + 1 (the next to play)
-     * @param total total number of missions
-     */
-    private void updateMissionCardStates(int nextUncompleted, int total) {
+    private void updateMissionCardStates(int highestCompletedMission, int featuredMission, int total) {
         for (int i = 1; i <= total; i++) {
-            MissionCardState state;
-            boolean clickable;
-
-            if (i <= nextUncompleted) {
-                // Completed missions and the next playable mission should both show as unlocked.
-                state = MissionCardState.UNLOCKED;
-                clickable = true;
-            } else {
-                // Future locked missions
-                state = MissionCardState.LOCKED;
-                clickable = false;
-            }
+            MissionCardState state = HomeMissionFlow.resolveMissionCardState(i, highestCompletedMission, featuredMission, total);
+            boolean clickable = HomeMissionFlow.isMissionClickable(i, highestCompletedMission, total);
 
             view.setMissionCardState(i, state);
             view.setMissionCardClickable(i, clickable);
@@ -231,6 +261,13 @@ public class HomeController {
         if (missionNumber < 1 || missionNumber > total) {
             return;
         }
+        if (HomeMissionFlow.isCampaignComplete(playerSession.getHighestCompletedMission(), total)) {
+            featuredMissionNumber = missionNumber;
+            featuredMissionExplicitlySelected = true;
+            refreshMissionHomeState();
+            return;
+        }
+
         MissionDefinition mission = MissionCatalog.mission(missionNumber);
         gameplayScreen.startMissionMode(mission, loadMissionWordPool());
         navigator.goTo(SceneType.GAMEPLAY);
@@ -263,11 +300,13 @@ public class HomeController {
         Alert alert = new Alert(AlertType.INFORMATION);
         alert.setTitle("Credits");
         alert.setHeaderText("Breach Defense");
-        alert.setContentText(
-            "CS2212 — Group 24\n\n"
-                + "Breach Defense: typing-based perimeter defense, story missions, endless survival, "
-                + "and operator-style HUD.\n\n"
-                + "Thank you for playing.");
+        alert.setContentText("""
+            CS2212 — Group 24
+
+            Breach Defense: typing-based perimeter defense, story missions, endless survival, and operator-style HUD.
+
+            Thank you for playing.
+            """);
         alert.getDialogPane().setMinWidth(420);
         if (navigator.getStage() != null) {
             alert.initOwner(navigator.getStage());

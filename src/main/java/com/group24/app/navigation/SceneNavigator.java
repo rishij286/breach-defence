@@ -10,15 +10,15 @@ import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
 
 import javafx.animation.Animation;
-import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.control.Label;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
@@ -350,45 +350,23 @@ public class SceneNavigator {
             currentSceneType = sceneType;
         }
 
-        // Replacing the scene can resize the stage and drop fullscreen (platform-dependent).
-        boolean wasFullScreen = stage.isFullScreen();
+        stage.setFullScreen(false);
+        stage.setResizable(false);
         stage.setScene(scene);
         Object title = scene.getProperties().get(TITLE_KEY);
         if (title instanceof String string) {
             stage.setTitle(string);
         }
         if (!stageInitialized) {
-            // setWidth/setHeight while fullscreen exits fullscreen; skip size apply in that case.
-            if (!stage.isFullScreen()) {
-                stage.setWidth(GLOBAL_WIDTH);
-                stage.setHeight(GLOBAL_HEIGHT);
-            }
-            stage.setMinWidth(800);
-            stage.setMinHeight(520);
+            stage.setWidth(GLOBAL_WIDTH);
+            stage.setHeight(GLOBAL_HEIGHT);
+            stage.setMinWidth(GLOBAL_WIDTH);
+            stage.setMinHeight(GLOBAL_HEIGHT);
+            stage.setMaxWidth(GLOBAL_WIDTH);
+            stage.setMaxHeight(GLOBAL_HEIGHT);
             stageInitialized = true;
         }
-        // Re-enter fullscreen in this pulse; deferring with only runLater shows one windowed frame on macOS.
-        if (wasFullScreen) {
-            stage.setFullScreen(true);
-        }
         stage.show();
-        if (wasFullScreen && !stage.isFullScreen()) {
-            stage.setFullScreen(true);
-        }
-        if (wasFullScreen && !stage.isFullScreen()) {
-            Platform.runLater(() -> {
-                if (!stage.isFullScreen()) {
-                    stage.setFullScreen(true);
-                }
-                if (!stage.isFullScreen()) {
-                    Platform.runLater(() -> {
-                        if (!stage.isFullScreen()) {
-                            stage.setFullScreen(true);
-                        }
-                    });
-                }
-            });
-        }
 
         refreshSessionTimerBarsVisibility();
 

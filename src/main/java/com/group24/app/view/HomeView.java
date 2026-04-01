@@ -28,7 +28,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -66,6 +65,7 @@ public class HomeView extends StackPane {
     private final Label         missionsLabel;
     private final Label         missionTitleLabel;
     private final Label         missionDescLabel;
+    private final Label         spotlightMetaLabel;
     private final Button        startMissionButton;
     private final ComboBox<MissionMode> missionModeCombo;
     private final Button        tutorialButton;
@@ -87,8 +87,6 @@ public class HomeView extends StackPane {
     private final StackPane[]   achievementIconCells = new StackPane[ACHIEVEMENT_COUNT];
     private final Label[]       achievementCaptionLabels = new Label[ACHIEVEMENT_COUNT];
     private Label               achievementSummaryLabel;
-    private Label               heroOperationLabel;
-    private Label               heroModeLabel;
 
     public HomeView() {
         setStyle("-fx-background-color: " + BG + ";");
@@ -124,14 +122,38 @@ public class HomeView extends StackPane {
         usernameLabel     = cyberLabel("—", 13, CYAN);
         highestWpmLabel   = cyberLabel("0 WPM", 12, CYAN);
         missionsLabel     = cyberLabel("00/00",         12, CYAN);
-        missionTitleLabel = cyberLabel("OPERATION: DARK VECTOR", 15, CYAN);
+        missionTitleLabel = cyberLabel("OPERATION: DARK VECTOR", 18, CYAN);
         missionTitleLabel.setWrapText(true);
-        missionTitleLabel.setMaxWidth(520);
+        missionTitleLabel.setMaxWidth(Double.MAX_VALUE);
+        missionTitleLabel.setMinHeight(32);
+        missionTitleLabel.setAlignment(Pos.CENTER);
+        missionTitleLabel.setTextAlignment(TextAlignment.CENTER);
+        missionTitleLabel.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: " + CYAN + ";"
+                + "-fx-letter-spacing: 0.8;"
+        );
         missionDescLabel  = cyberLabel(
             "Infiltrate the enemy subnet and neutralize all intrusion attempts before the firewall collapses.",
-            11, TEXT_MID);
+            15, TEXT_MID);
         missionDescLabel.setWrapText(true);
-        missionDescLabel.setMaxWidth(520);
+        missionDescLabel.setMaxWidth(Double.MAX_VALUE);
+        missionDescLabel.setAlignment(Pos.TOP_LEFT);
+        missionDescLabel.setMinHeight(20);
+        missionDescLabel.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 15px; -fx-text-fill: " + TEXT_MID + ";"
+                + "-fx-line-spacing: 3px;"
+        );
+        spotlightMetaLabel = cyberLabel("", 10, TEXT_DIM);
+        spotlightMetaLabel.setWrapText(true);
+        spotlightMetaLabel.setMaxWidth(640);
+        spotlightMetaLabel.setAlignment(Pos.TOP_LEFT);
+        spotlightMetaLabel.setMinHeight(60);
+        spotlightMetaLabel.setManaged(false);
+        spotlightMetaLabel.setVisible(false);
+        spotlightMetaLabel.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-text-fill: " + TEXT_DIM + ";"
+                + "-fx-letter-spacing: 0.4; -fx-line-spacing: 4px;"
+        );
         overallPctLabel   = cyberLabel("0%",     11, CYAN);
         currentWpmLabel   = cyberLabel("## WPM", 10, CYAN);
         bestSessionLabel  = statValueLabel("--- WPM");
@@ -188,6 +210,13 @@ public class HomeView extends StackPane {
     public void setMissions(int done, int total)   { missionsLabel.setText(done + "/" + total); }
     public void setMissionTitle(String t)          { missionTitleLabel.setText("OPERATION: " + t.toUpperCase()); }
     public void setMissionDesc(String d)           { missionDescLabel.setText(d); }
+    public void setSpotlightMeta(String text) {
+        String safe = text == null ? "" : text.trim();
+        spotlightMetaLabel.setText(safe.toUpperCase(Locale.ROOT));
+        boolean show = !safe.isEmpty();
+        spotlightMetaLabel.setVisible(show);
+        spotlightMetaLabel.setManaged(show);
+    }
     public void setCurrentWpm(int wpm)             { currentWpmLabel.setText(wpm + " WPM"); }
     public void setOverallProgress(double pct)     {
         double clamped = Math.max(0.0, Math.min(1.0, pct));
@@ -199,6 +228,28 @@ public class HomeView extends StackPane {
     public void setAccuracy(double pct)            { accuracyLabel.setText((int)pct + "%"); }
     public void setTotalTime(double hrs)           { totalTimeLabel.setText(String.format("%.1f hrs", hrs)); }
     public void setStartMissionLabel(String s)     { startMissionButton.setText("▶  " + s.toUpperCase()); }
+    public void updateModeSpotlight(
+        MissionMode mode,
+        String heroTitle,
+        String heading,
+        String description,
+        String meta,
+        String buttonLabel
+    ) {
+        String safeTitle = heroTitle == null ? "" : heroTitle;
+        setMissionTitle(safeTitle);
+        missionDescLabel.setText(description == null ? "" : description);
+        String safeHeading = heading == null ? "" : heading.trim();
+        String safeMeta = meta == null ? "" : meta.trim();
+        if (!safeHeading.isEmpty() && !safeMeta.isEmpty()) {
+            setSpotlightMeta(safeHeading + "\n" + safeMeta);
+        } else if (!safeHeading.isEmpty()) {
+            setSpotlightMeta(safeHeading);
+        } else {
+            setSpotlightMeta(safeMeta);
+        }
+        setStartMissionLabel(buttonLabel == null ? "PRIMARY: START MISSION" : buttonLabel);
+    }
 
     public Button getStartMissionButton()    { return startMissionButton; }
 
@@ -485,42 +536,20 @@ public class HomeView extends StackPane {
     }
 
     private VBox buildMissionCard() {
-        VBox card = new VBox(10);
+        VBox card = new VBox(12);
         card.setPadding(new Insets(12, 16, 14, 16));
         card.setStyle(panelStyle());
         card.setEffect(subtleGlow());
         card.setMaxWidth(Double.MAX_VALUE);
-
-        StackPane hero = new StackPane();
-        hero.setPrefHeight(88);
-        hero.setMinHeight(72);
-        hero.setMaxHeight(100);
-        hero.setStyle(
-            "-fx-background-color: rgba(0,255,209,0.03);" +
-            "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
-            "-fx-border-style: dashed;"
-        );
-        heroOperationLabel = new Label("DARK VECTOR");
-        heroOperationLabel.setWrapText(true);
-        heroOperationLabel.setMaxWidth(480);
-        heroOperationLabel.setTextAlignment(TextAlignment.CENTER);
-        heroOperationLabel.setStyle(
-            "-fx-font-family: 'Courier New'; -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + CYAN + ";"
-        );
-        heroModeLabel = new Label("MISSION");
-        heroModeLabel.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-text-fill: " + TEXT_DIM + ";");
-        VBox heroText = new VBox(4, heroOperationLabel, heroModeLabel);
-        heroText.setAlignment(Pos.CENTER);
-        hero.getChildren().add(heroText);
 
         startMissionButton.setMaxWidth(Double.MAX_VALUE);
         VBox.setMargin(startMissionButton, new Insets(4, 0, 0, 0));
 
         card.getChildren().addAll(
             sectionHeader("FEATURED MISSION"),
-            hero,
             missionTitleLabel,
             missionDescLabel,
+            spotlightMetaLabel,
             startMissionButton);
         return card;
     }
@@ -570,14 +599,16 @@ public class HomeView extends StackPane {
         if (mode == null) {
             return;
         }
-        setMissionTitle(mode.getOperationName());
-        setMissionDesc(mode.getBriefing());
-        if (heroOperationLabel != null) {
-            heroOperationLabel.setText(mode.getOperationName().toUpperCase(java.util.Locale.ROOT));
-        }
-        if (heroModeLabel != null) {
-            heroModeLabel.setText(mode.getDisplayName().toUpperCase(java.util.Locale.ROOT));
-        }
+        String heading = mode == MissionMode.ENDLESS
+            ? "SURVIVE UNTIL THE CORE FAILS"
+            : "CAMPAIGN NODE READY";
+        String meta = mode == MissionMode.ENDLESS
+            ? "RAMP EVERY 60 SEC"
+            : "FOLLOW YOUR UNLOCKED CAMPAIGN ROUTE";
+        String button = mode == MissionMode.ENDLESS
+            ? "PRIMARY: START ENDLESS"
+            : "PRIMARY: START MISSION";
+        updateModeSpotlight(mode, mode.getOperationName(), heading, mode.getBriefing(), meta, button);
     }
 
     private void applyMissionModeComboStyle(ComboBox<MissionMode> combo) {
@@ -640,23 +671,17 @@ public class HomeView extends StackPane {
         HBox.setHgrow(overallProgress, Priority.ALWAYS);
         overallRow.getChildren().addAll(overallLbl, overallProgress, overallPctLabel);
 
-        HBox missionsRow = new HBox(10);
+        HBox missionsRow = new HBox(8);
         missionsRow.setAlignment(Pos.CENTER_LEFT);
         missionsRow.setPadding(new Insets(2, 0, 2, 0));
         for (int i = 0; i < 10; i++) {
             missionsRow.getChildren().add(missionCards[i]);
+            HBox.setHgrow(missionCards[i], Priority.ALWAYS);
         }
-
-        ScrollPane missionsScroll = new ScrollPane(missionsRow);
-        missionsScroll.setFitToHeight(true);
-        missionsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        missionsScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        missionsScroll.setMinViewportHeight(108);
-        missionsScroll.setPrefViewportHeight(108);
-        missionsScroll.setMaxWidth(Double.MAX_VALUE);
-        missionsScroll.setStyle(
-            "-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0;"
-        );
+        missionsRow.setFillHeight(true);
+        missionsRow.setMaxWidth(Double.MAX_VALUE);
+        missionsRow.setMinHeight(108);
+        missionsRow.setPrefHeight(108);
 
         HBox statsRow = new HBox(10);
         statsRow.setAlignment(Pos.CENTER_LEFT);
@@ -668,7 +693,7 @@ public class HomeView extends StackPane {
             statTile("Total Time",   totalTimeLabel)
         );
 
-        panel.getChildren().addAll(headerRow, overallRow, missionsScroll, statsRow);
+        panel.getChildren().addAll(headerRow, overallRow, missionsRow, statsRow);
         return panel;
     }
 
