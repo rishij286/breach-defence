@@ -97,6 +97,72 @@ class BreachGameplayEngineTest {
     }
 
     @Test
+    void startedWordStaysLockedInsteadOfRetargetingToAnotherWord() {
+        BreachGameplayEngine engine = new BreachGameplayEngine(
+            1.0,
+            0,
+            0,
+            "TEST",
+            1,
+            1,
+            "LOW",
+            List.of(),
+            0.01,
+            0.1,
+            50,
+            List.of(
+                List.of(new BreachGameplayEngine.LaneWordSpawn("cat", 0.10)),
+                List.of(new BreachGameplayEngine.LaneWordSpawn("dog", 0.90))
+            )
+        );
+
+        engine.onCharacterTyped("c");
+        engine.onCharacterTyped("d");
+
+        GameplayState state = engine.toGameplayState(0L);
+        GameplayState.WordTargetState cat = state.lanes().get(0).words().get(0);
+        GameplayState.WordTargetState dog = state.lanes().get(1).words().get(0);
+
+        assertEquals(1, cat.highlightPrefixLength());
+        assertEquals("d", cat.incorrectLettersChain());
+        assertEquals(0, dog.highlightPrefixLength());
+        assertEquals("", dog.incorrectLettersChain());
+    }
+
+    @Test
+    void canStartDifferentWordAfterClearingTheCurrentPrefix() {
+        BreachGameplayEngine engine = new BreachGameplayEngine(
+            1.0,
+            0,
+            0,
+            "TEST",
+            1,
+            1,
+            "LOW",
+            List.of(),
+            0.01,
+            0.1,
+            50,
+            List.of(
+                List.of(new BreachGameplayEngine.LaneWordSpawn("cat", 0.10)),
+                List.of(new BreachGameplayEngine.LaneWordSpawn("dog", 0.90))
+            )
+        );
+
+        engine.onCharacterTyped("c");
+        engine.onBackspace();
+        engine.onCharacterTyped("d");
+
+        GameplayState state = engine.toGameplayState(0L);
+        GameplayState.WordTargetState cat = state.lanes().get(0).words().get(0);
+        GameplayState.WordTargetState dog = state.lanes().get(1).words().get(0);
+
+        assertEquals(0, cat.highlightPrefixLength());
+        assertEquals(1, dog.highlightPrefixLength());
+        assertEquals("", dog.incorrectLettersChain());
+    }
+
+    @Test
     void wrongCharacterBuildsIncorrectChainUntilBackspaced() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
             1.0,

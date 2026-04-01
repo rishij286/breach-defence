@@ -583,32 +583,15 @@ public final class BreachGameplayEngine {
         String nextPrefix = (typedBuffer + lowerTyped).toLowerCase(Locale.ROOT);
         totalCharactersTyped++;
 
-        // While user is in an error chain, keep collecting wrong letters unless they retarget another word.
         if (!incorrectLettersBuffer.isEmpty()) {
-            Hostile recovered = findBestTargetForPrefix(String.valueOf(lowerTyped));
-            if (recovered != null) {
-                typingTargetId = recovered.id;
-                int targetLane = findLaneIndexByHostileId(recovered.id);
-                if (targetLane >= 0) {
-                    activeLaneIndex = targetLane;
-                }
-                typedBuffer = String.valueOf(lowerTyped);
-                incorrectLettersBuffer = "";
-                wrongKeyFlashRemainingSec = 0.0;
-                if (typedBuffer.equalsIgnoreCase(recovered.word)) {
-                    neutralize(recovered);
-                }
-                return;
-            }
             incorrectLettersBuffer += c;
             totalMistakes++;
             wrongKeyFlashRemainingSec = WRONG_KEY_FLASH_SECONDS;
             return;
         }
 
-        // If no target lock yet (or lock got invalid), acquire one from any lane.
         Hostile target = currentTypingTarget();
-        if (target == null || !target.word.toLowerCase(Locale.ROOT).startsWith(typedBuffer.toLowerCase(Locale.ROOT))) {
+        if (typedBuffer.isEmpty()) {
             target = findBestTargetForPrefix(nextPrefix);
             if (target != null) {
                 typingTargetId = target.id;
@@ -628,10 +611,7 @@ public final class BreachGameplayEngine {
             totalMistakes++;
             wrongKeyFlashRemainingSec = WRONG_KEY_FLASH_SECONDS;
             return;
-        }
-
-        String wLower = target.word.toLowerCase(Locale.ROOT);
-        if (wLower.startsWith(nextPrefix)) {
+        } else if (target != null && target.word.toLowerCase(Locale.ROOT).startsWith(nextPrefix)) {
             typedBuffer = nextPrefix;
             incorrectLettersBuffer = "";
             wrongKeyFlashRemainingSec = 0.0;
@@ -639,22 +619,6 @@ public final class BreachGameplayEngine {
                 neutralize(target);
             }
         } else {
-            // Wrong key for current lock: try to recover to another target first, else store wrong letter.
-            Hostile recovered = findBestTargetForPrefix(String.valueOf(lowerTyped));
-            if (recovered != null) {
-                typingTargetId = recovered.id;
-                int targetLane = findLaneIndexByHostileId(recovered.id);
-                if (targetLane >= 0) {
-                    activeLaneIndex = targetLane;
-                }
-                typedBuffer = String.valueOf(lowerTyped);
-                incorrectLettersBuffer = "";
-                wrongKeyFlashRemainingSec = 0.0;
-                if (typedBuffer.equalsIgnoreCase(recovered.word)) {
-                    neutralize(recovered);
-                }
-                return;
-            }
             incorrectLettersBuffer += c;
             totalMistakes++;
             wrongKeyFlashRemainingSec = WRONG_KEY_FLASH_SECONDS;

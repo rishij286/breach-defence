@@ -15,15 +15,13 @@ import java.util.regex.Pattern;
  */
 public final class UiSettingsService {
 
-    public static final int SCHEMA = 2;
+    public static final int SCHEMA = 3;
 
     public record UiSettings(
         String difficulty,
         double wordSpeed,
         boolean powerUpsEnabled,
         boolean showAttackProgress,
-        String screenMode,
-        String resolution,
         int volume,
         int musicVolume,
         int sfxVolume,
@@ -42,8 +40,6 @@ public final class UiSettingsService {
                 5.5,
                 true,
                 false,
-                "Fullscreen",
-                "1920 x 1080",
                 100,
                 100,
                 100,
@@ -162,8 +158,6 @@ public final class UiSettingsService {
             + "  \"wordSpeed\": " + s.wordSpeed() + ",\n"
             + "  \"powerUpsEnabled\": " + s.powerUpsEnabled() + ",\n"
             + "  \"showAttackProgress\": " + s.showAttackProgress() + ",\n"
-            + "  \"screenMode\": \"" + jsonEscape(s.screenMode()) + "\",\n"
-            + "  \"resolution\": \"" + jsonEscape(s.resolution()) + "\",\n"
             + "  \"volume\": " + s.volume() + ",\n"
             + "  \"musicVolume\": " + s.musicVolume() + ",\n"
             + "  \"sfxVolume\": " + s.sfxVolume() + ",\n"
@@ -188,8 +182,6 @@ public final class UiSettingsService {
             parseDouble(json, "wordSpeed", d.wordSpeed()),
             parseBool(json, "powerUpsEnabled", d.powerUpsEnabled()),
             parseBool(json, "showAttackProgress", d.showAttackProgress()),
-            parseString(json, "screenMode", d.screenMode()),
-            parseString(json, "resolution", d.resolution()),
             clamp100(parseInt(json, "volume", d.volume())),
             clamp100(parseInt(json, "musicVolume", d.musicVolume())),
             clamp100(parseInt(json, "sfxVolume", d.sfxVolume())),

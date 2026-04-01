@@ -13,9 +13,6 @@ import com.group24.app.service.PowerUpSfxPlayer;
 import com.group24.app.service.ProgressSaveService;
 import com.group24.app.service.RuntimeAudioSettings;
 import com.group24.app.view.SettingsView;
-
-import javafx.stage.Stage;
-
 import com.group24.app.view.SettingsView.PinCommitHandler;
 
 /**
@@ -26,9 +23,6 @@ import com.group24.app.view.SettingsView.PinCommitHandler;
  * </p>
  */
 public class SettingsController {
-
-    /** Matches {@link MenuMusicPlayer} default so 100% / 100% sliders ≈ previous loudness. */
-    private static final double MENU_MUSIC_BASE = 0.6;
 
     private static final int MAX_PIN_FAILURES = 5;
     private static final long PIN_LOCKOUT_MS = 120_000L;
@@ -50,8 +44,6 @@ public class SettingsController {
     private long pinLockoutUntilEpochMs;
 
     private record SettingsSnapshot(
-        String screenMode,
-        String resolution,
         int volume,
         int musicVolume,
         int sfxVolume,
@@ -107,28 +99,8 @@ public class SettingsController {
         } else {
             combo.getSelectionModel().selectFirst();
         }
-        syncDisplayControlsFromStage();
         applyAudioVolumesFromControls();
         baselineSettings = captureCurrentSettings();
-    }
-
-    private void syncDisplayControlsFromStage() {
-        Stage stage = navigator.getStage();
-        if (stage == null) {
-            return;
-        }
-        if (stage.isFullScreen()) {
-            view.getScreenModeComboBox().getSelectionModel().select("Fullscreen");
-            return;
-        }
-        view.getScreenModeComboBox().getSelectionModel().select("Windowed");
-        int w = (int) Math.round(stage.getWidth());
-        int h = (int) Math.round(stage.getHeight());
-        String current = w + " x " + h;
-        if (!view.getResolutionComboBox().getItems().contains(current)) {
-            view.getResolutionComboBox().getItems().add(0, current);
-        }
-        view.getResolutionComboBox().getSelectionModel().select(current);
     }
 
     private void bindActions() {
@@ -201,7 +173,6 @@ public class SettingsController {
 
         Runnable completeSave = () -> {
             playerSession.setSessionTimeLimit(view.getSessionTimeLimitComboBox().getValue());
-            applyDisplaySettings();
             applyAudioVolumesFromControls();
             persistAudioSettingsFromControls();
             progressSaveService.save(playerSession);
@@ -238,33 +209,6 @@ public class SettingsController {
             }
         }
         completeSave.run();
-    }
-
-    private void applyDisplaySettings() {
-        Stage stage = navigator.getStage();
-        if (stage == null) {
-            return;
-        }
-        String mode = view.getScreenModeComboBox().getValue();
-        if ("Fullscreen".equals(mode)) {
-            stage.setFullScreen(true);
-        } else {
-            stage.setFullScreen(false);
-            String res = view.getResolutionComboBox().getValue();
-            if (res != null) {
-                String[] parts = res.split(" x ");
-                if (parts.length == 2) {
-                    try {
-                        int w = Integer.parseInt(parts[0].trim());
-                        int h = Integer.parseInt(parts[1].trim());
-                        stage.setWidth(w);
-                        stage.setHeight(h);
-                    } catch (NumberFormatException ignored) {
-                        // keep current size
-                    }
-                }
-            }
-        }
     }
 
     private void handleResetDefaults() {
@@ -387,8 +331,6 @@ public class SettingsController {
 
     private SettingsSnapshot captureCurrentSettings() {
         return new SettingsSnapshot(
-            view.getScreenModeComboBox().getValue(),
-            view.getResolutionComboBox().getValue(),
             (int) Math.round(view.getVolumeSlider().getValue()),
             (int) Math.round(view.getMusicVolumeSlider().getValue()),
             (int) Math.round(view.getSfxVolumeSlider().getValue()),

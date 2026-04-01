@@ -172,8 +172,6 @@ public class SettingsView extends StackPane {
     private final List<Button>   tabButtons = new ArrayList<>();
 
     // Wireframe-specific controls
-    private final ComboBox<String> screenModeComboBox;
-    private final ComboBox<String> resolutionComboBox;
     private final Slider           musicVolumeSlider;
     private final Slider           sfxVolumeSlider;
     private final ComboBox<String> sessionTimeLimitComboBox;
@@ -287,14 +285,6 @@ public class SettingsView extends StackPane {
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         );
 
-        screenModeComboBox = new ComboBox<>();
-        screenModeComboBox.getItems().addAll("Fullscreen", "Windowed");
-        screenModeComboBox.getSelectionModel().selectFirst();
-        applyComboBoxStyle(screenModeComboBox);
-        resolutionComboBox = new ComboBox<>();
-        resolutionComboBox.getItems().addAll("1920 x 1080", "1600 x 900", "1366 x 768");
-        resolutionComboBox.getSelectionModel().selectFirst();
-        applyComboBoxStyle(resolutionComboBox);
         musicVolumeSlider = new Slider(0, 100, 100);
         applySliderStyle(musicVolumeSlider);
         sfxVolumeSlider = new Slider(0, 100, 100);
@@ -417,7 +407,6 @@ public class SettingsView extends StackPane {
         );
         VBox.setVgrow(tabContent, Priority.ALWAYS);
 
-        addTab(tabBar, tabContent, "DISPLAY", buildDisplayCard());
         addTab(tabBar, tabContent, "AUDIO", buildAudioCard());
         addTab(tabBar, tabContent, "PARENT/TEACHER", buildParentTeacherCard());
         addTab(tabBar, tabContent, "ACCOUNT", buildAccountCard());
@@ -476,15 +465,6 @@ public class SettingsView extends StackPane {
         return "-fx-font-family: 'Courier New'; -fx-font-size: 17; -fx-font-weight: bold; " +
             "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 14 20 14 20;";
-    }
-
-    private VBox buildDisplayCard() {
-        VBox card = buildCard("DISPLAY SETTINGS");
-        card.getChildren().addAll(
-            comboRow("Screen Mode", screenModeComboBox),
-            comboRow("Resolution", resolutionComboBox)
-        );
-        return card;
     }
 
     private VBox buildAudioCard() {
@@ -994,14 +974,11 @@ public class SettingsView extends StackPane {
     }
 
     /**
-     * Resets display, audio, and parent/teacher controls to defaults.
+     * Resets audio and parent/teacher controls to defaults.
      * The username field is set to {@code usernameForField} (typically the logged-in id).
      */
     public void resetControlsToDefaults(String usernameForField) {
         usernameField.setText(usernameForField != null && !usernameForField.isBlank() ? usernameForField : "");
-
-        screenModeComboBox.getSelectionModel().selectFirst();
-        resolutionComboBox.getSelectionModel().selectFirst();
 
         volumeSlider.setValue(100);
         musicVolumeSlider.setValue(100);
@@ -1021,14 +998,6 @@ public class SettingsView extends StackPane {
 
     public Button getChangePinButton() {
         return changePinButton;
-    }
-
-    public ComboBox<String> getScreenModeComboBox() {
-        return screenModeComboBox;
-    }
-
-    public ComboBox<String> getResolutionComboBox() {
-        return resolutionComboBox;
     }
 
     public Slider getMusicVolumeSlider() {

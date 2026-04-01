@@ -20,8 +20,6 @@ class UiSettingsServiceTest {
             7.5,
             false,
             true,
-            "Windowed",
-            "1600 x 900",
             42,
             55,
             66,
@@ -40,8 +38,6 @@ class UiSettingsServiceTest {
         assertEquals(7.5, out.wordSpeed(), 1e-9);
         assertEquals(false, out.powerUpsEnabled());
         assertEquals(true, out.showAttackProgress());
-        assertEquals("Windowed", out.screenMode());
-        assertEquals("1600 x 900", out.resolution());
         assertEquals(42, out.volume());
         assertEquals(55, out.musicVolume());
         assertEquals(66, out.sfxVolume());

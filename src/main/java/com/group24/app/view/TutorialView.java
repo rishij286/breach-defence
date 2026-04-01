@@ -433,8 +433,14 @@ public class TutorialView extends StackPane {
         typingFocusSink.prefWidthProperty().bind(centerStack.widthProperty());
         typingFocusSink.prefHeightProperty().bind(centerStack.heightProperty());
 
-        BorderPane.setAlignment(centerStack, Pos.TOP_CENTER);
-        bp.setCenter(centerStack);
+        ScrollPane practiceScroll = new ScrollPane(centerStack);
+        practiceScroll.setFitToWidth(true);
+        practiceScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        practiceScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+        practiceScroll.setPadding(new Insets(6, 0, 6, 0));
+
+        BorderPane.setAlignment(practiceScroll, Pos.TOP_CENTER);
+        bp.setCenter(practiceScroll);
 
         HBox bot = new HBox(12);
         bot.setPadding(new Insets(10, 16, 12, 16));
