@@ -350,19 +350,45 @@ public class SceneNavigator {
             currentSceneType = sceneType;
         }
 
+        // Replacing the scene can resize the stage and drop fullscreen (platform-dependent).
+        boolean wasFullScreen = stage.isFullScreen();
         stage.setScene(scene);
         Object title = scene.getProperties().get(TITLE_KEY);
         if (title instanceof String string) {
             stage.setTitle(string);
         }
         if (!stageInitialized) {
-            stage.setWidth(GLOBAL_WIDTH);
-            stage.setHeight(GLOBAL_HEIGHT);
+            // setWidth/setHeight while fullscreen exits fullscreen; skip size apply in that case.
+            if (!stage.isFullScreen()) {
+                stage.setWidth(GLOBAL_WIDTH);
+                stage.setHeight(GLOBAL_HEIGHT);
+            }
             stage.setMinWidth(800);
             stage.setMinHeight(520);
             stageInitialized = true;
         }
+        // Re-enter fullscreen in this pulse; deferring with only runLater shows one windowed frame on macOS.
+        if (wasFullScreen) {
+            stage.setFullScreen(true);
+        }
         stage.show();
+        if (wasFullScreen && !stage.isFullScreen()) {
+            stage.setFullScreen(true);
+        }
+        if (wasFullScreen && !stage.isFullScreen()) {
+            Platform.runLater(() -> {
+                if (!stage.isFullScreen()) {
+                    stage.setFullScreen(true);
+                }
+                if (!stage.isFullScreen()) {
+                    Platform.runLater(() -> {
+                        if (!stage.isFullScreen()) {
+                            stage.setFullScreen(true);
+                        }
+                    });
+                }
+            });
+        }
 
         refreshSessionTimerBarsVisibility();
 

@@ -1,5 +1,6 @@
 package com.group24.app.game;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -84,5 +85,20 @@ public final class MissionCatalog {
         }
         int idx = Math.floorMod(missionNumber * 31 + laneIndex * 17, types.size());
         return types.get(idx).displayName();
+    }
+
+    /**
+     * One display label per lane, derived from {@link #attackTypesForSeverity(AttackSeverity)}
+     * and each lane's {@link MissionDifficulty} (stable for a given mission layout).
+     */
+    public static List<String> laneThreatLabelsForMission(MissionDefinition mission) {
+        List<MissionDifficulty> diffs = mission.laneDifficulties();
+        List<String> labels = new ArrayList<>(diffs.size());
+        for (int i = 0; i < diffs.size(); i++) {
+            List<AttackType> types = attackTypesForSeverity(diffs.get(i).getSeverity());
+            AttackType pick = types.get(i % types.size());
+            labels.add(pick.displayName());
+        }
+        return labels;
     }
 }

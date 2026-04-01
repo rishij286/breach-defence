@@ -9,7 +9,7 @@ import javafx.util.Duration;
 /**
  * Controls background music for the main-menu scenes (Home, Login, Register, Settings).
  * <p>
- * Loads {@code menu_music.mp3} from the classpath on construction and exposes
+ * Loads {@code Orbit of the Firewall-2.mp3} from the classpath on construction and exposes
  * {@link #playMenuMusic()} / {@link #stopMenuMusic()} for the scene navigator to call
  * whenever the active scene changes. If the audio file is absent, this class silently
  * no-ops so the application still launches without errors.
@@ -19,7 +19,7 @@ import javafx.util.Duration;
  * <p>
  * Place your MP3 at:
  * <pre>
- *   src/main/resources/com/group24/app/audio/menu_music.mp3
+ *   src/main/resources/com/group24/app/audio/Orbit of the Firewall-2.mp3
  * </pre>
  * Maven will bundle it into the JAR automatically.
  * </p>
@@ -40,7 +40,7 @@ public class MenuMusicPlayer {
     /**
      * Creates a new MenuMusicPlayer.
      * <p>
-     * Attempts to locate {@code menu_music.mp3} on the classpath. If the file is missing,
+     * Attempts to locate {@code Orbit of the Firewall-2.mp3} on the classpath. If the file is missing,
      * a descriptive message is printed and music is permanently disabled for this session.
      * </p>
      */

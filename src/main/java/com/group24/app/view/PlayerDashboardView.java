@@ -42,7 +42,7 @@ import javafx.scene.text.TextAlignment;
 /**
  * Player dashboard scene showing stats, profile settings, and achievements.
  * Styled to match the cyber theme used across the app and structured to mirror
- * the provided mid-fidelity wireframe.
+ * the dashboard wireframe layout.
  */
 public class PlayerDashboardView extends StackPane {
 
@@ -268,11 +268,22 @@ public class PlayerDashboardView extends StackPane {
     }
 
     private VBox statCard(String title, String value, String sub) {
+        return statCard(title, createStatValueLabel(value), sub);
+    }
+
+    private VBox statCard(String title, Label valueLabel, String sub) {
         VBox card = panel(4, 7);
         card.setMaxWidth(Double.MAX_VALUE);
         card.setPrefHeight(94);
 
         Label titleLabel = statCaptionLabel(title);
+        Label subLabel = statCaptionLabel(sub);
+
+        card.getChildren().addAll(titleLabel, valueLabel, subLabel);
+        return card;
+    }
+
+    private Label createStatValueLabel(String value) {
         Label valueLabel = new Label(value);
         valueLabel.setStyle(
             "-fx-font-family: 'Courier New';" +
@@ -280,10 +291,7 @@ public class PlayerDashboardView extends StackPane {
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + CYAN + ";"
         );
-        Label subLabel = statCaptionLabel(sub);
-
-        card.getChildren().addAll(titleLabel, valueLabel, subLabel);
-        return card;
+        return valueLabel;
     }
 
     private VBox statCardWithLabel(String title, Label valueLabel, String sub) {

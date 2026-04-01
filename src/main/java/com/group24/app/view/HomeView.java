@@ -18,6 +18,7 @@ import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import com.group24.app.game.Achievement;
+import com.group24.app.game.MissionCatalog;
 import com.group24.app.game.MissionMode;
 import com.group24.app.service.PlayerSession;
 
@@ -86,6 +87,8 @@ public class HomeView extends StackPane {
     private final StackPane[]   achievementIconCells = new StackPane[ACHIEVEMENT_COUNT];
     private final Label[]       achievementCaptionLabels = new Label[ACHIEVEMENT_COUNT];
     private Label               achievementSummaryLabel;
+    private Label               heroOperationLabel;
+    private Label               heroModeLabel;
 
     public HomeView() {
         setStyle("-fx-background-color: " + BG + ";");
@@ -139,7 +142,7 @@ public class HomeView extends StackPane {
         // Initialize 10 mission cards
         for (int i = 0; i < 10; i++) {
             int missionNum = i + 1;
-            String missionName = "MISSION " + missionNum;
+            String missionName = MissionCatalog.mission(missionNum).operationName();
             missionCards[i] = new MissionCardComponent(missionNum, missionName);
         }
         for (int i = 0; i < ACHIEVEMENT_COUNT; i++) {
@@ -497,9 +500,18 @@ public class HomeView extends StackPane {
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;" +
             "-fx-border-style: dashed;"
         );
-        Label heroLbl = new Label("[ MISSION BRIEFING VISUAL ]");
-        heroLbl.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-text-fill: " + TEXT_DIM + ";");
-        hero.getChildren().add(heroLbl);
+        heroOperationLabel = new Label("DARK VECTOR");
+        heroOperationLabel.setWrapText(true);
+        heroOperationLabel.setMaxWidth(480);
+        heroOperationLabel.setTextAlignment(TextAlignment.CENTER);
+        heroOperationLabel.setStyle(
+            "-fx-font-family: 'Courier New'; -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + CYAN + ";"
+        );
+        heroModeLabel = new Label("MISSION");
+        heroModeLabel.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: 10px; -fx-text-fill: " + TEXT_DIM + ";");
+        VBox heroText = new VBox(4, heroOperationLabel, heroModeLabel);
+        heroText.setAlignment(Pos.CENTER);
+        hero.getChildren().add(heroText);
 
         startMissionButton.setMaxWidth(Double.MAX_VALUE);
         VBox.setMargin(startMissionButton, new Insets(4, 0, 0, 0));
@@ -520,7 +532,7 @@ public class HomeView extends StackPane {
         card.setEffect(subtleGlow());
         card.setMaxWidth(Double.MAX_VALUE);
 
-        Label hint = new Label("Story ops use your campaign progress. Endless tests survival; Demo is a sandpit.");
+        Label hint = new Label("Story ops follow your campaign unlock order. Endless survival ramps difficulty over time.");
         hint.setWrapText(true);
         hint.setMaxWidth(520);
         hint.setStyle(
@@ -560,6 +572,12 @@ public class HomeView extends StackPane {
         }
         setMissionTitle(mode.getOperationName());
         setMissionDesc(mode.getBriefing());
+        if (heroOperationLabel != null) {
+            heroOperationLabel.setText(mode.getOperationName().toUpperCase(java.util.Locale.ROOT));
+        }
+        if (heroModeLabel != null) {
+            heroModeLabel.setText(mode.getDisplayName().toUpperCase(java.util.Locale.ROOT));
+        }
     }
 
     private void applyMissionModeComboStyle(ComboBox<MissionMode> combo) {

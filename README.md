@@ -1,10 +1,6 @@
-# JavaFX Multi-Scene Skeleton
+# Breach Defense
 
-Starter JavaFX app with three scenes and button-based navigation:
-
-- Home
-- Settings
-- About
+JavaFX typing-defense game: stop word “hostiles” before they reach the core. Includes a **story campaign** (10 missions), **endless survival**, CSV authentication, progress persistence, and an operator-style HUD.
 
 ## Requirements
 
@@ -17,27 +13,25 @@ Starter JavaFX app with three scenes and button-based navigation:
 mvn clean javafx:run
 ```
 
-```backend
-mvn spring-boot:run "-Dspring-boot.run.main-class=com.group24.server.ServerApplication"
-```
+Main class: `com.group24.app.MainApp`.
 
-## Project Structure
+Mission typing words load from the bundled resource `src/main/resources/com/group24/app/data/mission_words.json` (cybersecurity-themed pool).
+
+## Project layout (main app)
 
 ```text
 src/main/java/com/group24/app
   MainApp.java
-  navigation/
-    SceneNavigator.java
-    SceneType.java
-  view/
-    HomeView.java
-    SettingsView.java
-    AboutView.java
+  controller/     # login, home, gameplay hooks, settings, tutorial, dashboard
+  game/           # missions, endless mode, mission word pool, achievements
+  model/          # BreachGameplayEngine, GameplayState
+  navigation/     # SceneNavigator, SceneType
+  service/        # auth, progress JSON, music
+  view/           # JavaFX views and HUD components
 ```
 
-## Extend It
+## Tests
 
-- Add a new value in `SceneType`.
-- Create a new `...View` class.
-- Register it in `MainApp`.
-- Add navigation buttons/actions to reach it.
+```bash
+mvn test
+```

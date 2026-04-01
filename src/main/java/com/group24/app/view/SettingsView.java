@@ -15,7 +15,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
@@ -173,9 +172,6 @@ public class SettingsView extends StackPane {
     private final List<Button>   tabButtons = new ArrayList<>();
 
     // Wireframe-specific controls
-    private final ComboBox<String> difficultyComboBox;
-    private final CheckBox         powerUpsEnabledCheckBox;
-    private final CheckBox         showAttackProgressCheckBox;
     private final ComboBox<String> screenModeComboBox;
     private final ComboBox<String> resolutionComboBox;
     private final Slider           musicVolumeSlider;
@@ -216,9 +212,6 @@ public class SettingsView extends StackPane {
         sceneProperty().addListener((obs, oldScene, newScene) -> {
             if (newScene != null) {
                 newScene.getStylesheets().remove("data:text/css," + THEME_CSS);
-                // Use a data URI so no external file is needed
-                String dataUri = "data:text/css," + java.net.URLEncoder.encode(THEME_CSS, java.nio.charset.StandardCharsets.UTF_8)
-                        .replace("+", "%20");
                 // Fallback: apply via user-agent stylesheet injection via StyleManager is not
                 // public API, so we write the CSS to a temp file instead.
                 try {
@@ -293,18 +286,6 @@ public class SettingsView extends StackPane {
             "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent; -fx-padding: 12 20 12 20; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1;"
         );
-
-        difficultyComboBox = new ComboBox<>();
-        difficultyComboBox.getItems().addAll("Easy", "Normal", "Hard");
-        difficultyComboBox.getSelectionModel().select("Normal");
-        applyComboBoxStyle(difficultyComboBox);
-
-        powerUpsEnabledCheckBox = new CheckBox();
-        powerUpsEnabledCheckBox.setSelected(true);
-        applyCheckBoxStyle(powerUpsEnabledCheckBox);
-        showAttackProgressCheckBox = new CheckBox();
-        showAttackProgressCheckBox.setSelected(false);
-        applyCheckBoxStyle(showAttackProgressCheckBox);
 
         screenModeComboBox = new ComboBox<>();
         screenModeComboBox.getItems().addAll("Fullscreen", "Windowed");
@@ -436,7 +417,6 @@ public class SettingsView extends StackPane {
         );
         VBox.setVgrow(tabContent, Priority.ALWAYS);
 
-        addTab(tabBar, tabContent, "GAMEPLAY", buildGameplayCard());
         addTab(tabBar, tabContent, "DISPLAY", buildDisplayCard());
         addTab(tabBar, tabContent, "AUDIO", buildAudioCard());
         addTab(tabBar, tabContent, "PARENT/TEACHER", buildParentTeacherCard());
@@ -496,16 +476,6 @@ public class SettingsView extends StackPane {
         return "-fx-font-family: 'Courier New'; -fx-font-size: 17; -fx-font-weight: bold; " +
             "-fx-text-fill: " + TEXT_MID + "; -fx-background-color: transparent; " +
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 14 20 14 20;";
-    }
-
-    private VBox buildGameplayCard() {
-        VBox card = buildCard("GAMEPLAY SETTINGS");
-        card.getChildren().addAll(
-            comboRow("Difficulty Level", difficultyComboBox),
-            checkRow("Power-ups Enabled", powerUpsEnabledCheckBox),
-            checkRow("Show Attack Progress", showAttackProgressCheckBox)
-        );
-        return card;
     }
 
     private VBox buildDisplayCard() {
@@ -1024,15 +994,11 @@ public class SettingsView extends StackPane {
     }
 
     /**
-     * Resets gameplay, display, audio, and parent/teacher controls to defaults.
+     * Resets display, audio, and parent/teacher controls to defaults.
      * The username field is set to {@code usernameForField} (typically the logged-in id).
      */
     public void resetControlsToDefaults(String usernameForField) {
         usernameField.setText(usernameForField != null && !usernameForField.isBlank() ? usernameForField : "");
-
-        difficultyComboBox.getSelectionModel().select("Normal");
-        powerUpsEnabledCheckBox.setSelected(true);
-        showAttackProgressCheckBox.setSelected(false);
 
         screenModeComboBox.getSelectionModel().selectFirst();
         resolutionComboBox.getSelectionModel().selectFirst();
@@ -1067,18 +1033,6 @@ public class SettingsView extends StackPane {
 
     public Slider getMusicVolumeSlider() {
         return musicVolumeSlider;
-    }
-
-    public ComboBox<String> getDifficultyComboBox() {
-        return difficultyComboBox;
-    }
-
-    public CheckBox getPowerUpsEnabledCheckBox() {
-        return powerUpsEnabledCheckBox;
-    }
-
-    public CheckBox getShowAttackProgressCheckBox() {
-        return showAttackProgressCheckBox;
     }
 
     public Slider getSfxVolumeSlider() {

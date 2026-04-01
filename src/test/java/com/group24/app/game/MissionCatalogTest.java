@@ -43,6 +43,23 @@ class MissionCatalogTest {
     }
 
     @Test
+    void laneThreatLabelsMatchLaneCountAndCatalog() {
+        MissionDefinition m1 = MissionCatalog.mission(1);
+        List<String> labels1 = MissionCatalog.laneThreatLabelsForMission(m1);
+        assertEquals(1, labels1.size());
+        assertTrue(MissionCatalog.attackTypesForSeverity(AttackSeverity.LOW).stream()
+            .anyMatch(type -> type.displayName().equals(labels1.get(0))));
+
+        MissionDefinition m10 = MissionCatalog.mission(10);
+        List<String> labels10 = MissionCatalog.laneThreatLabelsForMission(m10);
+        assertEquals(3, labels10.size());
+        assertTrue(MissionCatalog.attackTypesForSeverity(AttackSeverity.CRITICAL).stream()
+            .anyMatch(type -> type.displayName().equals(labels10.get(0))));
+        assertTrue(MissionCatalog.attackTypesForSeverity(AttackSeverity.HIGH).stream()
+            .anyMatch(type -> type.displayName().equals(labels10.get(1))));
+    }
+
+    @Test
     void missionLookupRejectsOutOfRangeNumbers() {
         assertThrows(IllegalArgumentException.class, () -> MissionCatalog.mission(0));
         assertThrows(IllegalArgumentException.class, () -> MissionCatalog.mission(11));

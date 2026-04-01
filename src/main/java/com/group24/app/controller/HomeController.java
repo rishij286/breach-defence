@@ -1,18 +1,12 @@
 package com.group24.app.controller;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import com.group24.app.game.MissionCatalog;
 import com.group24.app.game.MissionDefinition;
 import com.group24.app.game.MissionMode;
 import com.group24.app.game.MissionResult;
+import com.group24.app.game.MissionWordPool;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
 import com.group24.app.service.MenuMusicPlayer;
@@ -36,17 +30,12 @@ import javafx.scene.control.Alert.AlertType;
  */
 public class HomeController {
 
-    private static final Pattern QUOTED_STRING_PATTERN = Pattern.compile("\\\"([^\\\"]+)\\\"");
-    private static final List<String> FALLBACK_MISSION_WORDS = List.of(
-        "firewall", "encryption", "protocol", "malware", "phishing", "database", "packet", "cipher",
-        "exploit", "sandbox", "security", "identity", "network", "intrusion", "checksum", "gateway"
-    );
-
     private final HomeView view;
     private final SceneNavigator navigator;
     private final PlayerSession playerSession;
     private final ProgressSaveService progressSaveService;
     private final GameplayScreen gameplayScreen;
+    private final PlayerDashboardController playerDashboardController;
     private final SettingsController settingsController;
     private final TutorialController tutorialController;
     private final MenuMusicPlayer menuMusicPlayer;
@@ -59,19 +48,22 @@ public class HomeController {
      * @param playerSession current user and stats snapshot for persistence
      * @param progressSaveService writes progress on logout
      * @param gameplayScreen used to reset demo state before starting the standard mission
+     * @param playerDashboardController refreshes the player dashboard before navigation
      * @param settingsController refreshes settings UI when opening the settings scene
      * @param tutorialController hands-on tutorial and static HUD reference
      * @param menuMusicPlayer menu / HUD music mute toggle for the home bar
      */
     public HomeController(HomeView view, SceneNavigator navigator,
                           PlayerSession playerSession, ProgressSaveService progressSaveService,
-                          GameplayScreen gameplayScreen, SettingsController settingsController,
+                          GameplayScreen gameplayScreen, PlayerDashboardController playerDashboardController,
+                          SettingsController settingsController,
                           TutorialController tutorialController, MenuMusicPlayer menuMusicPlayer) {
         this.view = view;
         this.navigator = navigator;
         this.playerSession = playerSession;
         this.progressSaveService = progressSaveService;
         this.gameplayScreen = gameplayScreen;
+        this.playerDashboardController = playerDashboardController;
         this.settingsController = settingsController;
         this.tutorialController = tutorialController;
         this.menuMusicPlayer = menuMusicPlayer;
@@ -130,7 +122,6 @@ public class HomeController {
                 gameplayScreen.startMissionMode(mission, loadMissionWordPool());
             }
             case ENDLESS -> gameplayScreen.startEndlessMode(playerSession, progressSaveService);
-            default -> gameplayScreen.startDemoMode();
         }
         navigator.goTo(SceneType.GAMEPLAY);
     }
@@ -246,24 +237,7 @@ public class HomeController {
     }
 
     private List<String> loadMissionWordPool() {
-        Path path = Path.of("words.json");
-        if (!Files.exists(path)) {
-            return FALLBACK_MISSION_WORDS;
-        }
-        try {
-            String json = Files.readString(path, StandardCharsets.UTF_8);
-            Matcher matcher = QUOTED_STRING_PATTERN.matcher(json);
-            List<String> words = new ArrayList<>();
-            while (matcher.find()) {
-                String value = matcher.group(1).trim();
-                if (!value.isEmpty() && !"words".equals(value)) {
-                    words.add(value);
-                }
-            }
-            return words.isEmpty() ? FALLBACK_MISSION_WORDS : words;
-        } catch (IOException ex) {
-            return FALLBACK_MISSION_WORDS;
-        }
+        return MissionWordPool.loadStandardPool();
     }
 
     /**
@@ -288,8 +262,13 @@ public class HomeController {
     private void handleCredits() {
         Alert alert = new Alert(AlertType.INFORMATION);
         alert.setTitle("Credits");
-        alert.setHeaderText(null);
-        alert.setContentText("Made by Group24 – CS2212");
+        alert.setHeaderText("Breach Defense");
+        alert.setContentText(
+            "CS2212 — Group 24\n\n"
+                + "Breach Defense: typing-based perimeter defense, story missions, endless survival, "
+                + "and operator-style HUD.\n\n"
+                + "Thank you for playing.");
+        alert.getDialogPane().setMinWidth(420);
         if (navigator.getStage() != null) {
             alert.initOwner(navigator.getStage());
         }
@@ -331,6 +310,7 @@ public class HomeController {
      * </p>
      */
     private void handleProfile() {
+        playerDashboardController.prepareForShow();
         navigator.goTo(SceneType.PLAYER_DASHBOARD);
     }
 }
