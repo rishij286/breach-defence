@@ -259,6 +259,17 @@ public class RegisterView extends StackPane {
      */
     public void clearStatus() { statusLabel.setText(""); }
 
+    /**
+     * Clears registration fields and status (e.g. when the register scene is shown).
+     */
+    public void clearForm() {
+        usernameField.setText("");
+        emailField.setText("");
+        passwordField.setText("");
+        confirmPasswordField.setText("");
+        clearStatus();
+    }
+
     // ── Private builders ───────────────────────────────────────────────────────
 
     private HBox buildHeaderBar() {

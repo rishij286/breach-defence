@@ -115,9 +115,9 @@ public class MainApp extends Application {
             } else if (sceneType == SceneType.HOME) {
                 homeController.prepareForShow();
             } else if (sceneType == SceneType.LOGIN) {
-                loginController.syncMuteButtonWithPlayer();
+                loginController.prepareForShow();
             } else if (sceneType == SceneType.REGISTER) {
-                registerController.syncMuteButtonWithPlayer();
+                registerController.prepareForShow();
             }
         });
 

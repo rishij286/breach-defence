@@ -73,6 +73,14 @@ public class RegisterController {
     }
 
     /**
+     * Resets the form and mute label when the register scene is shown.
+     */
+    public void prepareForShow() {
+        view.clearForm();
+        syncMuteButtonWithPlayer();
+    }
+
+    /**
      * Handles registration button action.
      * <p>
      * Validates all input fields (username, email, password confirmation, password strength), displays error messages if validation fails,
