@@ -23,6 +23,8 @@ import javafx.scene.shape.Rectangle;
  * Right-side defended system panel for the gameplay view — industrial rack aesthetic aligned with Breach Defense HUD.
  */
 public class SystemCoreView extends VBox {
+    private final Label integrityValueLabel;
+
     public SystemCoreView() {
         setSpacing(10);
         setPadding(new Insets(14, 14, 14, 14));
@@ -35,11 +37,18 @@ public class SystemCoreView extends VBox {
         Label header = CyberTheme.metaLabel("DEFENDED SYSTEM");
         header.setStyle(header.getStyle() + "-fx-letter-spacing: 2.2;");
         getChildren().add(header);
+        integrityValueLabel = CyberTheme.metaLabel("INTEGRITY —");
+        integrityValueLabel.setStyle(integrityValueLabel.getStyle() + "-fx-font-size: 9px;");
+        getChildren().add(integrityValueLabel);
         getChildren().add(buildServerRack());
     }
 
     public void applyState(GameplayState state) {
-        // Visual is decorative; gameplay state can drive LEDs later if needed.
+        if (state == null) {
+            return;
+        }
+        int pct = (int) Math.round(state.systemIntegrity() * 100.0);
+        integrityValueLabel.setText("INTEGRITY " + pct + "%");
     }
 
     private StackPane buildServerRack() {

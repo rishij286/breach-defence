@@ -42,7 +42,7 @@ import javafx.scene.text.TextAlignment;
 /**
  * Player dashboard scene showing stats, profile settings, and achievements.
  * Styled to match the cyber theme used across the app and structured to mirror
- * the provided mid-fidelity wireframe.
+ * the dashboard wireframe layout.
  */
 public class PlayerDashboardView extends StackPane {
 

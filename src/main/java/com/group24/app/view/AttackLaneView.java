@@ -55,7 +55,7 @@ public class AttackLaneView extends VBox {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        activeLabel = CyberTheme.metaLabel("[ ACTIVE INPUT ]");
+        activeLabel = CyberTheme.metaLabel("ACTIVE INPUT");
         activeLabel.setVisible(false);
         activeLabel.setManaged(false);
 

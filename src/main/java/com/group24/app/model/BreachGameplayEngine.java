@@ -492,14 +492,6 @@ public final class BreachGameplayEngine {
     }
 
     /**
-     * Find an unused word matching lane difficulty word-length bounds.
-     * Falls back to the closest unused length if no exact-range word remains.
-     */
-    private String findUnusedWordForDifficulty(MissionDifficulty difficulty) {
-        return findUnusedWordForDifficulty(difficulty, new HashSet<>());
-    }
-
-    /**
      * Find an unused word matching lane difficulty word-length bounds,
      * excluding words that start with any letter in blockedInitials.
      * Falls back to the closest unused length if no exact-range word remains.

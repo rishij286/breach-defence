@@ -686,7 +686,7 @@ public class GameplayScreen extends StackPane {
         Label title = CyberTheme.hudLabel("LIVE BREACH CONTAINMENT", 18, CyberTheme.CYAN);
         title.setStyle(title.getStyle() + "-fx-letter-spacing: 2.8;");
 
-        Label subtitle = CyberTheme.metaLabel("[ MULTI-LANE INTRUSION TRAFFIC ]");
+        Label subtitle = CyberTheme.metaLabel("MULTI-LANE INTRUSION TRAFFIC");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);

@@ -50,9 +50,6 @@ public class SettingsController {
     private long pinLockoutUntilEpochMs;
 
     private record SettingsSnapshot(
-        String difficulty,
-        boolean powerUpsEnabled,
-        boolean showAttackProgress,
         String screenMode,
         String resolution,
         int volume,
@@ -390,9 +387,6 @@ public class SettingsController {
 
     private SettingsSnapshot captureCurrentSettings() {
         return new SettingsSnapshot(
-            view.getDifficultyComboBox().getValue(),
-            view.getPowerUpsEnabledCheckBox().isSelected(),
-            view.getShowAttackProgressCheckBox().isSelected(),
             view.getScreenModeComboBox().getValue(),
             view.getResolutionComboBox().getValue(),
             (int) Math.round(view.getVolumeSlider().getValue()),

@@ -175,7 +175,7 @@ public class MainApp extends Application {
         navigator.register(SceneType.REGISTER, registerView, "Register", 1280, 820);
         navigator.register(SceneType.HOME, homeView, "Home", 1280, 820);
         navigator.register(SceneType.PLAYER_DASHBOARD, playerDashboardView, "Player Dashboard", 1280, 820);
-        navigator.register(SceneType.GAMEPLAY, gameplayScreen, "Gameplay Demo", 1280, 820);
+        navigator.register(SceneType.GAMEPLAY, gameplayScreen, "Breach Defense", 1280, 820);
         navigator.register(SceneType.SETTINGS, settingsView, "Settings", 1280, 820);
         navigator.register(SceneType.TUTORIAL, tutorialView, "Tutorial", 1280, 820);
 
