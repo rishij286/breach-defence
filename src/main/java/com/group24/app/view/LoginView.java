@@ -248,6 +248,15 @@ public class LoginView extends StackPane {
         statusLabel.setText("");
     }
 
+    /**
+     * Clears credential fields and status (e.g. when the login scene is shown after logout).
+     */
+    public void clearForm() {
+        usernameOrEmailField.setText("");
+        passwordField.setText("");
+        clearStatus();
+    }
+
     // ── Private builders ───────────────────────────────────────────────────────
 
     private HBox buildHeaderBar() {

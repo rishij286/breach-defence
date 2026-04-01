@@ -78,6 +78,14 @@ public class LoginController {
     }
 
     /**
+     * Resets the form and mute label when the login scene is shown.
+     */
+    public void prepareForShow() {
+        view.clearForm();
+        syncMuteButtonWithPlayer();
+    }
+
+    /**
      * Handles login button action.
      * <p>
      * Validates username/email and password against user.csv. Navigates to Home
