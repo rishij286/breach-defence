@@ -1,3 +1,10 @@
+/**
+ * Handles login validation, session setup, and navigation to the home screen.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.controller;
 
 import com.group24.app.navigation.SceneNavigator;
@@ -70,7 +77,7 @@ public class LoginController {
     }
 
     /**
-     * Keeps the mute control label in sync with {@link MenuMusicPlayer} (e.g. after scene navigation).
+     * Keeps the mute control label in sync with {@link #MenuMusicPlayer()} (e.g. after scene navigation).
      */
     public void syncMuteButtonWithPlayer() {
         boolean muted = menuMusicPlayer.isMenuMuted();
@@ -91,6 +98,8 @@ public class LoginController {
      * Validates username/email and password against user.csv. Navigates to Home
      * only when credentials match; otherwise shows an error.
      * </p>
+     *
+     * This method was implemented with assistance from Claude Haiku 4.5
      */
     private void handleLogin() {
         view.clearStatus();

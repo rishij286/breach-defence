@@ -1,3 +1,10 @@
+/**
+ * Top HUD bar for gameplay stats, power-ups, and actions.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Rishi Jogia
+ */
 package com.group24.app.view;
 
 import java.util.ArrayList;
@@ -37,6 +44,9 @@ public class TopHud extends VBox {
     private final Button pauseButton;
     private final Button exitButton;
 
+    /**
+     * Builds the HUD rows for integrity, stats, power-ups, and actions.
+     */
     public TopHud() {
         setSpacing(12);
         setPadding(new Insets(18, 18, 12, 18));
@@ -98,6 +108,11 @@ public class TopHud extends VBox {
         getChildren().add(topRow);
     }
 
+    /**
+     * Updates the HUD from the current gameplay state.
+     *
+     * @param state the gameplay state to display
+     */
     public void applyState(GameplayState state) {
         updateIntegrity(state.systemIntegrity());
         scoreValue.setText(String.format("%06d", state.score()));
@@ -107,18 +122,40 @@ public class TopHud extends VBox {
         updatePowerUps(state);
     }
 
+    /**
+     * Returns the save button.
+     *
+     * @return the save button
+     */
     public Button getSaveButton() {
         return saveButton;
     }
 
+    /**
+     * Returns the pause button.
+     *
+     * @return the pause button
+     */
     public Button getPauseButton() {
         return pauseButton;
     }
 
+    /**
+     * Returns the exit button.
+     *
+     * @return the exit button
+     */
     public Button getExitButton() {
         return exitButton;
     }
 
+    /**
+     * Builds a compact stat card with a title and value.
+     *
+     * @param title the stat title
+     * @param value the stat value label
+     * @return the stat card container
+     */
     private StackPane statCard(String title, Label value) {
         VBox body = new VBox(4, CyberTheme.metaLabel(title), value);
         StackPane wrapper = new StackPane(body);
@@ -127,6 +164,11 @@ public class TopHud extends VBox {
         return wrapper;
     }
 
+    /**
+     * Applies the exit button style for the hover state.
+     *
+     * @param hovered {@code true} when the pointer is over the button
+     */
     private void styleExitButton(boolean hovered) {
         String borderColor = hovered ? "rgba(255,77,109,0.85)" : "rgba(255,77,109,0.55)";
         String background = hovered ? "rgba(255,77,109,0.2)" : "rgba(255,77,109,0.12)";
@@ -140,6 +182,11 @@ public class TopHud extends VBox {
             + "-fx-padding: 8 14 8 14;");
     }
 
+    /**
+     * Animates the integrity bar and percent label.
+     *
+     * @param progress the integrity value from 0.0 to 1.0
+     */
     private void updateIntegrity(double progress) {
         Timeline update = new Timeline(
             new KeyFrame(Duration.millis(250),
@@ -149,6 +196,11 @@ public class TopHud extends VBox {
         integrityPercent.setText((int) Math.round(progress * 100) + "%");
     }
 
+    /**
+     * Refreshes the visible power-up slots from the current state.
+     *
+     * @param state the gameplay state to display
+     */
     private void updatePowerUps(GameplayState state) {
         GameplayState.ActivePowerEffectState freeze = state.activePowerEffects().stream()
             .filter(effect -> effect.type() == PowerUpType.FREEZE)
@@ -186,6 +238,13 @@ public class TopHud extends VBox {
         }
     }
 
+    /**
+     * Sets the text and styling for one power-up slot.
+     *
+     * @param slot the slot container
+     * @param text the text to show
+     * @param type the power-up type, or {@code null} for an empty slot
+     */
     private void setPowerUpSlot(StackPane slot, String text, PowerUpType type) {
         slot.getChildren().clear();
         String color = type == null ? CyberTheme.TEXT_DIM : type.colorHex();

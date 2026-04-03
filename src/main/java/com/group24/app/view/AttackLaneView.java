@@ -1,3 +1,10 @@
+/**
+ * Attack lane view for showing attack progress and moving word targets.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Rishi Jogia
+ */
 package com.group24.app.view;
 
 import java.util.ArrayList;
@@ -41,6 +48,9 @@ public class AttackLaneView extends VBox {
     private final Timeline activePulse;
     private final Rectangle activeRail;
 
+    /**
+     * Creates the lane header, progress bar, and word track for a single attack lane.
+     */
     public AttackLaneView() {
         setSpacing(5);
         setPadding(new Insets(0));
@@ -101,6 +111,11 @@ public class AttackLaneView extends VBox {
         getChildren().addAll(headerRow, attackBar, laneShell);
     }
 
+    /**
+     * Applies the current lane state to the progress bar, labels, and word track.
+     *
+     * @param state the lane state to display
+     */
     public void applyState(GameplayState.AttackLaneState state) {
         String family = state.attackFamilyLabel();
         // Mission & endless: keep header; hide per-lane progress bar (word motion still shows threat).
@@ -117,6 +132,11 @@ public class AttackLaneView extends VBox {
         setActive(state.active());
     }
 
+    /**
+     * Animates the visible progress bar to the given value.
+     *
+     * @param progress the progress value from 0.0 to 1.0
+     */
     public void setProgress(double progress) {
         Timeline update = new Timeline(
             new KeyFrame(Duration.millis(220),
@@ -125,6 +145,11 @@ public class AttackLaneView extends VBox {
         update.play();
     }
 
+    /**
+     * Toggles the active visual state for the lane shell and active input label.
+     *
+     * @param active {@code true} when this lane is the focused lane
+     */
     public void setActive(boolean active) {
         activeRail.setVisible(active);
         activeLabel.setVisible(active);
@@ -151,6 +176,11 @@ public class AttackLaneView extends VBox {
         private final List<GameplayState.WordTargetState> states = new ArrayList<>();
         private final List<WordTargetView> chips = new ArrayList<>();
 
+        /**
+         * Updates the displayed word chips to match the current lane state.
+         *
+         * @param words the words currently present in the lane
+         */
         void setWordStates(List<GameplayState.WordTargetState> words) {
             states.clear();
             states.addAll(words);
@@ -170,7 +200,10 @@ public class AttackLaneView extends VBox {
             }
             requestLayout();
         }
-
+        /**
+         * Lays out each word chip along the lane based on its logical position.
+         */
+        // This method was implemented with assistance from Claude Haiku 4.5
         @Override
         protected void layoutChildren() {
             double w = getWidth();

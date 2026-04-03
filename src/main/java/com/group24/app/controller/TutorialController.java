@@ -1,3 +1,10 @@
+/**
+ * Runs the tutorial lesson flow, key input handling, and guide navigation.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Yuvraj Sharma
+ */
 package com.group24.app.controller;
 
 import com.group24.app.game.TutorialPracticeEngine;
@@ -14,14 +21,10 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Window;
 
 /**
- * Hands-on tutorial: guided phases plus the same strict typing rules as endless mode.
- * <p>
- * Keyboard uses {@link KeyEvent#KEY_PRESSED} on the tutorial root (same pattern as
- * {@link com.group24.app.view.GameplayScreen} endless keys), with {@link KeyEvent#getText()}
- * and a {@link KeyCode} fallback when text is empty on Windows. Backspace is handled here too.
- * Typing is only accepted in play phases — intro screens show an explicit gate hint until CONTINUE.
- * </p>
+ * The TutorialController class manages the tutorial flow for a scene navigation system in Java, with
+ * defined phases and necessary components.
  */
+
 public class TutorialController {
 
     private static final int SURVIVE_CLEARS_NEEDED = 2;
@@ -51,6 +54,12 @@ public class TutorialController {
         COMPLETE
     }
 
+    /**
+     * Creates a tutorial controller and wires tutorial view events.
+     *
+     * @param view tutorial view containing lesson and reference panels
+     * @param navigator scene navigator used for returning to Home
+     */
     public TutorialController(TutorialView view, SceneNavigator navigator) {
         this.view = view;
         this.navigator = navigator;
@@ -60,6 +69,13 @@ public class TutorialController {
         bindActions();
     }
 
+    /**
+     * Requests typing focus again when this tutorial view becomes the active root.
+     *
+     * @param obs observed scene property
+     * @param oldS previous scene
+     * @param newS current scene
+     */
     private void onStageSceneChanged(javafx.beans.value.ObservableValue<? extends Scene> obs, Scene oldS, Scene newS) {
         if (newS != null && newS.getRoot() == view && typingContextActive()) {
             Platform.runLater(() -> {
@@ -70,6 +86,11 @@ public class TutorialController {
         }
     }
 
+    /**
+     * Checks if practice typing is currently visible and enabled.
+     *
+     * @return true when key input should be accepted
+     */
     private boolean typingContextActive() {
         return view.isPracticeLayerVisible() && acceptTyping;
     }
@@ -109,6 +130,11 @@ public class TutorialController {
         };
     }
 
+    /**
+     * Handles key presses during practice phases.
+     *
+     * @param event key event received from the tutorial root
+     */
     private void onPracticeKeyPressed(KeyEvent event) {
         if (!typingContextActive()) {
             return;
@@ -131,6 +157,9 @@ public class TutorialController {
         }
     }
 
+    /**
+     * Binds all guide and practice buttons to their handlers.
+     */
     private void bindActions() {
         view.getBackButton().setOnAction(event -> handleGuideBack());
         view.getPrevButton().setOnAction(event -> {
@@ -158,6 +187,9 @@ public class TutorialController {
         view.getContinueLessonButton().setOnAction(event -> onContinueLesson.run());
     }
 
+    /**
+     * Opens the guided hands-on tutorial sequence from the beginning.
+     */
     public void openHandsOnTutorial() {
         openedReferenceFromPractice = false;
         stopLoop();
@@ -174,6 +206,9 @@ public class TutorialController {
         });
     }
 
+    /**
+     * Opens the static HUD reference guide without entering practice mode.
+     */
     public void openReferenceGuideOnly() {
         openedReferenceFromPractice = false;
         stopLoop();
@@ -183,6 +218,9 @@ public class TutorialController {
         view.showPage(0);
     }
 
+    /**
+     * Handles back navigation from the guide and returns to practice when needed.
+     */
     private void handleGuideBack() {
         if (openedReferenceFromPractice) {
             openedReferenceFromPractice = false;
@@ -197,6 +235,9 @@ public class TutorialController {
         goHome();
     }
 
+    /**
+     * Restarts the animation loop when the active phase requires ticking.
+     */
     private void resumeLoopIfNeeded() {
         if (phase == Phase.FIRST_CLEAR || phase == Phase.BREACH_DEMO || phase == Phase.SURVIVE) {
             if (!engine.isFrozen()) {
@@ -205,11 +246,17 @@ public class TutorialController {
         }
     }
 
+    /**
+     * Stops lesson updates and returns to the Home scene.
+     */
     private void goHome() {
         stopLoop();
         navigator.goTo(SceneType.HOME);
     }
 
+    /**
+     * Opens the reference guide from practice and pauses practice updates.
+     */
     private void openReferenceFromPractice() {
         openedReferenceFromPractice = true;
         stopLoop();
@@ -219,6 +266,9 @@ public class TutorialController {
         view.showPage(0);
     }
 
+    /**
+     * Advances to the next tutorial phase after pressing Continue.
+     */
     private void advanceFromContinue() {
         switch (phase) {
             case WELCOME -> setPhase(Phase.FIRST_CLEAR);
@@ -230,6 +280,13 @@ public class TutorialController {
         }
     }
 
+    /**
+     * Configures tutorial UI and engine state for a specific phase.
+     *
+      * "This method was implemented with assistance from Claude Haiku 4.5."
+     *
+     * @param p target tutorial phase
+     */
     private void setPhase(Phase p) {
         this.phase = p;
         stopLoop();
@@ -340,6 +397,9 @@ public class TutorialController {
         }
     }
 
+    /**
+     * Starts the animation timer loop that updates lesson simulation.
+     */
     private void startLoop() {
         stopLoop();
         lastNanos = System.nanoTime();
@@ -357,6 +417,9 @@ public class TutorialController {
         loop.start();
     }
 
+    /**
+     * Stops and clears the animation timer loop.
+     */
     private void stopLoop() {
         if (loop != null) {
             loop.stop();
@@ -364,6 +427,11 @@ public class TutorialController {
         }
     }
 
+    /**
+     * Ticks tutorial simulation and transitions phases when key events occur.
+     *
+     * @param dt elapsed time in seconds since the previous tick
+     */
     private void tickEngine(double dt) {
         engine.tick(dt);
         refreshUi();
@@ -405,6 +473,9 @@ public class TutorialController {
         }
     }
 
+    /**
+     * Refreshes lane, integrity, and life indicators from engine state.
+     */
     private void refreshUi() {
         view.applyPracticeLane(engine.toLaneState());
         view.setPracticeIntegrity(engine.getSystemIntegrity());

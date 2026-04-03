@@ -1,3 +1,10 @@
+/**
+ * Stores the current logged-in player session state.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Yuvraj Sharma
+ */
 package com.group24.app.service;
 
 import java.util.ArrayList;
@@ -10,7 +17,7 @@ import com.group24.app.game.MissionResult;
 import com.group24.app.model.GameplayState;
 
 /**
- * Holds the logged-in account id and the latest gameplay stats to persist on logout.
+ * Holds the current player session state for persistence.
  */
 public final class PlayerSession {
 
@@ -44,6 +51,11 @@ public final class PlayerSession {
     /** Persisted achievement ids (subset of {@link Achievement}); sorted for stable saves. */
     private final TreeSet<String> unlockedAchievementIds = new TreeSet<>();
 
+    /**
+     * Sets the current logged-in user and clears any previous session stats.
+     *
+     * @param usernameOrEmail account name or email for the active user
+     */
     public void setLoggedInUser(String usernameOrEmail) {
         this.loggedInUser = usernameOrEmail == null ? null : usernameOrEmail.trim();
         this.loggedInEmail = null;
@@ -67,6 +79,9 @@ public final class PlayerSession {
         this.progressStorageStem = null;
     }
 
+    /**
+     * Clears the current user and resets the persistence keys.
+     */
     public void clearLoggedInUser() {
         this.loggedInUser = null;
         this.loggedInEmail = null;
@@ -76,10 +91,20 @@ public final class PlayerSession {
         unlockedAchievementIds.clear();
     }
 
+    /**
+     * Stores the file stem used for progress persistence.
+     *
+     * @param stem file stem without an extension
+     */
     public void setProgressStorageStem(String stem) {
         this.progressStorageStem = stem == null || stem.isBlank() ? null : stem.trim();
     }
 
+    /**
+     * Returns the current progress file stem.
+     *
+     * @return the current progress file stem, or null when none is set
+     */
     public String getProgressStorageStem() {
         return progressStorageStem;
     }
@@ -91,22 +116,42 @@ public final class PlayerSession {
         this.loggedInEmail = email == null || email.isBlank() ? null : email.trim();
     }
 
+    /**
+     * Returns the current logged-in email.
+     *
+     * @return the logged-in email, or an empty string when none is set
+     */
     public String getLoggedInEmail() {
         return loggedInEmail == null ? "" : loggedInEmail;
     }
 
+    /**
+     * Returns the current session time limit label.
+     *
+     * @return the stored session time limit or the default label
+     */
     public String getSessionTimeLimit() {
         return sessionTimeLimit == null || sessionTimeLimit.isBlank()
             ? ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT
             : sessionTimeLimit;
     }
 
+    /**
+     * Updates the session time limit label.
+     *
+     * @param sessionTimeLimit new session time limit label
+     */
     public void setSessionTimeLimit(String sessionTimeLimit) {
         this.sessionTimeLimit = sessionTimeLimit == null || sessionTimeLimit.isBlank()
             ? ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT
             : sessionTimeLimit.trim();
     }
 
+    /**
+     * Returns the current logged-in user.
+     *
+     * @return the current logged-in user name or email
+     */
     public String getLoggedInUser() {
         return loggedInUser;
     }
@@ -121,6 +166,11 @@ public final class PlayerSession {
         this.loggedInUser = newUsername.trim();
     }
 
+    /**
+     * Captures the latest gameplay snapshot for the session.
+     *
+     * @param state gameplay state to copy
+     */
     public void recordGameplaySnapshot(GameplayState state) {
         if (state == null) {
             return;
@@ -140,38 +190,83 @@ public final class PlayerSession {
         }
     }
 
+    /**
+     * Sets the best endless survival time.
+     *
+     * @param seconds best survival time in seconds
+     */
     public void setBestSurvivalSeconds(int seconds) {
         this.bestSurvivalSeconds = Math.max(0, seconds);
     }
 
+    /**
+     * Returns the best endless survival time.
+     *
+     * @return the best survival time in seconds
+     */
     public int getBestSurvivalSeconds() {
         return bestSurvivalSeconds;
     }
 
+    /**
+     * Returns the last recorded WPM.
+     *
+     * @return the last recorded words per minute value
+     */
     public int getLastWpm() {
         return lastWpm;
     }
 
+    /**
+     * Returns the last recorded score.
+     *
+     * @return the last recorded score
+     */
     public int getLastScore() {
         return lastScore;
     }
 
+    /**
+     * Returns the last recorded level label.
+     *
+     * @return the last recorded level label
+     */
     public String getLastLevel() {
         return lastLevel;
     }
 
+    /**
+     * Returns the last recorded high score.
+     *
+     * @return the last recorded high score
+     */
     public int getLastHighScore() {
         return lastHighScore;
     }
 
+    /**
+     * Returns the highest completed mission number.
+     *
+     * @return the highest completed mission number
+     */
     public int getHighestCompletedMission() {
         return highestCompletedMission;
     }
 
+    /**
+     * Returns the current mission number, clamped to at least 1.
+     *
+     * @return the current mission number
+     */
     public int getCurrentMissionNumber() {
         return Math.max(1, currentMissionNumber);
     }
 
+    /**
+     * Updates the current mission number.
+     *
+     * @param missionNumber mission number to store
+     */
     public void setCurrentMissionNumber(int missionNumber) {
         this.currentMissionNumber = Math.max(1, missionNumber);
     }
@@ -194,10 +289,21 @@ public final class PlayerSession {
         currentMissionNumber = Math.max(1, missionNumber);
     }
 
+    /**
+     * Returns the next mission number that should be unlocked.
+     *
+     * @param totalMissions total number of missions in the campaign
+     * @return the next unlocked mission number
+     */
     public int getNextUnlockedMission(int totalMissions) {
         return Math.min(Math.max(1, totalMissions), highestCompletedMission + 1);
     }
 
+    /**
+     * Applies loaded progress values to the current session.
+     *
+     * @param snapshot loaded progress snapshot
+     */
     public void applyLoadedProgress(ProgressSaveService.ProgressSnapshot snapshot) {
         if (snapshot == null) {
             return;
@@ -234,7 +340,9 @@ public final class PlayerSession {
         refreshAchievementsFromStats();
     }
 
-    /** Unlocks any achievements whose rules match current session stats. */
+    /**
+     * Unlocks any achievements whose rules match the current session stats.
+     */
     public void refreshAchievementsFromStats() {
         for (Achievement a : Achievement.values()) {
             if (a.isUnlocked(this)) {
@@ -252,6 +360,11 @@ public final class PlayerSession {
         }
     }
 
+    /**
+     * Returns the unlocked achievement ids in sorted order.
+     *
+     * @return an immutable list of unlocked achievement ids
+     */
     public List<String> getUnlockedAchievementIds() {
         return List.copyOf(unlockedAchievementIds);
     }
@@ -288,6 +401,15 @@ public final class PlayerSession {
             durationSeconds);
     }
 
+    /**
+     * Adds one completed typing session to the lifetime totals.
+     *
+     * @param wordsPerMinute words per minute for the session
+     * @param totalCharactersTyped total characters typed
+     * @param totalMistakes total mistakes made
+     * @param wordsNeutralized total words neutralized
+     * @param durationSeconds session duration in seconds
+     */
     private void accumulateTypingSession(
         int wordsPerMinute,
         int totalCharactersTyped,
@@ -306,56 +428,114 @@ public final class PlayerSession {
         trimWpmHistory();
     }
 
+    /**
+     * Trims the WPM history to the configured maximum size.
+     */
     private void trimWpmHistory() {
         while (wpmHistory.size() > ProgressSaveService.WPM_HISTORY_MAX_POINTS) {
             wpmHistory.remove(0);
         }
     }
 
+    /**
+     * Returns an immutable copy of the WPM history.
+     *
+     * @return the WPM history points
+     */
     public List<ProgressSaveService.WpmHistoryPoint> getWpmHistory() {
         return Collections.unmodifiableList(new ArrayList<>(wpmHistory));
     }
 
+    /**
+     * Returns the session accuracy as a percentage.
+     *
+     * @return accuracy percentage
+     */
     public double getAccuracy() {
         return lifetimeTotalCharacters > 0
             ? (1.0 - (double) lifetimeTotalMistakes / lifetimeTotalCharacters) * 100.0
             : 0.0;
     }
 
+    /**
+     * Returns the average WPM across all recorded missions.
+     *
+     * @return the average WPM
+     */
     public int getAverageWpm() {
         return lifetimeMissionsPlayed > 0
             ? (int) (lifetimeWpmSum / lifetimeMissionsPlayed)
             : 0;
     }
 
+    /**
+     * Returns the total play time in hours.
+     *
+     * @return total play time in hours
+     */
     public double getTotalPlayTimeHours() {
         return lifetimeTotalPlayTimeSeconds / 3600.0;
     }
 
+    /**
+     * Returns the total typed characters across the session lifetime.
+     *
+     * @return total typed characters
+     */
     public int getLifetimeTotalCharacters() {
         return lifetimeTotalCharacters;
     }
 
+    /**
+     * Returns the total mistakes across the session lifetime.
+     *
+     * @return total mistakes
+     */
     public int getLifetimeTotalMistakes() {
         return lifetimeTotalMistakes;
     }
 
+    /**
+     * Returns the total words neutralized across the session lifetime.
+     *
+     * @return total words neutralized
+     */
     public int getLifetimeTotalWordsNeutralized() {
         return lifetimeTotalWordsNeutralized;
     }
 
+    /**
+     * Returns the total play time in seconds across the session lifetime.
+     *
+     * @return total play time in seconds
+     */
     public int getLifetimeTotalPlayTimeSeconds() {
         return lifetimeTotalPlayTimeSeconds;
     }
 
+    /**
+     * Returns the best session WPM recorded in lifetime stats.
+     *
+     * @return best session WPM
+     */
     public int getLifetimeBestSessionWpm() {
         return lifetimeBestSessionWpm;
     }
 
+    /**
+     * Returns the number of missions recorded in lifetime stats.
+     *
+     * @return missions played
+     */
     public int getLifetimeMissionsPlayed() {
         return lifetimeMissionsPlayed;
     }
 
+    /**
+     * Returns the sum of all recorded mission WPM values.
+     *
+     * @return total WPM sum
+     */
     public long getLifetimeWpmSum() {
         return lifetimeWpmSum;
     }

@@ -1,3 +1,10 @@
+/**
+ * Coordinates settings updates for account, session limit, and audio controls.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Meet Bramhbatt
+ */
 package com.group24.app.controller;
 
 import java.util.Objects;
@@ -103,6 +110,9 @@ public class SettingsController {
         baselineSettings = captureCurrentSettings();
     }
 
+    /**
+     * Binds all button actions in the settings screen.
+     */
     private void bindActions() {
         view.getSaveButton().setOnAction(event -> handleSave());
         view.getBackHomeButton().setOnAction(event -> navigateToHomeWithRefresh());
@@ -113,6 +123,9 @@ public class SettingsController {
         view.getChangePinButton().setOnAction(event -> handleChangePin());
     }
 
+    /**
+     * Binds live listeners for master, music, SFX, and mute controls.
+     */
     private void bindVolumeListeners() {
         view.getVolumeSlider().valueProperty().addListener((obs, o, n) -> applyAudioVolumesFromControls());
         view.getMusicVolumeSlider().valueProperty().addListener((obs, o, n) -> applyAudioVolumesFromControls());
@@ -120,6 +133,9 @@ public class SettingsController {
         view.getMuteAllCheckBox().selectedProperty().addListener((obs, o, n) -> applyAudioVolumesFromControls());
     }
 
+    /**
+     * Loads persisted audio values and applies them to controls and runtime state.
+     */
     private void loadPersistedAudioSettings() {
         AudioSettingsPersistenceService.AudioSettingsSnapshot saved = audioSettingsPersistenceService.loadOrDefault();
         suppressAudioListenerUpdates = true;
@@ -134,6 +150,9 @@ public class SettingsController {
         applyAudioVolumesFromControls();
     }
 
+    /**
+     * Applies current slider and mute control values to runtime audio players.
+     */
     private void applyAudioVolumesFromControls() {
         if (suppressAudioListenerUpdates) {
             return;
@@ -149,6 +168,9 @@ public class SettingsController {
         powerUpSfxPlayer.setVolume(runtimeAudioSettings.effectiveSfxVolume());
     }
 
+    /**
+     * Persists current audio control values to settings storage.
+     */
     private void persistAudioSettingsFromControls() {
         AudioSettingsPersistenceService.AudioSettingsSnapshot snapshot =
             new AudioSettingsPersistenceService.AudioSettingsSnapshot(
@@ -162,6 +184,11 @@ public class SettingsController {
         audioSettingsPersistenceService.save(snapshot);
     }
 
+    /**
+     * Saves current settings, including optional PIN verification for session limit changes.
+     *
+      * "This method was implemented with assistance from Claude Haiku 4.5."
+     */
     private void handleSave() {
         if (!hasSettingsChanges()) {
             navigateBackOrHomeWithRefresh();
@@ -211,6 +238,9 @@ public class SettingsController {
         completeSave.run();
     }
 
+    /**
+     * Resets visible controls to default values.
+     */
     private void handleResetDefaults() {
         String u = playerSession.getLoggedInUser();
         view.resetControlsToDefaults(u != null ? u : "");
@@ -218,6 +248,11 @@ public class SettingsController {
         view.showInfo("Controls reset to defaults.");
     }
 
+    /**
+     * Attempts to rename the current user in both CSV auth data and progress storage.
+     *
+      * "This method was implemented with assistance from Claude Haiku 4.5."
+     */
     private void handleChangeUsername() {
         String current = playerSession.getLoggedInUser();
         if (current == null || current.isBlank()) {
@@ -258,6 +293,9 @@ public class SettingsController {
         view.showInfo("Username updated in users.csv.");
     }
 
+    /**
+     * Shows PIN create or update flow and commits the new value if validation succeeds.
+     */
     private void handleChangePin() {
         String user = playerSession.getLoggedInUser();
         if (user == null || user.isBlank()) {
@@ -301,15 +339,28 @@ public class SettingsController {
         view.showPinCommitPanel(hasPin, handler);
     }
 
+    /**
+     * Checks whether PIN attempts are currently locked out.
+     *
+     * @return true when lockout is still active
+     */
     private boolean isPinLockedOut() {
         return System.currentTimeMillis() < pinLockoutUntilEpochMs;
     }
 
+    /**
+     * Builds the lockout message shown to the user.
+     *
+     * @return lockout message including remaining seconds
+     */
     private String pinLockoutMessage() {
         long sec = (pinLockoutUntilEpochMs - System.currentTimeMillis() + 999) / 1000;
         return "Too many incorrect PIN attempts. Try again in " + sec + " second(s).";
     }
 
+    /**
+     * Records a failed PIN attempt and applies lockout when the threshold is reached.
+     */
     private void recordPinFailure() {
         consecutivePinFailures++;
         if (consecutivePinFailures >= MAX_PIN_FAILURES) {
@@ -318,10 +369,16 @@ public class SettingsController {
         }
     }
 
+    /**
+     * Resets failed PIN attempt tracking after successful verification.
+     */
     private void recordPinSuccess() {
         consecutivePinFailures = 0;
     }
 
+    /**
+     * Saves progress, clears session identity, and returns to the login screen.
+     */
     private void handleLogout() {
         progressSaveService.save(playerSession);
         playerSession.clearLoggedInUser();
@@ -329,6 +386,11 @@ public class SettingsController {
         navigator.goTo(SceneType.LOGIN);
     }
 
+    /**
+     * Captures current settings values from the view controls.
+     *
+     * @return immutable snapshot of current settings control values
+     */
     private SettingsSnapshot captureCurrentSettings() {
         return new SettingsSnapshot(
             (int) Math.round(view.getVolumeSlider().getValue()),
@@ -339,26 +401,45 @@ public class SettingsController {
         );
     }
 
+    /**
+     * Checks whether current settings differ from the baseline snapshot.
+     *
+     * @return true when unsaved changes are present
+     */
     private boolean hasSettingsChanges() {
         SettingsSnapshot baseline = baselineSettings;
         SettingsSnapshot current = captureCurrentSettings();
         return baseline == null || !Objects.equals(baseline, current);
     }
 
+    /**
+     * Registers a callback used to refresh home data when leaving settings.
+     *
+     * @param homePrepareForShow callback that prepares the Home scene before display
+     */
     public void setHomePrepareForShow(Runnable homePrepareForShow) {
         this.homePrepareForShow = homePrepareForShow;
     }
 
+    /**
+     * Refreshes home state and navigates to the Home scene.
+     */
     private void navigateToHomeWithRefresh() {
         refreshHomeIfAvailable();
         navigator.goTo(SceneType.HOME);
     }
 
+    /**
+     * Refreshes home state and navigates back, falling back to Home when needed.
+     */
     private void navigateBackOrHomeWithRefresh() {
         refreshHomeIfAvailable();
         navigator.goBackOr(SceneType.HOME);
     }
 
+    /**
+     * Runs the registered Home refresh callback when available.
+     */
     private void refreshHomeIfAvailable() {
         if (homePrepareForShow != null) {
             homePrepareForShow.run();

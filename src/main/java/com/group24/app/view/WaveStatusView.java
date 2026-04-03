@@ -1,3 +1,10 @@
+/**
+ * Wave and threat status strip shown above the gameplay lanes.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Rishi Jogia
+ */
 package com.group24.app.view;
 
 import com.group24.app.model.GameplayState;
@@ -28,6 +35,9 @@ public class WaveStatusView extends VBox {
     private final VBox wordTimeBox;
     private final ProgressBar waveProgressBar;
 
+    /**
+     * Builds the wave status strip and progress bar.
+     */
     public WaveStatusView() {
         setSpacing(8);
         setPadding(new Insets(10, 12, 10, 12));
@@ -74,6 +84,12 @@ public class WaveStatusView extends VBox {
         getChildren().addAll(topRow, waveProgressBar);
     }
 
+    /**
+     * Updates the strip from the current gameplay state.
+     *
+     * @param state the gameplay state to display
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     public void applyState(GameplayState state) {
         double barProgress = state.waveProgress();
         if (state.missionProgress() != null) {

@@ -1,3 +1,10 @@
+/**
+ * Word target chip used in gameplay and tutorial lanes.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Rishi Jogia
+ */
 package com.group24.app.view;
 
 import com.group24.app.model.GameplayState;
@@ -14,9 +21,6 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 
-/**
- * Word chip in a lane: breach mode uses a typed prefix split; endless mode uses per-letter "next key" styling.
- */
 public class WordTargetView extends StackPane {
 
     private static final int ENDLESS_FONT_SIZE = 15;
@@ -27,6 +31,11 @@ public class WordTargetView extends StackPane {
     private final Text rest;
     private final TextFlow letterFlow;
 
+    /**
+     * Creates a word chip for the supplied lane state.
+     *
+     * @param state the word target state to render
+     */
     public WordTargetView(GameplayState.WordTargetState state) {
         setAlignment(Pos.CENTER_LEFT);
         setMaxHeight(USE_PREF_SIZE);
@@ -58,10 +67,22 @@ public class WordTargetView extends StackPane {
     /**
      * Updates strict typing visuals without recreating the node (tutorial / endless lanes).
      */
+    /**
+     * Refreshes the chip for endless mode without recreating the node.
+     *
+     * @param word the word to render
+     * @param typedPrefixLength the number of correctly typed characters
+     * @param wrongKeyFlash whether the chip should show the error flash state
+     */
     public void updateEndlessVisual(String word, int typedPrefixLength, boolean wrongKeyFlash) {
         applyState(new GameplayState.WordTargetState(word, 0, typedPrefixLength, wrongKeyFlash, true, ""));
     }
 
+    /**
+     * Applies a new lane state to the chip.
+     *
+     * @param state the word target state to display
+     */
     public void applyState(GameplayState.WordTargetState state) {
         boolean strict = state.strictPerLetterHighlight();
         simpleFlow.setVisible(!strict);
@@ -86,7 +107,10 @@ public class WordTargetView extends StackPane {
             rest.setText(word.substring(Math.min(word.length(), typedCorrect + replaced)));
         }
     }
-
+    /**
+     * Lays out the text flows within the chip bounds.
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     @Override
     protected void layoutChildren() {
         double w = getWidth();
@@ -110,6 +134,14 @@ public class WordTargetView extends StackPane {
         letterFlow.setPrefWidth(cw);
     }
 
+    /**
+     * Applies the visual style for the current chip state.
+     *
+     * @param wrongKeyFlash whether the chip is flashing for an error
+     * @param endlessVivid whether the chip is in the vivid endless style
+     * @param powerUpType the active power-up type, or {@code null}
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private void applyChipStyle(boolean wrongKeyFlash, boolean endlessVivid, PowerUpType powerUpType) {
         if (wrongKeyFlash) {
             setStyle("-fx-background-color: rgba(255,77,109,0.22);"
@@ -149,6 +181,14 @@ public class WordTargetView extends StackPane {
         }
     }
 
+    /**
+     * Builds the per-letter endless mode text flow.
+     *
+     * @param word the word to render
+     * @param typedPrefixLength the number of correctly typed characters
+     * @param incorrectLettersChain the incorrect letters currently shown
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private void buildLetterFlow(String word, int typedPrefixLength, String incorrectLettersChain) {
         letterFlow.getChildren().clear();
         int n = word.length();

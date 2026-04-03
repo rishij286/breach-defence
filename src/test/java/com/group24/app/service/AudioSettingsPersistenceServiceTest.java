@@ -1,13 +1,23 @@
+/**
+ * Contains unit tests for the AudioSettingsPersistenceService class.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ *
+ * Notes:
+ * Test cases were designed with some assistance from AI tools to identify edge cases,
+ * but all test implementations were written by the team.
+ */
 package com.group24.app.service;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,6 +36,9 @@ class AudioSettingsPersistenceServiceTest {
         service = new AudioSettingsPersistenceService(settingsFile);
     }
 
+    /**
+     * Tests that loading missing audio settings creates a default file and returns defaults.
+     */
     @Test
     void loadOrDefaultCreatesDefaultFileWhenMissing() {
         AudioSettingsPersistenceService.AudioSettingsSnapshot snapshot = service.loadOrDefault();
@@ -37,6 +50,9 @@ class AudioSettingsPersistenceServiceTest {
         assertTrue(Files.exists(settingsFile));
     }
 
+    /**
+     * Tests that saving and loading audio settings round trips out-of-range values safely.
+     */
     @Test
     void saveAndLoadRoundTripNormalizesOutOfRangeValues() {
         AudioSettingsPersistenceService.AudioSettingsSnapshot input =
@@ -51,6 +67,9 @@ class AudioSettingsPersistenceServiceTest {
         assertTrue(loaded.muteAll());
     }
 
+    /**
+     * Tests that invalid JSON falls back to defaults and rewrites the settings file.
+     */
     @Test
     void invalidJsonFallsBackToDefaultsAndRewritesFile() throws Exception {
         Files.createDirectories(settingsFile.getParent());

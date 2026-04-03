@@ -1,3 +1,14 @@
+/**
+ * Contains unit tests for the EndlessModeEngine class.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ *
+ * Notes:
+ * Test cases were designed with some assistance from AI tools to identify edge cases,
+ * but all test implementations were written by the team.
+ */
 package com.group24.app.game;
 
 import java.lang.reflect.Method;
@@ -83,6 +94,9 @@ class EndlessModeEngineTest {
             : preferred;
     }
 
+    /**
+     * Tests that wrong input builds an incorrect chain and blocks progress until corrected.
+     */
     @Test
     void wrongInputBuildsIncorrectChainAndBlocksProgress() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -109,6 +123,9 @@ class EndlessModeEngineTest {
         assertEquals(3, blocked.lanes().get(0).words().get(0).incorrectLettersChain().length());
     }
 
+    /**
+     * Tests that backspace clears the incorrect chain before correct progress continues.
+     */
     @Test
     void backspaceClearsIncorrectChainBeforeCorrectProgress() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -133,6 +150,9 @@ class EndlessModeEngineTest {
         assertEquals(0, afterCorrectBackspace.lanes().get(0).words().get(0).highlightPrefixLength());
     }
 
+    /**
+     * Tests that freeze slows the endless threat and exposes a countdown.
+     */
     @Test
     void freezeSlowsEndlessThreatAndShowsCountdown() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -149,6 +169,9 @@ class EndlessModeEngineTest {
         assertTrue(afterTick.activePowerEffects().get(0).secondsRemaining() < 5.0);
     }
 
+    /**
+     * Tests that freeze refresh keeps the maximum remaining time and caps at eight seconds.
+     */
     @Test
     void freezeRefreshUsesMaxRemainingAndCapsAtEight() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -166,6 +189,9 @@ class EndlessModeEngineTest {
         assertEquals(8.0, capped.activePowerEffects().get(0).secondsRemaining(), 1e-9);
     }
 
+    /**
+     * Tests that integrity patch heals by forty percent and caps at full health.
+     */
     @Test
     void integrityPatchHealsFortyPercentAndCapsAtMax() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -180,6 +206,9 @@ class EndlessModeEngineTest {
         assertEquals(1.0, engine.toGameplayState(0).systemIntegrity(), 1e-9);
     }
 
+    /**
+     * Tests that firewall burst resets the current threat state and flashes a HUD event.
+     */
     @Test
     void firewallBurstResetsCurrentThreatStateAndFlashesHudEvent() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -201,6 +230,9 @@ class EndlessModeEngineTest {
         assertTrue(after.lastPowerUpEvent() != null && after.lastPowerUpEvent().type() == PowerUpType.FIREWALL_BURST);
     }
 
+    /**
+     * Tests that a powered word breach does not trigger its own power-up effect.
+     */
     @Test
     void poweredWordBreachDoesNotTriggerItsPowerUp() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -215,6 +247,9 @@ class EndlessModeEngineTest {
         assertTrue(state.lastPowerUpEvent() == null || state.lastPowerUpEvent().type() != PowerUpType.FREEZE);
     }
 
+    /**
+     * Tests that reset starts the run with full health and zero survival time.
+     */
     @Test
     void resetStartsFullHealthAndZeroSurvival() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -225,6 +260,9 @@ class EndlessModeEngineTest {
         assertEquals("LOW", engine.threatLevelLabel());
     }
 
+    /**
+     * Tests that ticking advances survival time and can still cause breaches.
+     */
     @Test
     void tickAdvancesSurvivalAndCanBreach() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -237,6 +275,9 @@ class EndlessModeEngineTest {
         assertEquals(2, engine.toGameplayState(0).threatsRemaining());
     }
 
+    /**
+     * Tests that three breaches end the endless run.
+     */
     @Test
     void threeBreachesEndsRun() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -249,6 +290,9 @@ class EndlessModeEngineTest {
         assertEquals(0, engine.toGameplayState(0).threatsRemaining());
     }
 
+    /**
+     * Tests that each sixty second interval raises the difficulty tier.
+     */
     @Test
     void tickEverySixtySecondsRaisesDifficultyTier() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -260,6 +304,9 @@ class EndlessModeEngineTest {
         assertTrue(engine.getSecondsUntilNextDifficulty() <= DIFFICULTY_INTERVAL + 1e-6);
     }
 
+    /**
+     * Tests that completing a word increments neutralized count and resets progress.
+     */
     @Test
     void completingWordIncrementsNeutralizedAndResetsProgress() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -273,6 +320,9 @@ class EndlessModeEngineTest {
         assertEquals(0.0, engine.toGameplayState(0).lanes().get(0).words().get(0).position01(), 1e-9);
     }
 
+    /**
+     * Tests that the run average WPM uses typed words over elapsed seconds.
+     */
     @Test
     void computeRunAverageWpmUsesWordsOverElapsedSeconds() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -288,6 +338,9 @@ class EndlessModeEngineTest {
         assertEquals(wpm, state.wordsPerMinute());
     }
 
+    /**
+     * Tests that the threat level label escalates as the difficulty tier rises.
+     */
     @Test
     void threatLevelLabelEscalatesWithTier() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -300,6 +353,9 @@ class EndlessModeEngineTest {
         assertEquals("HIGH", engine.threatLevelLabel());
     }
 
+    /**
+     * Tests that the UI wave progress increases within the current interval.
+     */
     @Test
     void getWaveProgressForUiIncreasesWithinInterval() {
         EndlessModeEngine engine = new EndlessModeEngine();
@@ -308,6 +364,9 @@ class EndlessModeEngineTest {
         assertEquals(0.5, engine.getWaveProgressForUi(), 1e-9);
     }
 
+    /**
+     * Tests that the breach countdown is zero once the game is over.
+     */
     @Test
     void whenGameOverSecondsUntilWordBreachIsZero() {
         EndlessModeEngine engine = new EndlessModeEngine();

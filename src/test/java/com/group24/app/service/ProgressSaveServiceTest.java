@@ -1,3 +1,14 @@
+/**
+ * Contains unit tests for the ProgressSaveService class.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ *
+ * Notes:
+ * Test cases were designed with some assistance from AI tools to identify edge cases,
+ * but all test implementations were written by the team.
+ */
 package com.group24.app.service;
 
 import java.io.IOException;
@@ -6,15 +17,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import com.group24.app.game.MissionResult;
-import com.group24.app.model.GameplayState;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import com.group24.app.game.MissionResult;
+import com.group24.app.model.GameplayState;
 
 class ProgressSaveServiceTest {
 
@@ -28,6 +39,9 @@ class ProgressSaveServiceTest {
         service = new ProgressSaveService(tempDir.resolve("player_progress"));
     }
 
+    /**
+     * Tests that saving and loading round trips mission fields correctly.
+     */
     @Test
     void saveAndLoadRoundTripIncludesMissionFields() {
         PlayerSession session = new PlayerSession();
@@ -46,6 +60,9 @@ class ProgressSaveServiceTest {
         assertEquals(ProgressSaveService.CURRENT_SCHEMA_VERSION, loaded.schemaVersion());
     }
 
+    /**
+     * Tests that legacy JSON without mission fields migrates to the new schema.
+     */
     @Test
     void loadProgressMigratesLegacyJsonWithoutMissionFields() throws IOException {
         Path progressDir = tempDir.resolve("player_progress");
@@ -75,6 +92,9 @@ class ProgressSaveServiceTest {
         assertEquals(ProgressSaveService.DEFAULT_SESSION_TIME_LIMIT, loaded.sessionTimeLimit());
     }
 
+    /**
+     * Tests that alias loading migrates data to the canonical save file.
+     */
     @Test
     void loadProgressUsesAliasAndMigratesToCanonicalFile() throws IOException {
         Path progressDir = tempDir.resolve("player_progress");
@@ -100,6 +120,9 @@ class ProgressSaveServiceTest {
         assertTrue(Files.exists(canonicalFile));
     }
 
+    /**
+     * Tests that current mission numbers are normalized to the first uncompleted mission.
+     */
     @Test
     void loadProgressNormalizesCurrentMissionToFirstUncompleted() throws IOException {
         Path progressDir = tempDir.resolve("player_progress");
@@ -125,6 +148,9 @@ class ProgressSaveServiceTest {
         assertEquals(5, loaded.currentMissionNumber());
     }
 
+    /**
+     * Tests that saving and reloading keeps mission progression consistent.
+     */
     @Test
     void saveThenReloadKeepsMissionProgressionConsistent() {
         PlayerSession session = new PlayerSession();
@@ -139,6 +165,9 @@ class ProgressSaveServiceTest {
         assertEquals(3, loaded.currentMissionNumber());
     }
 
+    /**
+     * Tests that deleting progress removes saved data and future loads return defaults.
+     */
     @Test
     void deleteProgressRemovesSavedDataAndFutureLoadsReturnDefaults() {
         PlayerSession session = new PlayerSession();
@@ -159,11 +188,17 @@ class ProgressSaveServiceTest {
         assertEquals(1, loaded.currentMissionNumber());
     }
 
+    /**
+     * Tests that deleting missing progress returns false.
+     */
     @Test
     void deleteProgressReturnsFalseWhenSaveDoesNotExist() {
         assertFalse(service.deleteProgress("missingUser"));
     }
 
+    /**
+     * Tests that resetting progress creates default data when no save file exists.
+     */
     @Test
     void resetProgressCreatesDefaultsWhenNoExistingSaveFile() {
         assertTrue(service.resetProgress("freshResetUser"));
@@ -178,6 +213,9 @@ class ProgressSaveServiceTest {
         assertEquals(1, loaded.currentMissionNumber());
     }
 
+    /**
+     * Tests that loading a new user creates a default progress file.
+     */
     @Test
     void loadProgressCreatesDefaultFileForNewUser() {
         ProgressSaveService.ProgressSnapshot loaded = service.loadProgress("brandNewUser");
@@ -190,6 +228,9 @@ class ProgressSaveServiceTest {
         assertTrue(Files.exists(file));
     }
 
+    /**
+     * Tests that the session time limit survives a save and load round trip.
+     */
     @Test
     void saveAndLoadRoundTripKeepsSessionTimeLimit() {
         PlayerSession session = new PlayerSession();
@@ -201,6 +242,9 @@ class ProgressSaveServiceTest {
         assertEquals("60 minutes", loaded.sessionTimeLimit());
     }
 
+    /**
+     * Tests that typing statistics survive a save and load round trip.
+     */
     @Test
     void saveAndLoadRoundTripKeepsTypingStatistics() {
         PlayerSession session = new PlayerSession();
@@ -222,6 +266,9 @@ class ProgressSaveServiceTest {
         assertEquals(55, loaded.wpmHistory().get(1).wpm());
     }
 
+    /**
+     * Tests that legacy schema version 3 JSON without typing stats migrates correctly.
+     */
     @Test
     void loadProgressMigratesV3JsonWithoutTypingStats() throws IOException {
         Path progressDir = tempDir.resolve("player_progress");
@@ -257,6 +304,9 @@ class ProgressSaveServiceTest {
         assertEquals(ProgressSaveService.CURRENT_SCHEMA_VERSION, reloaded.schemaVersion());
     }
 
+    /**
+     * Tests that renaming progress updates the existing file in place.
+     */
     @Test
     void renameProgressUsernameUpdatesSameFileInPlace() throws IOException {
         Path progressDir = tempDir.resolve("player_progress");
@@ -294,6 +344,9 @@ class ProgressSaveServiceTest {
         assertEquals(100, service.loadProgress("newname").score());
     }
 
+    /**
+     * Tests that loading by storage stem uses the JSON username when the canonical file is missing.
+     */
     @Test
     void loadProgressWithStemUsesJsonUsernameWhenCanonicalFileMissing() throws IOException {
         Path progressDir = tempDir.resolve("player_progress");
@@ -344,6 +397,9 @@ class ProgressSaveServiceTest {
         assertFalse(Files.exists(progressDir.resolve("renamedUser.json")));
     }
 
+    /**
+     * Tests that achievements survive a save and load round trip.
+     */
     @Test
     void saveAndLoadRoundTripKeepsAchievementsUnlocked() {
         PlayerSession session = new PlayerSession();
@@ -359,6 +415,9 @@ class ProgressSaveServiceTest {
         assertEquals(2, loaded.achievementsUnlocked().size());
     }
 
+    /**
+     * Tests that player session accumulation still derives the expected summary stats.
+     */
     @Test
     void playerSessionAccumulatesAndDeriveStatsCorrectly() {
         PlayerSession session = new PlayerSession();
@@ -374,6 +433,9 @@ class ProgressSaveServiceTest {
         assertTrue(session.getTotalPlayTimeHours() > 0.0);
     }
 
+    /**
+     * Tests that loading best survival seconds matches the main loadProgress path.
+     */
     @Test
     void loadBestSurvivalSecondsMatchesLoadProgress() {
         PlayerSession session = new PlayerSession();
@@ -384,6 +446,9 @@ class ProgressSaveServiceTest {
         assertEquals(88, service.loadProgress("survUser").bestSurvivalSeconds());
     }
 
+    /**
+     * Tests that the legacy save overload preserves mission progress and merges best survival.
+     */
     @Test
     void saveLegacyOverloadPreservesMissionProgressAndMergesBestSurvival() {
         PlayerSession session = new PlayerSession();
@@ -400,12 +465,18 @@ class ProgressSaveServiceTest {
         assertEquals(50, loaded.bestSurvivalSeconds());
     }
 
+    /**
+     * Tests that saving progress rejects null or blank usernames.
+     */
     @Test
     void saveProgressNullOrBlankUsernameReturnsFalse() {
         assertFalse(service.saveProgress(null));
         assertFalse(service.saveProgress(ProgressSaveService.ProgressSnapshot.defaults("")));
     }
 
+    /**
+     * Tests that saving a progress snapshot writes a loadable file.
+     */
     @Test
     void saveProgressRoundTripWritesFile() {
         ProgressSaveService.ProgressSnapshot snap = new ProgressSaveService.ProgressSnapshot(

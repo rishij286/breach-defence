@@ -1,3 +1,10 @@
+/**
+ * Manages dashboard actions and profile/stat refresh for the logged-in player.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.controller;
 
 import com.group24.app.navigation.SceneNavigator;
@@ -46,6 +53,9 @@ public class PlayerDashboardController {
         prepareForShow();
     }
 
+    /**
+     * Binds dashboard navigation and account action handlers.
+     */
     private void bindActions() {
         view.getBackToMenuButton().setOnAction(event -> navigator.goTo(SceneType.HOME));
         view.getSettingsButton().setOnAction(event -> {

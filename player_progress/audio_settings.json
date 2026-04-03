@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "masterPercent": 100,
-  "musicPercent": 100,
-  "sfxPercent": 100,
-  "muteAll": false,
-  "savedAtEpochMs": 1775076196191
+  "musicPercent": 68,
+  "sfxPercent": 76,
+  "muteAll": true,
+  "savedAtEpochMs": 1775174842274
 }

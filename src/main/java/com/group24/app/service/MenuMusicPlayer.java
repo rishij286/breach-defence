@@ -1,3 +1,10 @@
+/**
+ * Plays the main menu background music.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ */
 package com.group24.app.service;
 
 import java.net.URL;
@@ -169,10 +176,18 @@ public class MenuMusicPlayer {
         }
     }
 
+    /**
+     * Returns whether the menu music is muted.
+     *
+     * @return true when menu music is muted
+     */
     public boolean isMenuMuted() {
         return menuMuted;
     }
 
+    /**
+     * Switches the menu music mute state.
+     */
     public void toggleMenuMuted() {
         setMenuMuted(!menuMuted);
     }

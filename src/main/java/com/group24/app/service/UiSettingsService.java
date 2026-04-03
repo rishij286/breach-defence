@@ -1,3 +1,10 @@
+/**
+ * Saves and loads per-user UI settings.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Yuvraj Sharma
+ */
 package com.group24.app.service;
 
 import java.io.IOException;
@@ -10,8 +17,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Persists a subset of {@link com.group24.app.view.SettingsView} controls per logged-in user
- * so audio and gameplay preferences survive app restarts.
+ * Saves and loads UI settings for each logged-in user.
  */
 public final class UiSettingsService {
 
@@ -34,6 +40,11 @@ public final class UiSettingsService {
         String powerUpKey2,
         String powerUpKey3
     ) {
+        /**
+         * Returns the default UI settings.
+         *
+         * @return the default UI settings snapshot
+         */
         public static UiSettings defaults() {
             return new UiSettings(
                 "Normal",
@@ -55,6 +66,11 @@ public final class UiSettingsService {
         }
     }
 
+    /**
+     * Finds the project root by walking up from the compiled class location or the working directory.
+     *
+     * @return the most likely project root directory
+     */
     private static Path resolveProjectRoot() {
         try {
             Path classDir = Path.of(UiSettingsService.class.getProtectionDomain()
@@ -90,14 +106,28 @@ public final class UiSettingsService {
 
     private final Path storeDir;
 
+    /**
+     * Creates a service that stores settings in the default progress folder.
+     */
     public UiSettingsService() {
         this(resolveProjectRoot().resolve("player_progress"));
     }
 
+    /**
+     * Creates a service that stores settings in a custom directory.
+     *
+     * @param storeDir directory that contains the per-user UI settings files
+     */
     UiSettingsService(Path storeDir) {
         this.storeDir = storeDir;
     }
 
+    /**
+     * Loads UI settings for the given user or returns the defaults when no file exists.
+     *
+     * @param username user name to load settings for
+     * @return the stored settings or the defaults
+     */
     public UiSettings load(String username) {
         if (username == null || username.isBlank()) {
             return UiSettings.defaults();
@@ -117,6 +147,7 @@ public final class UiSettingsService {
     /**
      * Removes persisted UI settings for an account (e.g. full reset).
      *
+     * @param username user name whose settings should be removed
      * @return true if a file existed and was deleted
      */
     public boolean delete(String username) {
@@ -131,6 +162,13 @@ public final class UiSettingsService {
         }
     }
 
+    /**
+     * Saves the supplied UI settings for the given user.
+     *
+     * @param username user name to store settings for
+     * @param settings settings to save
+     * @return true when the file was written successfully
+     */
     public boolean save(String username, UiSettings settings) {
         if (username == null || username.isBlank() || settings == null) {
             return false;
@@ -151,6 +189,12 @@ public final class UiSettingsService {
         }
     }
 
+    /**
+     * Serializes UI settings to JSON.
+     *
+     * @param s settings to convert
+     * @return JSON text
+     */
     private static String toJson(UiSettings s) {
         return "{\n"
             + "  \"schema\": " + SCHEMA + ",\n"
@@ -172,6 +216,12 @@ public final class UiSettingsService {
             + "}\n";
     }
 
+    /**
+     * Parses UI settings from JSON.
+     *
+     * @param json JSON text to parse
+     * @return parsed settings or defaults when the text is blank
+     */
     private static UiSettings parse(String json) {
         if (json == null || json.isBlank()) {
             return UiSettings.defaults();
@@ -196,10 +246,24 @@ public final class UiSettingsService {
         );
     }
 
+    /**
+     * Clamps an integer to the 0 to 100 range.
+     *
+     * @param v value to clamp
+     * @return clamped value
+     */
     private static int clamp100(int v) {
         return Math.max(0, Math.min(100, v));
     }
 
+    /**
+     * Reads a double value from JSON.
+     *
+     * @param json JSON text
+     * @param field field name
+     * @param defaultValue value to use when the field is missing
+     * @return parsed double or the default value
+     */
     private static double parseDouble(String json, String field, double defaultValue) {
         Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*(-?[0-9]+\\.?[0-9]*(?:[eE][+-]?[0-9]+)?)");
         Matcher m = p.matcher(json);
@@ -213,6 +277,14 @@ public final class UiSettingsService {
         }
     }
 
+    /**
+     * Reads an integer value from JSON.
+     *
+     * @param json JSON text
+     * @param field field name
+     * @param defaultValue value to use when the field is missing
+     * @return parsed integer or the default value
+     */
     private static int parseInt(String json, String field, int defaultValue) {
         Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*(-?\\d+)");
         Matcher m = p.matcher(json);
@@ -226,6 +298,14 @@ public final class UiSettingsService {
         }
     }
 
+    /**
+     * Reads a boolean value from JSON.
+     *
+     * @param json JSON text
+     * @param field field name
+     * @param defaultValue value to use when the field is missing
+     * @return parsed boolean or the default value
+     */
     private static boolean parseBool(String json, String field, boolean defaultValue) {
         Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*(true|false)");
         Matcher m = p.matcher(json);
@@ -235,6 +315,14 @@ public final class UiSettingsService {
         return Boolean.parseBoolean(m.group(1));
     }
 
+    /**
+     * Reads a string value from JSON.
+     *
+     * @param json JSON text
+     * @param field field name
+     * @param defaultValue value to use when the field is missing
+     * @return parsed string or the default value
+     */
     private static String parseString(String json, String field, String defaultValue) {
         Pattern p = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*\"([^\"]*)\"");
         Matcher m = p.matcher(json);
@@ -246,6 +334,12 @@ public final class UiSettingsService {
             .replace("\\\\", "\\");
     }
 
+    /**
+     * Escapes text for JSON output.
+     *
+     * @param s string to escape
+     * @return escaped JSON string content
+     */
     private static String jsonEscape(String s) {
         if (s == null) {
             return "";

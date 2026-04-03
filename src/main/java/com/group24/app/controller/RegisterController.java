@@ -1,3 +1,10 @@
+/**
+ * Processes user registration input, validation, and CSV account persistence.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.controller;
 
 import java.io.IOException;
@@ -41,6 +48,7 @@ public class RegisterController {
      * @param view the Registration view to control
      * @param navigator the scene navigator for handling transitions
      * @param authService CSV auth service for duplicate checks and appending users
+      * @param menuMusicPlayer shared menu music player for mute toggling in this scene
      */
     public RegisterController(RegisterView view, SceneNavigator navigator, CsvAuthService authService,
                               MenuMusicPlayer menuMusicPlayer) {
@@ -67,6 +75,9 @@ public class RegisterController {
         syncMuteButtonWithPlayer();
     }
 
+    /**
+     * Synchronizes the mute button text with the menu music mute state.
+     */
     public void syncMuteButtonWithPlayer() {
         boolean muted = menuMusicPlayer.isMenuMuted();
         view.getMuteMenuMusicButton().setText(muted ? "UNMUTE" : "MUTE");
@@ -134,7 +145,13 @@ public class RegisterController {
 
     /**
      * Ensures CSV exists, rejects duplicates, appends row. Runs off the JavaFX thread.
+     * This method was implemented with assistance from Claude Haiku 4.5     
+     * 
+     * @param email user email to store
+     * @param username user name to store
+     * @param password raw password to append through the auth service path
      */
+
     private void persistUser(String email, String username, String password) {
         try {
             authService.ensureFileExists();

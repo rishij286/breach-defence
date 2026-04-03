@@ -1,3 +1,10 @@
+/**
+ * Matches saved key labels against JavaFX key events.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Yuvraj Sharma
+ */
 package com.group24.app.service;
 
 import java.util.Locale;
@@ -6,16 +13,22 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
 /**
- * Matches persisted settings key labels (e.g. {@code F2}, {@code L1}) against JavaFX key events.
+ * Matches saved key labels against JavaFX key events.
  */
 public final class KeybindMatch {
 
+    /**
+     * Prevents instantiation.
+     */
     private KeybindMatch() {
     }
 
     /**
+     * Checks whether a key event matches the stored label.
+     *
      * @param event      typically {@link KeyEvent#KEY_PRESSED} for function keys
      * @param label      user text from settings (trimmed)
+     * @return true when the event matches the stored label
      */
     public static boolean matches(KeyEvent event, String label) {
         if (event == null || label == null) {

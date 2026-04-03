@@ -1,3 +1,10 @@
+/**
+ * Settings view for the Breach Defense application.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Meet Bramhbatt
+ */
 package com.group24.app.view;
 
 import java.util.ArrayList;
@@ -202,6 +209,9 @@ public class SettingsView extends StackPane {
     private Runnable               pinVerifyOnSuccess;
     private Runnable               pinVerifyOnAbort;
 
+    /**
+     * Builds the settings shell, tabs, overlays, and form controls.
+     */
     public SettingsView() {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.TOP_CENTER);
@@ -356,6 +366,11 @@ public class SettingsView extends StackPane {
     /**
      * Builds the top navigation bar with title and action buttons.
      */
+    /**
+     * Builds the top navigation bar with title and action buttons.
+     *
+     * @return the top navigation bar
+     */
     private HBox buildTopNav() {
         HBox navBar = new HBox();
         navBar.setStyle("-fx-background-color: " + PANEL + ";");
@@ -391,6 +406,11 @@ public class SettingsView extends StackPane {
     /**
      * Builds the main content area with settings cards.
      */
+    /**
+     * Builds the main content area with settings cards.
+     *
+     * @return the main content container
+     */
     private VBox buildContent() {
         VBox contentArea = new VBox(12);
         contentArea.setStyle("-fx-background-color: " + BG + ";");
@@ -419,6 +439,14 @@ public class SettingsView extends StackPane {
         return contentArea;
     }
 
+    /**
+     * Adds a settings tab and its panel to the tab strip.
+     *
+     * @param tabBar the tab bar container
+     * @param tabContent the tab content stack
+     * @param title the tab title
+     * @param panel the content panel for the tab
+     */
     private void addTab(HBox tabBar, StackPane tabContent, String title, Node panel) {
         if (panel instanceof VBox vbox) {
             vbox.setPadding(new Insets(14, 16, 14, 16));
@@ -444,6 +472,13 @@ public class SettingsView extends StackPane {
         tabBar.getChildren().add(tab);
     }
 
+    /**
+     * Selects the visible tab panel and updates the tab styles.
+     *
+     * @param selectedTab the active tab button
+     * @param selectedPanel the panel to show
+     * @param tabContent the tab content stack
+     */
     private void selectTab(Button selectedTab, Node selectedPanel, StackPane tabContent) {
         for (Node child : tabContent.getChildren()) {
             boolean active = child == selectedPanel;
@@ -456,6 +491,12 @@ public class SettingsView extends StackPane {
         }
     }
 
+    /**
+     * Returns the style string for a settings tab.
+     *
+     * @param active {@code true} when the tab is selected
+     * @return the CSS style string
+     */
     private String tabStyle(boolean active) {
         if (active) {
             return "-fx-font-family: 'Courier New'; -fx-font-size: 17; -fx-font-weight: bold; " +
@@ -467,6 +508,11 @@ public class SettingsView extends StackPane {
             "-fx-border-color: " + BORDER + "; -fx-border-width: 1; -fx-padding: 14 20 14 20;";
     }
 
+    /**
+     * Builds the audio settings card.
+     *
+     * @return the audio card container
+     */
     private VBox buildAudioCard() {
         VBox card = buildCard("AUDIO SETTINGS");
         card.getChildren().addAll(
@@ -478,6 +524,11 @@ public class SettingsView extends StackPane {
         return card;
     }
 
+    /**
+     * Builds the parent and teacher controls card.
+     *
+     * @return the parent-teacher card container
+     */
     private VBox buildParentTeacherCard() {
         VBox card = buildCard("PARENT/TEACHER CONTROLS");
         card.setSpacing(12);
@@ -489,6 +540,11 @@ public class SettingsView extends StackPane {
         return card;
     }
 
+    /**
+     * Builds the account settings card.
+     *
+     * @return the account card container
+     */
     private VBox buildAccountCard() {
         VBox card = buildCard("ACCOUNT");
         card.setSpacing(12);
@@ -523,6 +579,12 @@ public class SettingsView extends StackPane {
         return card;
     }
 
+    /**
+     * Builds a reusable settings card shell.
+     *
+     * @param title the card title
+     * @return the card container
+     */
     private VBox buildCard(String title) {
         VBox card = new VBox(12);
         card.setPadding(new Insets(10, 10, 10, 10));
@@ -542,6 +604,13 @@ public class SettingsView extends StackPane {
         return card;
     }
 
+    /**
+     * Builds a row containing a label and combo box.
+     *
+     * @param label the row label
+     * @param comboBox the combo box control
+     * @return the row container
+     */
     private HBox comboRow(String label, ComboBox<String> comboBox) {
         HBox row = baseRow(label);
         HBox.setHgrow(comboBox, Priority.ALWAYS);
@@ -559,6 +628,12 @@ public class SettingsView extends StackPane {
     private static final double SLIDER_EDGE_INSET = 8;
 
     /** Returns a fixed-size transparent spacer region. */
+    /**
+     * Returns a fixed-size transparent spacer.
+     *
+     * @param width the spacer width
+     * @return the spacer region
+     */
     private Region fixedSpacer(double width) {
         Region r = new Region();
         r.setPrefWidth(width);
@@ -567,6 +642,14 @@ public class SettingsView extends StackPane {
         return r;
     }
 
+    /**
+     * Builds a row containing a label and slider.
+     *
+     * @param label the row label
+     * @param slider the slider control
+     * @param percentLabel unused layout hint kept for call-site compatibility
+     * @return the row container
+     */
     private HBox sliderRow(String label, Slider slider, boolean percentLabel) {
         HBox row = baseRow(label);
         slider.setMaxWidth(Double.MAX_VALUE);
@@ -590,6 +673,13 @@ public class SettingsView extends StackPane {
         return row;
     }
 
+    /**
+     * Builds a row containing a label and checkbox.
+     *
+     * @param label the row label
+     * @param checkBox the checkbox control
+     * @return the row container
+     */
     private HBox checkRow(String label, CheckBox checkBox) {
         checkBox.setStyle(
             "-fx-text-fill: " + TEXT_MID + "; " +
@@ -610,6 +700,13 @@ public class SettingsView extends StackPane {
         return row;
     }
 
+    /**
+     * Builds a row containing a label and text field.
+     *
+     * @param label the row label
+     * @param field the text field control
+     * @return the row container
+     */
     private HBox textRow(String label, TextField field) {
         HBox row = baseRow(label);
         field.setPrefWidth(280);
@@ -623,6 +720,12 @@ public class SettingsView extends StackPane {
         return row;
     }
 
+    /**
+     * Wraps a button so it can stretch to the available width.
+     *
+     * @param button the button to wrap
+     * @return the button row container
+     */
     private HBox fullWidthButton(Button button) {
         HBox row = new HBox(button);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -632,6 +735,12 @@ public class SettingsView extends StackPane {
         return row;
     }
 
+    /**
+     * Builds the shared row shell used by settings form rows.
+     *
+     * @param label the row label
+     * @return the base row container
+     */
     private HBox baseRow(String label) {
         HBox row = new HBox(12);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -644,6 +753,12 @@ public class SettingsView extends StackPane {
         return row;
     }
 
+    /**
+     * Creates a value label for the settings form.
+     *
+     * @param value the label text
+     * @return the styled value label
+     */
     private Label valueLabel(String value) {
         Label val = new Label(value);
         val.setFont(new Font("Courier New", 17));
@@ -651,6 +766,12 @@ public class SettingsView extends StackPane {
         return val;
     }
 
+    /**
+     * Creates a small action button for the parent-teacher section.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     private Button smallActionButton(String text) {
         Button button = new Button(text);
         button.setStyle(
@@ -661,6 +782,12 @@ public class SettingsView extends StackPane {
         return button;
     }
 
+    /**
+     * Creates a danger-styled button for destructive actions.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     private Button dangerButton(String text) {
         Button button = new Button(text);
         String base =
@@ -679,6 +806,11 @@ public class SettingsView extends StackPane {
         return button;
     }
 
+    /**
+     * Applies the themed checkbox style.
+     *
+     * @param checkBox the checkbox to style
+     */
     private void applyCheckBoxStyle(CheckBox checkBox) {
         checkBox.setStyle(
             "-fx-text-fill: " + TEXT_MID + "; " +
@@ -686,6 +818,11 @@ public class SettingsView extends StackPane {
         );
     }
 
+    /**
+     * Applies the themed slider style and direct track-click handling.
+     *
+     * @param slider the slider to style
+     */
     private void applySliderStyle(Slider slider) {
         // Track/thumb colours are controlled by THEME_CSS.
         // Only set properties that don't conflict with sub-structure selectors.
@@ -718,6 +855,11 @@ public class SettingsView extends StackPane {
         });
     }
 
+    /**
+     * Applies the themed combo box style.
+     *
+     * @param comboBox the combo box to style
+     */
     private void applyComboBoxStyle(ComboBox<String> comboBox) {
         comboBox.setStyle(
             "-fx-font-family: 'Courier New'; " +
@@ -749,6 +891,11 @@ public class SettingsView extends StackPane {
      * The "themed-field" CSS class is picked up by THEME_CSS injected into the Scene,
      * which sets the dark background, cyan text, caret colour, and selection colour.
      */
+    /**
+     * Applies the themed text field style.
+     *
+     * @param field the field to style
+     */
     private void applyTextFieldStyle(TextField field) {
         field.getStyleClass().add("themed-field");
         field.setStyle(
@@ -762,6 +909,11 @@ public class SettingsView extends StackPane {
         );
     }
 
+    /**
+     * Builds the compact shield icon used in the top nav.
+     *
+     * @return the shield pane
+     */
     private Pane buildShieldMini() {
         Pane p = new Pane();
         p.setPrefSize(26, 30);
@@ -790,6 +942,11 @@ public class SettingsView extends StackPane {
     /**
      * Builds the bottom action row.
      */
+    /**
+     * Builds the bottom action bar.
+     *
+     * @return the bottom bar container
+     */
     private HBox buildBottomBar() {
         HBox bar = new HBox(10);
         bar.setStyle(
@@ -806,6 +963,15 @@ public class SettingsView extends StackPane {
         return bar;
     }
 
+    /**
+     * Builds the reusable notice overlay.
+     *
+     * @param titleLabel the overlay title label
+     * @param messageLabel the overlay message label
+     * @param primaryButton the primary action button
+     * @param secondaryButton the secondary action button
+     * @return the notice overlay
+     */
     private StackPane buildNoticeOverlay(
         Label titleLabel,
         Label messageLabel,
@@ -875,15 +1041,33 @@ public class SettingsView extends StackPane {
         return overlay;
     }
 
+    /**
+     * Hides the notice overlay.
+     */
     private void hideNoticeOverlay() {
         noticeOverlay.setVisible(false);
         noticeOverlay.setManaged(false);
     }
 
+    /**
+     * Shows a simple notice dialog.
+     *
+     * @param title the dialog title
+     * @param message the dialog message
+     */
     private void showNoticeOverlay(String title, String message) {
         showModalOverlay(title, message, "OK", null, null);
     }
 
+    /**
+     * Shows the modal overlay with optional secondary action text.
+     *
+     * @param title the dialog title
+     * @param message the dialog message
+     * @param primaryText the primary button text
+     * @param secondaryText the secondary button text, or blank
+     * @param onPrimary the primary action to run after confirmation
+     */
     private void showModalOverlay(
         String title,
         String message,
@@ -912,6 +1096,11 @@ public class SettingsView extends StackPane {
     /**
      * Animates scanlines effect on the canvas.
      */
+    /**
+     * Animates the settings screen scanline background.
+     *
+     * @param canvas the canvas to draw on
+     */
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         Timeline scanlineAnimation = new Timeline(new KeyFrame(Duration.millis(50), event -> {
@@ -935,33 +1124,79 @@ public class SettingsView extends StackPane {
     // ── Public accessors for controller ────────────────────────────────────────
 
     /** Gets the save button for action binding. */
+    /**
+     * Returns the save button.
+     *
+     * @return the save button
+     */
     public Button getSaveButton() { return saveButton; }
 
     /** Gets the back home button for action binding. */
+    /**
+     * Returns the back-home button.
+     *
+     * @return the back-home button
+     */
     public Button getBackHomeButton() { return backHomeButton; }
 
     /** Gets the username text field. */
+    /**
+     * Returns the username field.
+     *
+     * @return the username field
+     */
     public TextField getUsernameField() { return usernameField; }
 
     /** Gets the volume slider. */
+    /**
+     * Returns the master volume slider.
+     *
+     * @return the volume slider
+     */
     public Slider getVolumeSlider() { return volumeSlider; }
 
     /** Gets the mute all checkbox. */
+    /**
+     * Returns the mute-all checkbox.
+     *
+     * @return the mute-all checkbox
+     */
     public CheckBox getMuteAllCheckBox() { return muteAllCheckBox; }
 
     /** Gets the account-tab logout button for action binding. */
+    /**
+     * Returns the logout button.
+     *
+     * @return the logout button
+     */
     public Button getLogoutButton() { return logoutButton; }
 
     /** Gets the cancel button for action binding. */
+    /**
+     * Returns the cancel button.
+     *
+     * @return the cancel button
+     */
     public Button getCancelButton() { return cancelButton; }
 
 
     /** Shows an info dialog with the given message. */
+    /**
+     * Shows a simple informational notice.
+     *
+     * @param message the message to show
+     */
     public void showInfo(String message) {
         showNoticeOverlay("Settings", message);
     }
 
     /** Shows a notice dialog (e.g. feature not available). */
+    /**
+     * Shows a custom notice dialog.
+     *
+     * @param title the dialog title
+     * @param message the dialog message
+     */
     public void showNotice(String title, String message) {
         showNoticeOverlay(title, message);
     }
@@ -977,6 +1212,11 @@ public class SettingsView extends StackPane {
      * Resets audio and parent/teacher controls to defaults.
      * The username field is set to {@code usernameForField} (typically the logged-in id).
      */
+    /**
+     * Resets the controls to their default values.
+     *
+     * @param usernameForField the username to place in the account field
+     */
     public void resetControlsToDefaults(String usernameForField) {
         usernameField.setText(usernameForField != null && !usernameForField.isBlank() ? usernameForField : "");
 
@@ -988,26 +1228,56 @@ public class SettingsView extends StackPane {
         sessionTimeLimitComboBox.getSelectionModel().selectFirst();
     }
 
+    /**
+     * Returns the reset-defaults button.
+     *
+     * @return the reset-defaults button
+     */
     public Button getResetDefaultsButton() {
         return resetDefaultsButton;
     }
 
+    /**
+     * Returns the change-username button.
+     *
+     * @return the change-username button
+     */
     public Button getChangeUsernameButton() {
         return changeUsernameButton;
     }
 
+    /**
+     * Returns the change-pin button.
+     *
+     * @return the change-pin button
+     */
     public Button getChangePinButton() {
         return changePinButton;
     }
 
+    /**
+     * Returns the music volume slider.
+     *
+     * @return the music volume slider
+     */
     public Slider getMusicVolumeSlider() {
         return musicVolumeSlider;
     }
 
+    /**
+     * Returns the SFX volume slider.
+     *
+     * @return the SFX volume slider
+     */
     public Slider getSfxVolumeSlider() {
         return sfxVolumeSlider;
     }
 
+    /**
+     * Returns the session time limit combo box.
+     *
+     * @return the session time limit combo box
+     */
     public ComboBox<String> getSessionTimeLimitComboBox() {
         return sessionTimeLimitComboBox;
     }
@@ -1015,6 +1285,14 @@ public class SettingsView extends StackPane {
     /**
      * In-app PIN prompt matching the Change PIN aesthetic. On success runs {@code onSuccess}; on abort runs
      * {@code onAbort} (e.g. revert UI).
+     */
+    /**
+     * Shows the PIN verification panel.
+     *
+     * @param headline the panel headline
+     * @param verify the verification callback
+     * @param onSuccess the success action
+     * @param onAbort the abort action
      */
     public void showPinVerifyPanel(String headline, PinVerifyHandler verify, Runnable onSuccess, Runnable onAbort) {
         this.pinVerifyHandler = verify;
@@ -1028,6 +1306,9 @@ public class SettingsView extends StackPane {
         Platform.runLater(() -> pinVerifyField.requestFocus());
     }
 
+    /**
+     * Hides the PIN verification overlay.
+     */
     private void hidePinVerifyOverlay() {
         pinVerifyOverlay.setVisible(false);
         pinVerifyOverlay.setManaged(false);
@@ -1040,6 +1321,12 @@ public class SettingsView extends StackPane {
 
     /**
      * Shows the custom parent-PIN panel (set or change). Invokes {@code handler} on commit.
+     */
+    /**
+     * Shows the parent PIN commit panel.
+     *
+     * @param existingPinSet {@code true} when an existing PIN must be verified first
+     * @param handler the commit callback
      */
     public void showPinCommitPanel(boolean existingPinSet, PinCommitHandler handler) {
         this.pinCommitHandler = handler;
@@ -1061,6 +1348,9 @@ public class SettingsView extends StackPane {
         });
     }
 
+    /**
+     * Hides the PIN commit overlay.
+     */
     private void hidePinOverlay() {
         pinOverlay.setVisible(false);
         pinOverlay.setManaged(false);
@@ -1071,6 +1361,11 @@ public class SettingsView extends StackPane {
         pinStatusLabel.setText("");
     }
 
+    /**
+     * Builds the PIN commit overlay.
+     *
+     * @return the PIN overlay
+     */
     private StackPane buildPinOverlay() {
         StackPane root = new StackPane();
         root.setStyle("-fx-background-color: rgba(2,6,14,0.90);");
@@ -1169,6 +1464,12 @@ public class SettingsView extends StackPane {
         return root;
     }
 
+    /**
+     * Creates a label for a PIN field.
+     *
+     * @param text the label text
+     * @return the styled label
+     */
     private static Label pinFieldLabel(String text) {
         Label l = new Label(text);
         l.setStyle(
@@ -1177,6 +1478,11 @@ public class SettingsView extends StackPane {
         return l;
     }
 
+    /**
+     * Builds the PIN verification overlay.
+     *
+     * @return the PIN verification overlay
+     */
     private StackPane buildPinVerifyOverlay() {
         StackPane root = new StackPane();
         root.setStyle("-fx-background-color: rgba(2,6,14,0.90);");

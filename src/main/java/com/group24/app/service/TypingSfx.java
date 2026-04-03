@@ -1,3 +1,10 @@
+/**
+ * Plays short typing feedback sounds.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathon
+ */
 package com.group24.app.service;
 
 import javax.sound.sampled.AudioFormat;
@@ -6,16 +13,21 @@ import javax.sound.sampled.Clip;
 import javax.sound.sampled.LineEvent;
 
 /**
- * Lightweight keypress feedback using the system audio line (no asset files).
+ * Generates lightweight keypress feedback with the system audio line.
  */
 public final class TypingSfx {
 
+    /**
+     * Prevents instantiation.
+     */
     private TypingSfx() {
     }
 
     /**
+     * Plays a short typing sound.
+     *
      * @param wrong     lower tone when the last key did not match the expected character
-     * @param volume01  combined SFX level 0–1 (master × SFX × mute already applied)
+     * @param volume01  combined SFX level from 0.0 to 1.0
      */
     public static void playTyping(boolean wrong, double volume01) {
         if (volume01 <= 0.001) {
@@ -26,6 +38,13 @@ public final class TypingSfx {
         playTone(freqHz, durationMs, volume01);
     }
 
+    /**
+     * Synthesizes and plays a tone at the requested frequency.
+     *
+     * @param frequencyHz tone frequency in hertz
+     * @param durationMs tone length in milliseconds
+     * @param volume01 playback volume from 0.0 to 1.0
+     */
     private static void playTone(int frequencyHz, int durationMs, double volume01) {
         try {
             float sampleRate = 22050f;

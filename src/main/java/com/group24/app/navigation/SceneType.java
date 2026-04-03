@@ -1,15 +1,18 @@
+/**
+ * Enumeration of all available scenes in the Breach Defense application.
+ *
+ * <p>
+ * Defines the different scene types used for navigation within the application.
+ * Each scene type corresponds to a unique view and interaction layer managed
+ * by SceneNavigator. Supports login, registration, player dashboard, gameplay,
+ * settings, and tutorial scenes.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.navigation;
 
-/**
- * Enumeration of all available scenes in the application.
- * <p>
- * This enum defines the different scene types used for navigation within the Breach Defense application.
- * Each scene type is associated with a unique view and layout.
- * </p>
- *
- * @version 1.0
- * @see SceneNavigator
- */
 public enum SceneType {
     /** Login scene for user authentication */
     LOGIN,

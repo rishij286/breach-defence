@@ -1,3 +1,16 @@
+/**
+ * Main entry point for the Breach Defense JavaFX application.
+ *
+ * <p>
+ * Initializes the multi-scene application (Login, Register, Home, Gameplay, Settings, Tutorial),
+ * CSV authentication, menu music via SceneNavigator, and launches the login flow.
+ * </p>
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
+
 package com.group24.app;
 
 import java.util.Objects;
@@ -10,8 +23,8 @@ import com.group24.app.controller.SettingsController;
 import com.group24.app.controller.TutorialController;
 import com.group24.app.navigation.SceneNavigator;
 import com.group24.app.navigation.SceneType;
-import com.group24.app.service.CsvAuthService;
 import com.group24.app.service.AudioSettingsPersistenceService;
+import com.group24.app.service.CsvAuthService;
 import com.group24.app.service.MenuMusicPlayer;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.PowerUpSfxPlayer;
@@ -28,15 +41,6 @@ import com.group24.app.view.TutorialView;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
-/**
- * Main entry point for the Breach Defense JavaFX application.
- * <p>
- * Initializes the multi-scene application (Login, Register, Home, Gameplay, Settings, Tutorial),
- * CSV authentication, menu music via {@link SceneNavigator}, and launches the login flow.
- * </p>
- *
- * @version 1.1
- */
 public class MainApp extends Application {
 
     /** Shared music player - disposed on application stop. */
@@ -47,8 +51,15 @@ public class MainApp extends Application {
     /**
      * Starts the JavaFX application and initializes all scenes and controllers.
      *
+     * <p>
+     * This method orchestrates the complete application initialization: creates and wires all views,
+     * controllers, and services together; registers all scenes with the navigator; and sets up
+     * event handlers for gameplay, save operations, and scene transitions.
+     * </p>
+     *
      * @param stage the primary Stage provided by the JavaFX runtime
      */
+    // This method was implemented with assistance from Claude Haiku 4.5
     @Override
     public void start(Stage stage) {
         menuMusicPlayer = new MenuMusicPlayer();
@@ -182,6 +193,14 @@ public class MainApp extends Application {
         navigator.goTo(SceneType.LOGIN);
     }
 
+    /**
+     * Cleans up application resources when the application is closing.
+     *
+     * <p>
+     * Disposes audio resources from the gameplay screen and menu music player to ensure
+     * proper cleanup of native audio resources before application termination.
+     * </p>
+     */
     @Override
     public void stop() {
         if (gameplayScreen != null) {

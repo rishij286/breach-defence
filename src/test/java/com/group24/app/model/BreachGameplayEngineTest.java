@@ -1,3 +1,14 @@
+/**
+ * Contains unit tests for the BreachGameplayEngine class.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ *
+ * Notes:
+ * Test cases were designed with some assistance from AI tools to identify edge cases,
+ * but all test implementations were written by the team.
+ */
 package com.group24.app.model;
 
 import java.lang.reflect.Method;
@@ -36,6 +47,9 @@ class BreachGameplayEngineTest {
         }
     }
 
+    /**
+     * Tests that mission mode only exposes the expected story and endless modes.
+     */
     @Test
     void missionModeContainsOnlyStoryOpsAndEndless() {
         MissionMode[] modes = MissionMode.values();
@@ -61,6 +75,9 @@ class BreachGameplayEngineTest {
         );
     }
 
+    /**
+     * Tests that hostile words move right at the configured speed.
+     */
     @Test
     void tickMovesHostilesRightAtConfiguredSpeed() {
         BreachGameplayEngine engine = singleWordEngine(0.0, 0.1, 0.05);
@@ -72,6 +89,9 @@ class BreachGameplayEngineTest {
         assertEquals(0.3, state.lanes().get(0).words().get(0).position01(), 1e-9);
     }
 
+    /**
+     * Tests that correct typing removes a word and adds score.
+     */
     @Test
     void correctTypingRemovesWordAndAddsScore() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -96,6 +116,9 @@ class BreachGameplayEngineTest {
         assertEquals(100 + 3 * 50, end.score());
     }
 
+    /**
+     * Tests that a started word stays locked instead of retargeting to another word.
+     */
     @Test
     void startedWordStaysLockedInsteadOfRetargetingToAnotherWord() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -129,6 +152,9 @@ class BreachGameplayEngineTest {
         assertEquals("", dog.incorrectLettersChain());
     }
 
+    /**
+     * Tests that a different word can be started after clearing the current prefix.
+     */
     @Test
     void canStartDifferentWordAfterClearingTheCurrentPrefix() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -162,6 +188,9 @@ class BreachGameplayEngineTest {
         assertEquals("", dog.incorrectLettersChain());
     }
 
+    /**
+     * Tests that a wrong character builds an incorrect chain until backspaced.
+     */
     @Test
     void wrongCharacterBuildsIncorrectChainUntilBackspaced() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -203,6 +232,9 @@ class BreachGameplayEngineTest {
         assertTrue(engine.toGameplayState(0L).lanes().get(0).words().isEmpty());
     }
 
+    /**
+     * Tests that a breach reduces system integrity.
+     */
     @Test
     void breachReducesSystemIntegrity() {
         BreachGameplayEngine engine = singleWordEngine(0.99, 0.5, 0.07);
@@ -212,6 +244,9 @@ class BreachGameplayEngineTest {
         assertEquals(0.93, engine.getSystemIntegrity(), 1e-9);
     }
 
+    /**
+     * Tests that depleted integrity ends the game.
+     */
     @Test
     void depletedIntegrityEndsGame() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -237,6 +272,9 @@ class BreachGameplayEngineTest {
         assertEquals(0.0, engine.getSystemIntegrity(), 1e-9);
     }
 
+    /**
+     * Tests that backspace removes the last typed character.
+     */
     @Test
     void backspaceRemovesLastTypedCharacter() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -261,6 +299,9 @@ class BreachGameplayEngineTest {
         assertEquals(0, after.lanes().get(0).words().get(0).highlightPrefixLength());
     }
 
+    /**
+     * Tests that backspace consumes the wrong chain before the correct prefix.
+     */
     @Test
     void wrongChainConsumesBackspaceBeforeCorrectPrefix() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -298,6 +339,9 @@ class BreachGameplayEngineTest {
         assertEquals(0, removedCorrect.lanes().get(0).words().get(0).highlightPrefixLength());
     }
 
+    /**
+     * Tests that round one defaults expose the expected lane words.
+     */
     @Test
     void roundOneDefaultsHasExpectedLaneWords() {
         BreachGameplayEngine engine = BreachGameplayEngine.roundOneDefaults();
@@ -307,6 +351,9 @@ class BreachGameplayEngineTest {
         assertNotNull(state.lanes().get(0).words().get(0).text());
     }
 
+    /**
+     * Tests that round one still has no hostile breach after three seconds.
+     */
     @Test
     void roundOneAfterThreeSecondsNoHostilesBreach() {
         BreachGameplayEngine engine = BreachGameplayEngine.roundOneDefaults();
@@ -317,6 +364,9 @@ class BreachGameplayEngineTest {
         assertEquals(3, state.lanes().get(0).words().size());
     }
 
+    /**
+     * Tests that the three lane defaults start with the expected hostile count and wave.
+     */
     @Test
     void threeLaneDefaultsInitialHostilesAndWave() {
         BreachGameplayEngine engine = BreachGameplayEngine.threeLaneDefaults();
@@ -327,6 +377,9 @@ class BreachGameplayEngineTest {
         assertEquals(3, state.lanes().size());
     }
 
+    /**
+     * Tests that mission initialization is derived from the mission definition.
+     */
     @Test
     void missionInitializationFromDefinition() {
         MissionDefinition mission = new MissionDefinition(
@@ -351,6 +404,9 @@ class BreachGameplayEngineTest {
             state.lanes().get(0).attackFamilyLabel());
     }
 
+    /**
+     * Tests that mission spawning continues per lane over time.
+     */
     @Test
     void missionContinuousSpawningPerLane() {
         MissionDefinition mission = new MissionDefinition(
@@ -372,6 +428,9 @@ class BreachGameplayEngineTest {
         assertTrue(state.lanes().get(1).words().size() > 0, "Lane 1 should have spawned words");
     }
 
+    /**
+     * Tests that mission spawns continue over time instead of front loading.
+     */
     @Test
     void missionSpawnsContinueOverTimeRatherThanFrontLoading() {
         MissionDefinition mission = new MissionDefinition(
@@ -393,6 +452,9 @@ class BreachGameplayEngineTest {
         assertTrue(laterCount > initialCount, "Later tick should add additional spawned words");
     }
 
+    /**
+     * Tests that mission difficulty changes the spawn interval.
+     */
     @Test
     void missionDifficultyAffectsSpawnInterval() {
         MissionDefinition easyMission = new MissionDefinition(
@@ -427,6 +489,9 @@ class BreachGameplayEngineTest {
         );
     }
 
+    /**
+     * Tests that mission word uniqueness stays enforced during spawning.
+     */
     @Test
     void missionWordUniquenessConstraint() {
         MissionDefinition mission = new MissionDefinition(
@@ -456,6 +521,9 @@ class BreachGameplayEngineTest {
         assertTrue(spawnedWords.stream().allMatch(w -> w.equals("unique1") || w.equals("unique2")));
     }
 
+    /**
+     * Tests that a mission expires when its duration is reached.
+     */
     @Test
     void missionExpiresWhenDurationReached() {
         MissionDefinition mission = new MissionDefinition(
@@ -483,6 +551,9 @@ class BreachGameplayEngineTest {
         assertEquals(1.0, end.missionProgress(), 1e-6);
     }
 
+    /**
+     * Tests that mission typing uses strict highlight and wrong-key flash behavior.
+     */
     @Test
     void missionUsesStrictHighlightAndWrongKeyFlash() {
         MissionDefinition mission = new MissionDefinition(
@@ -512,6 +583,9 @@ class BreachGameplayEngineTest {
         assertTrue(targetAfter.wrongKeyFlash());
     }
 
+    /**
+     * Tests that the first word spawns immediately without a start delay.
+     */
     @Test
     void missionSpawnsFirstWordImmediatelyWithoutStartDelay() {
         MissionDefinition mission = new MissionDefinition(
@@ -529,6 +603,9 @@ class BreachGameplayEngineTest {
         assertFalse(state.lanes().get(0).words().isEmpty());
     }
 
+    /**
+     * Tests that multi-lane mission spawns are staggered at the start.
+     */
     @Test
     void missionMultiLaneSpawnsAreStaggeredAtStart() {
         MissionDefinition mission = new MissionDefinition(
@@ -550,6 +627,9 @@ class BreachGameplayEngineTest {
         assertTrue(state.lanes().get(1).words().isEmpty());
     }
 
+    /**
+     * Tests that lane word lengths stay within the configured difficulty bands.
+     */
     @Test
     void missionLaneWordLengthsFollowDifficultyBands() {
         MissionDefinition mission = new MissionDefinition(
@@ -583,6 +663,9 @@ class BreachGameplayEngineTest {
         }));
     }
 
+    /**
+     * Tests that mission completion and failure signals are reported correctly.
+     */
     @Test
     void missionCompletionAndFailureSignalsAreReported() {
         MissionDefinition successMission = new MissionDefinition(
@@ -618,6 +701,9 @@ class BreachGameplayEngineTest {
         assertFalse(failEngine.isMissionFailed());
     }
 
+    /**
+     * Tests that a mission does not complete before the progress bar ends.
+     */
     @Test
     void missionDoesNotCompleteBeforeProgressBarEnds() {
         MissionDefinition mission = new MissionDefinition(
@@ -641,6 +727,9 @@ class BreachGameplayEngineTest {
         assertTrue(engine.isMissionCompleted());
     }
 
+    /**
+     * Tests that typing can target any lane instead of only the active lane.
+     */
     @Test
     void typingCanTargetAnyLaneNotOnlyActiveLane() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -673,6 +762,9 @@ class BreachGameplayEngineTest {
         assertTrue(state.lanes().get(1).words().isEmpty(), "Lane 1 word should be neutralized");
     }
 
+    /**
+     * Tests that multiple lanes do not spawn words with the same starting letter at the same time.
+     */
     @Test
     void multiLaneMissionDoesNotSpawnSameStartingLetterConcurrently() {
         MissionDefinition mission = new MissionDefinition(
@@ -702,6 +794,9 @@ class BreachGameplayEngineTest {
             "On-screen mission words must not share the same starting letter");
     }
 
+    /**
+     * Tests that firewall burst removes the front-most word in each lane.
+     */
     @Test
     void firewallBurstRemovesFrontMostWordInEachLane() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -738,6 +833,9 @@ class BreachGameplayEngineTest {
         assertEquals(List.of("lane2back"), lane2);
     }
 
+    /**
+     * Tests that integrity patch heals forty percent and caps at full health.
+     */
     @Test
     void integrityPatchHealsFortyPercentAndCapsAtMax() {
         BreachGameplayEngine mid = new BreachGameplayEngine(
@@ -775,6 +873,9 @@ class BreachGameplayEngineTest {
         assertEquals(1.0, nearMax.getSystemIntegrity(), 1e-9);
     }
 
+    /**
+     * Tests that freeze applies a five second slow effect and uses the max refresh policy.
+     */
     @Test
     void freezeAppliesSlowForFiveSecondsAndUsesMaxRefreshPolicy() {
         BreachGameplayEngine engine = new BreachGameplayEngine(
@@ -808,6 +909,9 @@ class BreachGameplayEngineTest {
         assertEquals(5.0, refreshed.activePowerEffects().get(0).secondsRemaining(), 1e-6);
     }
 
+    /**
+     * Tests that freeze duration hard caps at eight seconds.
+     */
     @Test
     void freezeDurationHardCapsAtEightSeconds() {
         BreachGameplayEngine engine = singleWordEngine(0.0, 0.10, 0.05);
@@ -821,6 +925,9 @@ class BreachGameplayEngineTest {
         assertEquals(8.0, state.activePowerEffects().get(0).secondsRemaining(), 1e-9);
     }
 
+    /**
+     * Tests that firewall burst clears typing lock when the front word is removed.
+     */
     @Test
     void firewallBurstClearsTypingLockWhenFrontWordRemoved() {
         BreachGameplayEngine engine = new BreachGameplayEngine(

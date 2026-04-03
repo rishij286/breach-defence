@@ -1,3 +1,10 @@
+/**
+ * Registration view for the Breach Defense application.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.view;
 
 import javafx.animation.Animation;
@@ -12,13 +19,13 @@ import javafx.animation.TranslateTransition;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.Cursor;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -63,6 +70,7 @@ public class RegisterView extends StackPane {
     private final Button        backToLoginButton;
     private final Button        muteMenuMusicButton;
 
+    // This method was implemented with assistance from Claude Haiku 4.5
     public RegisterView() {
         // ── Root ───────────────────────────────────────────────────────────────
         setStyle("-fx-background-color: " + BG + ";");
@@ -224,6 +232,11 @@ public class RegisterView extends StackPane {
      */
     public Button getBackToLoginButton() { return backToLoginButton; }
 
+    /**
+     * Returns the menu-music mute button.
+     *
+     * @return the mute button
+     */
     public Button getMuteMenuMusicButton() {
         return muteMenuMusicButton;
     }
@@ -272,6 +285,11 @@ public class RegisterView extends StackPane {
 
     // ── Private builders ───────────────────────────────────────────────────────
 
+    /**
+     * Builds the top status bar for the registration card.
+     *
+     * @return the header bar
+     */
     private HBox buildHeaderBar() {
         HBox bar = new HBox(8);
         bar.setAlignment(Pos.CENTER_LEFT);
@@ -301,6 +319,11 @@ public class RegisterView extends StackPane {
         return bar;
     }
 
+    /**
+     * Builds the title block with the shield and registration heading.
+     *
+     * @return the title block container
+     */
     private VBox buildTitleBlock() {
         VBox block = new VBox(10);
         block.setAlignment(Pos.CENTER);
@@ -324,6 +347,11 @@ public class RegisterView extends StackPane {
         return block;
     }
 
+    /**
+     * Builds the decorative divider between the title and form.
+     *
+     * @return the divider row
+     */
     private HBox buildDivider() {
         HBox row = new HBox(10);
         row.setAlignment(Pos.CENTER);
@@ -336,6 +364,11 @@ public class RegisterView extends StackPane {
         return row;
     }
 
+    /**
+     * Builds the footer line that shows the app version and access warning.
+     *
+     * @return the footer row
+     */
     private HBox buildFooter() {
         HBox footer = new HBox();
         footer.setAlignment(Pos.CENTER);
@@ -352,6 +385,11 @@ public class RegisterView extends StackPane {
         return footer;
     }
 
+    /**
+     * Builds the shield icon used in the registration header.
+     *
+     * @return the shield pane
+     */
     private Pane buildShield() {
         Pane pane = new Pane();
         pane.setPrefSize(56, 62);
@@ -372,6 +410,13 @@ public class RegisterView extends StackPane {
         return pane;
     }
 
+    /**
+     * Builds a labeled field group for the registration form.
+     *
+     * @param labelText the field label text
+     * @param field the control to place under the label
+     * @return the field group container
+     */
     private VBox fieldGroup(String labelText, javafx.scene.control.Control field) {
         Label lbl = new Label("▸ " + labelText);
         lbl.setStyle(
@@ -381,6 +426,12 @@ public class RegisterView extends StackPane {
         return new VBox(5, lbl, field);
     }
 
+    /**
+     * Builds a styled text field with the registration theme.
+     *
+     * @param prompt the prompt text
+     * @return the styled text field
+     */
     private TextField styledTextField(String prompt) {
         TextField f = new TextField();
         f.setPromptText(prompt);
@@ -389,6 +440,12 @@ public class RegisterView extends StackPane {
         return f;
     }
 
+    /**
+     * Builds a styled password field with the registration theme.
+     *
+     * @param prompt the prompt text
+     * @return the styled password field
+     */
     private PasswordField styledPasswordField(String prompt) {
         PasswordField f = new PasswordField();
         f.setPromptText(prompt);
@@ -397,6 +454,11 @@ public class RegisterView extends StackPane {
         return f;
     }
 
+    /**
+     * Applies the shared field style for registration inputs.
+     *
+     * @param f the control to style
+     */
     private void applyFieldStyle(javafx.scene.control.Control f) {
         String base =
             "-fx-background-color: " + BG + ";" +
@@ -417,6 +479,13 @@ public class RegisterView extends StackPane {
         f.focusedProperty().addListener((obs, wasF, isF) -> f.setStyle(isF ? focused : base));
     }
 
+    /**
+     * Builds a registration action button.
+     *
+     * @param text the button text
+     * @param primary {@code true} for the primary call to action
+     * @return the styled button
+     */
     private Button cyberButton(String text, boolean primary) {
         Button btn = new Button(text);
         btn.setMaxWidth(Double.MAX_VALUE);
@@ -449,6 +518,12 @@ public class RegisterView extends StackPane {
         return btn;
     }
 
+    /**
+     * Builds a small status dot label.
+     *
+     * @param color the dot colour
+     * @return the dot label
+     */
     private Label dot(String color) {
         Label d = new Label("●");
         d.setStyle("-fx-text-fill: " + color + "; -fx-font-size: 10px;");
@@ -457,6 +532,11 @@ public class RegisterView extends StackPane {
 
     // ── Scanline animation ─────────────────────────────────────────────────────
 
+    /**
+     * Animates the registration scanline background.
+     *
+     * @param canvas the canvas to draw on
+     */
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         double[] offset = {0};

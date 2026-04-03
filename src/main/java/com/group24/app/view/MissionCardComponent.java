@@ -1,3 +1,10 @@
+/**
+ * Mission card component used in the home screen tracker.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.view;
 
 import javafx.event.EventHandler;
@@ -35,6 +42,12 @@ public class MissionCardComponent extends StackPane {
      * @param missionNumber the mission number (1-10)
      * @param missionName   the mission operation name (e.g., "MAIL FILTER")
      */
+    /**
+     * Creates a mission card for the given mission number and name.
+     *
+     * @param missionNumber the mission number from 1 to 10
+     * @param missionName the mission operation name
+     */
     public MissionCardComponent(int missionNumber, String missionName) {
         this.missionNumber = missionNumber;
         this.missionName = missionName;
@@ -46,6 +59,9 @@ public class MissionCardComponent extends StackPane {
         setFocusTraversable(false);
     }
 
+    /**
+     * Applies the base shell styling for the card.
+     */
     private void applyBaseStyle() {
         setMinSize(76, 100);
         setPrefSize(108, 100);
@@ -58,6 +74,9 @@ public class MissionCardComponent extends StackPane {
         );
     }
 
+    /**
+     * Builds the card contents for mission number, name, and state.
+     */
     private void buildContent() {
         VBox content = new VBox(6);
         content.setAlignment(Pos.CENTER);
@@ -97,6 +116,11 @@ public class MissionCardComponent extends StackPane {
     /**
      * Sets the mission card state and updates styling accordingly.
      */
+    /**
+     * Updates the card state and refreshes its styling.
+     *
+     * @param newState the state to display
+     */
     public void setState(MissionCardState newState) {
         this.state = newState;
         updateStateLabel();
@@ -106,12 +130,22 @@ public class MissionCardComponent extends StackPane {
     /**
      * Returns the current state of this card.
      */
+    /**
+     * Returns the current card state.
+     *
+     * @return the current mission card state
+     */
     public MissionCardState getState() {
         return state;
     }
 
     /**
      * Sets whether this card is clickable (for unlocked/completed missions).
+     */
+    /**
+     * Sets whether the card can be clicked.
+     *
+     * @param clickable {@code true} when the card should respond to clicks
      */
     public void setClickable(boolean clickable) {
         this.clickable = clickable;
@@ -120,6 +154,11 @@ public class MissionCardComponent extends StackPane {
 
     /**
      * Registers a click handler that fires when the card is clicked (if clickable).
+     */
+    /**
+     * Registers the click handler used when the card is clickable.
+     *
+     * @param handler the mouse click handler
      */
     public void setOnMissionCardClicked(EventHandler<MouseEvent> handler) {
         this.clickHandler = handler;
@@ -130,6 +169,9 @@ public class MissionCardComponent extends StackPane {
 
     /**
      * Internal: updates the state label and applies visual styling.
+     */
+    /**
+     * Refreshes the visible state label.
      */
     private void updateStateLabel() {
         if (stateLabel != null) {
@@ -144,6 +186,10 @@ public class MissionCardComponent extends StackPane {
     /**
      * Internal: updates card styling based on state and clickability.
      */
+    /**
+     * Updates the card styling based on the current state.
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private void updateStyling() {
         String borderColor;
         String backgroundColor;
@@ -190,6 +236,9 @@ public class MissionCardComponent extends StackPane {
     /**
      * Internal: updates cursor style based on clickability.
      */
+    /**
+     * Updates the cursor style and click handler based on clickability.
+     */
     private void updateCursorStyle() {
         if (clickable) {
             setStyle(getStyle() + "-fx-cursor: hand;");
@@ -202,10 +251,20 @@ public class MissionCardComponent extends StackPane {
         }
     }
 
+    /**
+     * Returns the mission number.
+     *
+     * @return the mission number
+     */
     public int getMissionNumber() {
         return missionNumber;
     }
 
+    /**
+     * Returns the mission name.
+     *
+     * @return the mission operation name
+     */
     public String getMissionName() {
         return missionName;
     }

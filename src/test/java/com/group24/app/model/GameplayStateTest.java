@@ -1,3 +1,14 @@
+/**
+ * Contains unit tests for the GameplayState record.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ *
+ * Notes:
+ * Test cases were designed with some assistance from AI tools to identify edge cases,
+ * but all test implementations were written by the team.
+ */
 package com.group24.app.model;
 
 import java.util.List;
@@ -8,6 +19,9 @@ import org.junit.jupiter.api.Test;
 
 class GameplayStateTest {
 
+    /**
+     * Tests that nested gameplay state records clamp and normalize their fields.
+     */
     @Test
     void nestedRecordsClampAndNormalizeFields() {
         GameplayState.ActivePowerEffectState effect =

@@ -2,20 +2,20 @@
   "schemaVersion": 6,
   "username": "group24",
   "wpm": 0,
-  "score": 1850,
-  "level": "ROUND 1",
-  "highScore": 8420,
+  "score": 0,
+  "level": "TRIPLE PROXY",
+  "highScore": 0,
   "bestSurvivalSeconds": 340,
   "highestCompletedMission": 10,
-  "currentMissionNumber": 11,
+  "currentMissionNumber": 10,
   "sessionTimeLimit": "30 minutes",
-  "lifetimeTotalCharacters": 7659,
-  "lifetimeTotalMistakes": 781,
-  "lifetimeTotalWordsNeutralized": 1058,
-  "lifetimeTotalPlayTimeSeconds": 2408,
+  "lifetimeTotalCharacters": 8348,
+  "lifetimeTotalMistakes": 862,
+  "lifetimeTotalWordsNeutralized": 1181,
+  "lifetimeTotalPlayTimeSeconds": 2623,
   "lifetimeBestSessionWpm": 45,
-  "lifetimeMissionsPlayed": 21,
-  "lifetimeWpmSum": 512,
+  "lifetimeMissionsPlayed": 23,
+  "lifetimeWpmSum": 577,
   "wpmHistory": [
     {"t": 1774803618424, "w": 21},
     {"t": 1774833356337, "w": 18},
@@ -37,7 +37,9 @@
     {"t": 1775071558859, "w": 26},
     {"t": 1775071777115, "w": 33},
     {"t": 1775071942875, "w": 17},
-    {"t": 1775072656977, "w": 26}
+    {"t": 1775072656977, "w": 26},
+    {"t": 1775174713716, "w": 27},
+    {"t": 1775174823348, "w": 38}
   ],
   "achievementsUnlocked": [
     "campaign_veteran",
@@ -46,5 +48,5 @@
     "sharpshooter",
     "word_hunter"
   ],
-  "savedAtEpochMs": 1775082673087
+  "savedAtEpochMs": 1775174847241
 }

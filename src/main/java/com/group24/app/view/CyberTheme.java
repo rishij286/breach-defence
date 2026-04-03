@@ -1,3 +1,10 @@
+/**
+ * Shared cyber theme constants and styled controls for the Breach Defense UI.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Rishi Jogia
+ */
 package com.group24.app.view;
 
 import javafx.scene.control.Button;
@@ -22,9 +29,17 @@ public final class CyberTheme {
     public static final String BORDER = "rgba(0,255,209,0.28)";
     public static final String BORDER_BRIGHT = "rgba(0,255,209,0.65)";
 
+    /**
+     * Prevents instantiation.
+     */
     private CyberTheme() {
     }
 
+    /**
+     * Returns the standard panel styling string.
+     *
+     * @return the panel CSS style
+     */
     public static String panelStyle() {
         return "-fx-background-color: linear-gradient(to bottom, rgba(10,18,32,0.95), rgba(5,10,15,0.92));"
             + "-fx-border-color: " + BORDER + ";"
@@ -33,24 +48,47 @@ public final class CyberTheme {
             + "-fx-border-insets: 0;";
     }
 
+    /**
+     * Returns the inset panel styling string.
+     *
+     * @return the inset panel CSS style
+     */
     public static String insetPanelStyle() {
         return "-fx-background-color: rgba(6,16,27,0.88);"
             + "-fx-border-color: rgba(0,255,209,0.2);"
             + "-fx-border-width: 1;";
     }
 
+    /**
+     * Creates the softer cyan glow used around panels and HUD elements.
+     *
+     * @return a configured drop shadow
+     */
     public static DropShadow softGlow() {
         DropShadow glow = new DropShadow(18, Color.web(CYAN, 0.25));
         glow.setSpread(0.06);
         return glow;
     }
 
+    /**
+     * Creates the stronger cyan glow used for active emphasis.
+     *
+     * @return a configured drop shadow
+     */
     public static DropShadow strongGlow() {
         DropShadow glow = new DropShadow(24, Color.web(CYAN, 0.55));
         glow.setSpread(0.08);
         return glow;
     }
 
+    /**
+     * Creates a HUD label with the standard monospace styling.
+     *
+     * @param text the label text
+     * @param size the font size
+     * @param color the text colour
+     * @return the styled label
+     */
     public static Label hudLabel(String text, int size, String color) {
         Label label = new Label(text);
         label.setStyle("-fx-font-family: 'Courier New';"
@@ -60,6 +98,12 @@ public final class CyberTheme {
         return label;
     }
 
+    /**
+     * Creates a muted metadata label for helper text and status rows.
+     *
+     * @param text the label text
+     * @return the styled label
+     */
     public static Label metaLabel(String text) {
         Label label = new Label(text);
         label.setStyle("-fx-font-family: 'Courier New';"
@@ -69,7 +113,12 @@ public final class CyberTheme {
         return label;
     }
 
-    /** Short HUD ticks — slightly larger than {@link #metaLabel} for status rows. */
+    /**
+     * Creates a slightly larger metadata tick for status rows.
+     *
+     * @param text the label text
+     * @return the styled label
+     */
     public static Label statTickLabel(String text) {
         Label label = new Label(text);
         label.setStyle("-fx-font-family: 'Courier New';"
@@ -80,7 +129,12 @@ public final class CyberTheme {
         return label;
     }
 
-    /** Multiline tutorial / onboarding copy (readable, not micro-print). */
+    /**
+     * Creates readable multiline body text for tutorial and onboarding copy.
+     *
+     * @param text the label text
+     * @return the styled label
+     */
     public static Label tutorialBodyLabel(String text) {
         Label label = new Label(text);
         label.setWrapText(true);
@@ -92,7 +146,10 @@ public final class CyberTheme {
     }
 
     /**
-     * Primary step text for the hands-on drill — high contrast, scaled for first-time players.
+     * Creates the primary instruction label for the hands-on tutorial drill.
+     *
+     * @param text the label text
+     * @return the styled label
      */
     public static Label tutorialMissionLabel(String text) {
         Label label = new Label(text);
@@ -106,7 +163,12 @@ public final class CyberTheme {
         return label;
     }
 
-    /** One-line helpers under the drill (queue / typing hint). */
+    /**
+     * Creates a helper label for queue and typing hints.
+     *
+     * @param text the label text
+     * @return the styled label
+     */
     public static Label tutorialHelperLabel(String text) {
         Label label = new Label(text);
         label.setWrapText(true);
@@ -118,7 +180,12 @@ public final class CyberTheme {
         return label;
     }
 
-    /** Amber call-to-action (e.g. press CONTINUE). */
+    /**
+     * Creates an amber callout label for a prominent action prompt.
+     *
+     * @param text the label text
+     * @return the styled label
+     */
     public static Label tutorialCalloutLabel(String text) {
         Label label = new Label(text);
         label.setWrapText(true);
@@ -132,7 +199,12 @@ public final class CyberTheme {
         return label;
     }
 
-    /** Status row inside the drill (integrity / lives) — readable at a glance. */
+    /**
+     * Creates a status label for the tutorial drill HUD.
+     *
+     * @param text the label text
+     * @return the styled label
+     */
     public static Label drillStatLabel(String text) {
         Label label = new Label(text);
         label.setStyle("-fx-font-family: 'Courier New';"
@@ -143,6 +215,12 @@ public final class CyberTheme {
         return label;
     }
 
+    /**
+     * Creates a cyan accent button with hover styling.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     public static Button accentButton(String text) {
         Button button = new Button(text);
         button.setStyle("-fx-background-color: rgba(0,255,209,0.12);"
@@ -174,8 +252,9 @@ public final class CyberTheme {
     }
 
     /**
-     * Styles the login/register menu-music toggle: monospace, single cyan border, no emoji (avoids font fallback),
-     * and transparent focus rings so Modena does not draw a second “corner” outline.
+     * Styles the login and register menu-music toggle button.
+     *
+     * @param button the button to style
      */
     public static void applyMenuMusicMuteButtonStyle(Button button) {
         String normal =

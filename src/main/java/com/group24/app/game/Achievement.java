@@ -1,3 +1,10 @@
+/**
+ * Eight tracked achievements; unlock rules use player stats and are persisted in progress JSON.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Yuvraj Sharma
+ */
 package com.group24.app.game;
 
 import java.util.Arrays;
@@ -6,10 +13,6 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import com.group24.app.service.PlayerSession;
-
-/**
- * Eight tracked achievements; unlock rules use {@link PlayerSession} stats and are persisted in progress JSON.
- */
 public enum Achievement {
 
     FIRST_DEFENSE(
@@ -75,26 +78,59 @@ public enum Achievement {
         this.unlockedWhen = unlockedWhen;
     }
 
+    /**
+     * Returns the unique identifier for this achievement.
+     *
+     * @return achievement id
+     */
     public String id() {
         return id;
     }
 
+    /**
+     * Returns the human-readable title for this achievement.
+     *
+     * @return achievement title
+     */
     public String title() {
         return title;
     }
 
+    /**
+     * Returns the human-readable description for this achievement.
+     *
+     * @return achievement description
+     */
     public String description() {
         return description;
     }
 
+    /**
+     * Checks whether this achievement is unlocked for the given player session.
+     * This method was implemented with assistance from Claude Haiku 4.5
+     *
+     * @param session player session with stats and progress data
+     * @return true when the unlock condition is satisfied
+     */
     public boolean isUnlocked(PlayerSession session) {
         return session != null && unlockedWhen.test(session);
     }
 
+    /**
+     * Returns all achievements in display order.
+     *
+     * @return immutable list of achievements sorted by id
+     */
     public static List<Achievement> allInDisplayOrder() {
         return DISPLAY_ORDER;
     }
 
+    /**
+     * Validates that the given id matches a known achievement.
+     *
+     * @param raw achievement id string to validate
+     * @return true when the id corresponds to a valid achievement
+     */
     public static boolean isValidId(String raw) {
         if (raw == null || raw.isBlank()) {
             return false;

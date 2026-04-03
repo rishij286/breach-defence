@@ -1,3 +1,19 @@
+/**
+ * Manages scene navigation and transitions in the JavaFX application.
+ *
+ * <p>
+ * Maintains a registry of scenes and handles switching between them with automatic
+ * music control. Stores scene metadata in properties and manages session timeouts
+ * with visual countdown display. Automatically pauses menu music when entering
+ * gameplay scenes and resumes when returning to menu scenes.
+ *
+ * <p>
+ * This class was implemented with assistance from Claude Haiku 4.5.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.navigation;
 
 import java.util.EnumMap;
@@ -25,19 +41,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.util.Duration;
-
-/**
- * Manages scene navigation and transitions in the JavaFX application.
- * <p>
- * SceneNavigator maintains a registry of scenes and handles switching between them.
- * It stores scene metadata (such as titles) in the scene properties for later retrieval.
- * When a {@link MenuMusicPlayer} is supplied, it automatically starts menu music when
- * navigating to a menu scene (HOME, LOGIN, REGISTER, SETTINGS) and pauses it when
- * navigating to any other scene (e.g., a game scene).
- * </p>
- *
- * @version 1.1
- */
 public class SceneNavigator {
     private static final String TITLE_KEY = "title";
 
@@ -79,24 +82,33 @@ public class SceneNavigator {
     private Consumer<SceneType> afterNavigate;
 
     /**
-     * @return the primary stage used for navigation
+     * Gets the primary stage used for display and navigation.
+     *
+     * @return the JavaFX Stage managing all scenes
      */
     public Stage getStage() {
         return stage;
     }
 
     /**
-     * @return the scene type currently shown, or {@code null} before the first navigation
+     * Gets the scene type currently displayed on the stage.
+     *
+     * @return current scene type, or null before first navigation
      */
     public SceneType getCurrentSceneType() {
         return currentSceneType;
     }
 
     /**
-     * Creates a new SceneNavigator for the given stage, with background music support.
+     * Creates a new scene navigator with music and session management.
      *
-     * @param stage       the primary Stage where scenes will be displayed
-     * @param musicPlayer the music player to use for menu scenes; must not be {@code null}
+     * <p>
+     * Sets up navigation infrastructure with background music support and optional
+     * session time tracking for logged-in users.
+     *
+     * @param stage the primary stage for display
+     * @param musicPlayer music player for menu scenes (must not be null)
+     * @param playerSession player session for timeout tracking (may be null)
      */
     public SceneNavigator(Stage stage, MenuMusicPlayer musicPlayer, PlayerSession playerSession) {
         this.stage = stage;
@@ -105,27 +117,35 @@ public class SceneNavigator {
     }
 
     /**
-     * @param playerSession may be {@code null} (session timer hidden)
+     * Creates a new scene navigator with music support and no session management.
+     *
+     * @param stage the primary stage for display
+     * @param musicPlayer music player for menu scenes
      */
     public SceneNavigator(Stage stage, MenuMusicPlayer musicPlayer) {
         this(stage, musicPlayer, null);
     }
 
     /**
-     * Creates a new SceneNavigator for the given stage without music support.
-     * <p>
-     * Provided for backwards-compatibility (e.g., unit tests that do not supply a player).
-     * </p>
+     * Creates a new scene navigator without music support (backwards compatibility).
      *
-     * @param stage the primary Stage where scenes will be displayed
+     * <p>
+     * Provided for unit tests and environments that do not require music playback.
+     * Uses default menu music player internally.
+     *
+     * @param stage the primary stage for display
      */
     public SceneNavigator(Stage stage) {
         this(stage, new MenuMusicPlayer(), null);
     }
 
     /**
-     * Starts the visible session countdown from {@link PlayerSession#getSessionTimeLimit()}.
-     * Call after successful authentication.
+     * Starts the visible session countdown timer.
+     *
+     * <p>
+     * Begins displaying time remaining from the session limit. Resets the expiry state
+     * and begins a 1-second refresh loop. Shows timer bars on applicable screens.
+     * Call after successful user authentication.
      */
     public void startSessionTimer() {
         sessionPlayBlocked = false;
@@ -141,7 +161,12 @@ public class SceneNavigator {
     }
 
     /**
-     * Stops and clears the session clock (e.g. on logout).
+     * Stops and clears the session timer.
+     *
+     * <p>
+     * Stops the countdown animation and clears all timer display text. Hides timer bars.
+     * Also clears the play-blocked state to allow gameplay again if needed.
+     * Call on logout to disable session expiry enforcement.
      */
     public void stopSessionTimer() {
         sessionPlayBlocked = false;
@@ -157,18 +182,35 @@ public class SceneNavigator {
         hideAllSessionTimerBars();
     }
 
+    /**
+     * Applies default timer label styling (cyan text on dark background).
+     *
+     * @param label the label to style
+     */
     private static void resetTimerLabelStyle(Label label) {
         label.setStyle(
             "-fx-font-family: 'Courier New'; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #46E6FF;");
     }
 
+    /**
+     * Applies warning timer label styling (red text for urgency).
+     *
+     * @param label the label to style
+     */
     private static void warnTimerLabelStyle(Label label) {
         label.setStyle(
             "-fx-font-family: 'Courier New'; -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #FF4D6D;");
     }
 
     /**
-     * Parses saved session limit strings (same as Settings combo / progress JSON).
+     * Parses saved session time limit string.
+     *
+     * <p>
+     * Converts session limit settings (30/60/90 minutes) from player session
+     * into total seconds. Defaults to 30 minutes if parsing fails.
+     *
+     * @param session player session with configured time limit
+     * @return limit in seconds
      */
     private static int sessionLimitSeconds(PlayerSession session) {
         if (session == null) {
@@ -191,6 +233,14 @@ public class SceneNavigator {
         return 30 * 60;
     }
 
+    /**
+     * Updates timer labels with remaining time in HH:MM:SS format.
+     *
+     * <p>
+     * Calculates elapsed and remaining time, applies warning color when under 5 minutes,
+     * and triggers expiry handling when time reaches zero. This method was implemented
+     * with assistance from Claude Haiku 4.5.
+     */
     private void refreshSessionTimerText() {
         if (sessionStartEpochMs <= 0) {
             return;
@@ -218,6 +268,14 @@ public class SceneNavigator {
         }
     }
 
+    /**
+     * Handles session expiry by blocking gameplay and showing alert.
+     *
+     * <p>
+     * Invokes the optional save hook on the JavaFX thread, sets the play-blocked flag,
+     * navigates to home, and displays an informational alert. This method was
+     * implemented with assistance from Claude Haiku 4.5.
+     */
     private void onSessionTimeExpired() {
         Platform.runLater(() -> {
             Runnable hook = sessionExpiredSaveHook;
@@ -245,19 +303,34 @@ public class SceneNavigator {
     }
 
     /**
-     * Runs on the JavaFX thread when session time reaches zero, before navigating home (e.g. snapshot + save).
+     * Sets a hook to run when session expires before navigating home.
+     *
+     * <p>
+     * Used for saving game state or progress when time limit is reached.
+     * The hook is run on the JavaFX thread with best-effort semantics.
+     *
+     * @param hook runnable to execute on session expiry (null to clear)
      */
     public void setSessionExpiredSaveHook(Runnable hook) {
         this.sessionExpiredSaveHook = hook;
     }
 
     /**
-     * After session expiry, starting gameplay is blocked until logout clears the timer.
+     * Checks if gameplay is blocked due to session expiry.
+     *
+     * <p>
+     * Returns true after session time reaches zero until a new session starts
+     * or timer is stopped (e.g., logout).
+     *
+     * @return true if gameplay is blocked
      */
     public boolean isSessionPlayBlocked() {
         return sessionPlayBlocked;
     }
 
+    /**
+     * Hides session timer bars on all scenes.
+     */
     private void hideAllSessionTimerBars() {
         for (HBox bar : sessionTimerBars.values()) {
             bar.setVisible(false);
@@ -265,6 +338,14 @@ public class SceneNavigator {
         }
     }
 
+    /**
+     * Updates visibility of session timer bars based on current scene and login state.
+     *
+     * <p>
+     * Shows timer bar only on non-login scenes when a user is logged in and
+     * session timer is active. This method was implemented with assistance from
+     * Claude Haiku 4.5.
+     */
     private void refreshSessionTimerBarsVisibility() {
         hideAllSessionTimerBars();
         if (currentSceneType == null) {
@@ -286,16 +367,18 @@ public class SceneNavigator {
     }
 
     /**
-     * Registers a new scene with the navigator.
-     * <p>
-     * Stores the scene's root node along with metadata (title and dimensions) for later retrieval and display.
-     * </p>
+     * Registers a scene with the navigator for later display.
      *
-     * @param sceneType the type of scene to register
-     * @param root      the root node (Parent) of the scene
-     * @param title     the title to display in the window
-     * @param designWidth  the design width of the content in pixels
-     * @param designHeight the design height of the content in pixels
+     * <p>
+     * Wraps the root in a BorderPane with session timer bar, stores metadata (title),
+     * and configures responsive sizing. All scenes are sized to standard dimensions.
+     * This method was implemented with assistance from Claude Haiku 4.5.
+     *
+     * @param sceneType the type of scene being registered
+     * @param root the root node containing the scene content
+     * @param title window title to display when navigating to this scene
+     * @param designWidth design width in pixels
+     * @param designHeight design height in pixels
      */
     public void register(SceneType sceneType, Parent root, String title, double designWidth, double designHeight) {
         if (root instanceof Region region) {
@@ -327,16 +410,16 @@ public class SceneNavigator {
     }
 
     /**
-     * Navigates to the specified scene type.
-     * <p>
-     * Updates the stage with the scene's root, title, and dimensions.
-     * If the destination is a menu scene ({@link #MENU_SCENES}), menu music is started;
-     * otherwise it is paused so it can resume when the user returns to a menu scene.
-     * If the scene type is not registered, an {@link IllegalStateException} is thrown.
-     * </p>
+     * Navigates to the specified scene, updating the stage and controlling music.
      *
-     * @param sceneType the type of scene to navigate to
-     * @throws IllegalStateException if the scene type has not been registered
+     * <p>
+     * Sets the scene, title, and tracks navigation history. Automatically starts menu music
+     * for menu scenes and stops for gameplay scenes. Initializes stage dimensions on first
+     * navigation. Fails with IllegalStateException if scene is not registered. This method
+     * was implemented with assistance from Claude Haiku 4.5.
+     *
+     * @param sceneType the scene type to navigate to
+     * @throws IllegalStateException if the scene type is not registered
      */
     public void goTo(SceneType sceneType) {
         Scene scene = scenes.get(sceneType);
@@ -383,18 +466,22 @@ public class SceneNavigator {
     }
 
     /**
-     * Sets a listener invoked after each {@link #goTo(SceneType)} with the destination scene type.
+     * Registers a listener to be invoked after each scene navigation.
      *
-     * @param listener callback, or {@code null} to clear
+     * @param listener callback receiving the destination scene type (null to clear)
      */
     public void setAfterNavigate(Consumer<SceneType> listener) {
         this.afterNavigate = listener;
     }
 
     /**
-     * Navigates to the previously visited scene when available, otherwise to a fallback scene.
+     * Navigates to the previously visited scene, or a fallback if unavailable.
      *
-     * @param fallback scene to use when no previous scene exists
+     * <p>
+     * Provides back-button functionality by returning to the scene viewed before
+     * the current one. Falls back to specified scene if no history exists.
+     *
+     * @param fallback default scene to navigate to if history is unavailable
      */
     public void goBackOr(SceneType fallback) {
         SceneType target = previousSceneType != null ? previousSceneType : fallback;

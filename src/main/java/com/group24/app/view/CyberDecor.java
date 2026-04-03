@@ -1,3 +1,10 @@
+/**
+ * Shared cyber-themed layout decorations for the Breach Defense UI.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Rishi Jogia
+ */
 package com.group24.app.view;
 
 import javafx.application.Platform;
@@ -13,17 +20,18 @@ import javafx.scene.shape.Polygon;
  */
 public final class CyberDecor {
 
+    /**
+     * Prevents instantiation.
+     */
     private CyberDecor() {
     }
 
     /**
-     * Filled L-shaped HUD corners at all four edges of a design-size rectangle.
-     * Uses absolute coordinates only (no {@code setRotate}) so every bracket stays
-     * aligned after layout and global scale transforms.
+     * Builds fixed-size frame corner brackets for a design surface.
      *
-     * @param width  design width (e.g. 1280)
-     * @param height design height (e.g. 820)
-     * @return a non-interactive overlay pane sized to {@code width} x {@code height}
+     * @param width the design width
+     * @param height the design height
+     * @return a non-interactive overlay pane sized to the requested bounds
      */
     public static Pane buildFrameCorners(double width, double height) {
         Pane pane = new Pane();
@@ -43,7 +51,9 @@ public final class CyberDecor {
     }
 
     /**
-     * Frame corners that resize with their parent so backdrops can fill the window.
+     * Builds frame corners that resize with their parent container.
+     *
+     * @return a transparent overlay pane with resizable corner brackets
      */
     public static Pane buildResizableFrameCorners() {
         Pane pane = new ResizableFrameCornersPane();
@@ -54,8 +64,14 @@ public final class CyberDecor {
     }
 
     /**
-     * Fills a pane with the standard hex grid for the given dimensions.
+     * Fills the given pane with a staggered hex grid.
+     *
+     * @param pane the target pane
+     * @param w the available width
+     * @param h the available height
+     * @param cyanWebColor the stroke colour used for the hex grid
      */
+    // This method was implemented with assistance from Claude Haiku 4.5
     public static void fillHexGrid(Pane pane, double w, double h, String cyanWebColor) {
         pane.getChildren().clear();
         if (w < 10 || h < 10) {
@@ -80,7 +96,11 @@ public final class CyberDecor {
     }
 
     /**
-     * Rebuilds a gameplay-style line grid inside {@code pane}.
+     * Fills the given pane with the gameplay line grid.
+     *
+     * @param pane the target pane
+     * @param width the available width
+     * @param height the available height
      */
     public static void fillLineGrid(Pane pane, double width, double height) {
         pane.getChildren().clear();
@@ -100,8 +120,13 @@ public final class CyberDecor {
     }
 
     /**
-     * Binds a hex backdrop pane to a root stack and rebuilds the grid on resize (throttled).
+     * Binds a hex backdrop to the root stack and refreshes it on resize.
+     *
+     * @param root the root stack pane
+     * @param hexPane the pane that renders the grid
+     * @param cyanWebColor the stroke colour used for the grid
      */
+    // This method was implemented with assistance from Claude Haiku 4.5
     public static void bindHexBackdrop(StackPane root, Pane hexPane, String cyanWebColor) {
         hexPane.setPickOnBounds(false);
         hexPane.setMouseTransparent(true);
@@ -135,8 +160,12 @@ public final class CyberDecor {
     }
 
     /**
-     * Binds a line-grid overlay (gameplay) to the root and rebuilds on resize.
+     * Binds the gameplay grid overlay to the root stack and refreshes it on resize.
+     *
+     * @param root the root stack pane
+     * @param gridPane the pane that renders the line grid
      */
+    // This method was implemented with assistance from Claude Haiku 4.5
     public static void bindGameplayGrid(StackPane root, Pane gridPane) {
         gridPane.setPickOnBounds(false);
         gridPane.setMouseTransparent(true);
@@ -169,6 +198,15 @@ public final class CyberDecor {
         Platform.runLater(rebuild);
     }
 
+    /**
+     * Creates a single corner bracket polygon.
+     *
+     * @param x the anchor x coordinate
+     * @param y the anchor y coordinate
+     * @param dx the horizontal extent
+     * @param dy the vertical extent
+     * @return a stylized bracket polygon
+     */
     private static Polygon cornerBracket(double x, double y, double dx, double dy) {
         Polygon polygon = new Polygon(
             x, y,
@@ -183,6 +221,15 @@ public final class CyberDecor {
         return polygon;
     }
 
+    /**
+     * Creates a hexagon centered at the given point.
+     *
+     * @param cx the center x coordinate
+     * @param cy the center y coordinate
+     * @param r the hexagon radius
+     * @return the generated hexagon polygon
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private static Polygon hexagon(double cx, double cy, double r) {
         Polygon p = new Polygon();
         for (int i = 0; i < 6; i++) {
@@ -195,6 +242,9 @@ public final class CyberDecor {
     private static final class ResizableFrameCornersPane extends Pane {
         private final Polygon[] corners = new Polygon[4];
 
+        /**
+         * Creates the resizable frame corner nodes.
+         */
         ResizableFrameCornersPane() {
             for (int i = 0; i < 4; i++) {
                 corners[i] = new Polygon();
@@ -203,7 +253,10 @@ public final class CyberDecor {
                 getChildren().add(corners[i]);
             }
         }
-
+        /**
+         * Repositions the bracket polygons when the pane is resized.
+         */
+        // This method was implemented with assistance from Claude Haiku 4.5
         @Override
         protected void layoutChildren() {
             double width = getWidth();
@@ -217,6 +270,15 @@ public final class CyberDecor {
             setBracketPoints(corners[3], width - 38, height - 38, -34, -22);
         }
 
+        /**
+         * Sets the polygon points for a single bracket shape.
+         *
+         * @param p the polygon to update
+         * @param x the anchor x coordinate
+         * @param y the anchor y coordinate
+         * @param dx the horizontal extent
+         * @param dy the vertical extent
+         */
         private static void setBracketPoints(Polygon p, double x, double y, double dx, double dy) {
             p.getPoints().setAll(
                 x, y,

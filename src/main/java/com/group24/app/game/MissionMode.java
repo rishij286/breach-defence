@@ -1,8 +1,11 @@
-package com.group24.app.game;
-
 /**
  * Playable mission types selectable from the home screen.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
  */
+package com.group24.app.game;
 public enum MissionMode {
 
     STORY_OPS(
@@ -26,15 +29,29 @@ public enum MissionMode {
         this.briefing = briefing;
     }
 
+    /**
+     * Returns the display name for this mission mode (shown on the Home screen).
+     *
+     * @return display string (e.g., "MISSION", "ENDLESS SURVIVAL")
+     */
     public String getDisplayName() {
         return displayName;
     }
 
-    /** Subtitle after \"OPERATION:\" on the mission card. */
+    /**
+     * Returns the operation name for this mission mode (shown as subtitle).
+     *
+     * @return operation name string
+     */
     public String getOperationName() {
         return operationName;
     }
 
+    /**
+     * Returns the briefing text for this mission mode.
+     *
+     * @return briefing description
+     */
     public String getBriefing() {
         return briefing;
     }

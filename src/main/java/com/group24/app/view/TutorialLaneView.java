@@ -1,8 +1,16 @@
+/**
+ * Tutorial lane view for the hands-on drill and server-side target row.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Yuvraj Sharma
+ */
 package com.group24.app.view;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+
 import com.group24.app.model.GameplayState;
 
 import javafx.geometry.Insets;
@@ -45,6 +53,9 @@ public class TutorialLaneView extends VBox {
     /** Active word string — used for stable slide layout (width no longer jitters each keystroke). */
     private String lastActiveWord = "";
 
+    /**
+     * Builds the tutorial lane shell and sliding track.
+     */
     public TutorialLaneView() {
         setSpacing(4);
         setPadding(new Insets(0));
@@ -98,6 +109,11 @@ public class TutorialLaneView extends VBox {
      * Places a fixed-width panel (e.g. {@link SystemCoreView} + label) on the same row as the word track.
      * The active chip’s path ends at the track’s right edge, flush with this column.
      */
+    /**
+     * Places a fixed-width panel on the same row as the word track.
+     *
+     * @param panel the server-side panel to show, or {@code null}
+     */
     public void setServerSidePanel(Region panel) {
         if (serverSidePanel != null) {
             laneRow.getChildren().remove(serverSidePanel);
@@ -111,6 +127,12 @@ public class TutorialLaneView extends VBox {
         layoutChips(lastProgress);
     }
 
+    /**
+     * Applies the current tutorial lane state.
+     *
+     * @param state the lane state to display
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     public void applyState(GameplayState.AttackLaneState state) {
         double ap = Math.max(0, Math.min(1, state.attackProgress()));
         attackBar.setProgress(ap);
@@ -175,6 +197,13 @@ public class TutorialLaneView extends VBox {
         layoutChips(ap);
     }
 
+    /**
+     * Estimates the width of the active chip for layout purposes.
+     *
+     * @param word the active word
+     * @return the estimated width
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private static double estimatedActiveChipWidth(String word) {
         if (word == null || word.isEmpty()) {
             return 76;
@@ -182,6 +211,12 @@ public class TutorialLaneView extends VBox {
         return Math.max(76, 17.5 * word.length() + 48);
     }
 
+    /**
+     * Lays out the chips horizontally along the slide track.
+     *
+     * @param attackProgress the active word progress value
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private void layoutChips(double attackProgress) {
         if (chips.isEmpty()) {
             return;
@@ -218,6 +253,9 @@ public class TutorialLaneView extends VBox {
         active.setLayoutX(xActive);
     }
 
+    /**
+     * Centers the chips vertically within the slide track.
+     */
     private void layoutChipsVertically() {
         double h = slideTrack.getHeight();
         for (WordTargetView chip : chips) {

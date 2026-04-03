@@ -1,3 +1,10 @@
+/**
+ * Tutorial view for the Breach Defense application.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Yuvraj Sharma
+ */
 package com.group24.app.view;
 
 import com.group24.app.model.GameplayState;
@@ -63,6 +70,9 @@ public class TutorialView extends StackPane {
     private Label practiceTypingGateHint;
     private Timeline gateHintPulse;
 
+    /**
+     * Builds the tutorial guide pages and the hands-on practice layer.
+     */
     public TutorialView() {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.TOP_CENTER);
@@ -122,18 +132,39 @@ public class TutorialView extends StackPane {
         showPracticeLayer(false);
     }
 
+    /**
+     * Returns the back button.
+     *
+     * @return the back button
+     */
     public Button getBackButton() {
         return backButton;
     }
 
+    /**
+     * Returns the previous-page button.
+     *
+     * @return the previous-page button
+     */
     public Button getPrevButton() {
         return prevButton;
     }
 
+    /**
+     * Returns the next-page button.
+     *
+     * @return the next-page button
+     */
     public Button getNextButton() {
         return nextButton;
     }
 
+    /**
+     * Shows the requested tutorial page.
+     *
+     * @param index the page index
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     public void showPage(int index) {
         int i = Math.max(0, Math.min(index, PAGE_COUNT - 1));
         for (int p = 0; p < PAGE_COUNT; p++) {
@@ -154,14 +185,29 @@ public class TutorialView extends StackPane {
         nextButton.setDisable(i == PAGE_COUNT - 1);
     }
 
+    /**
+     * Returns the number of tutorial pages.
+     *
+     * @return the page count
+     */
     public int getPageCount() {
         return PAGE_COUNT;
     }
 
+    /**
+     * Returns whether the practice layer is visible.
+     *
+     * @return {@code true} when the practice layer is visible
+     */
     public boolean isPracticeLayerVisible() {
         return practiceShell.isVisible();
     }
 
+    /**
+     * Shows or hides the practice layer.
+     *
+     * @param show {@code true} to show the practice layer
+     */
     public void showPracticeLayer(boolean show) {
         practiceShell.setVisible(show);
         practiceShell.setManaged(show);
@@ -172,22 +218,48 @@ public class TutorialView extends StackPane {
         }
     }
 
+    /**
+     * Sets the practice instruction text.
+     *
+     * @param text the instruction text
+     */
     public void setPracticeInstruction(String text) {
         practiceInstruction.setText(text);
     }
 
+    /**
+     * Sets the practice integrity bar value.
+     *
+     * @param integrity01 the integrity ratio from 0.0 to 1.0
+     */
     public void setPracticeIntegrity(double integrity01) {
         practiceIntegrityBar.setProgress(Math.max(0, Math.min(1, integrity01)));
     }
 
+    /**
+     * Sets the practice lives counter.
+     *
+     * @param current the current lives
+     * @param max the maximum lives
+     */
     public void setPracticeLives(int current, int max) {
         practiceLivesLabel.setText("LIVES  " + current + " / " + max);
     }
 
+    /**
+     * Applies the tutorial lane state.
+     *
+     * @param state the lane state to display
+     */
     public void applyPracticeLane(GameplayState.AttackLaneState state) {
         practiceLane.applyState(state);
     }
 
+    /**
+     * Shows or hides the continue lesson button.
+     *
+     * @param visible {@code true} to show the button
+     */
     public void setContinueLessonVisible(boolean visible) {
         continueLessonButton.setVisible(visible);
         continueLessonButton.setManaged(visible);
@@ -196,6 +268,11 @@ public class TutorialView extends StackPane {
 
     /**
      * Shown when the drill is visible but keyboard input is not yet accepted (e.g. before CONTINUE).
+     */
+    /**
+     * Shows or hides the typing gate hint.
+     *
+     * @param visible {@code true} to show the hint
      */
     public void setPracticeTypingGateHintVisible(boolean visible) {
         practiceTypingGateHint.setVisible(visible);
@@ -208,6 +285,9 @@ public class TutorialView extends StackPane {
         syncPracticeGateRow();
     }
 
+    /**
+     * Keeps the gate row visible only when one of its controls is visible.
+     */
     private void syncPracticeGateRow() {
         if (practiceGateRow == null) {
             return;
@@ -218,6 +298,10 @@ public class TutorialView extends StackPane {
         practiceGateRow.setManaged(hintOn || contOn);
     }
 
+    /**
+     * Starts the hint pulse animation.
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private void startGateHintPulse() {
         stopGateHintPulse();
         practiceTypingGateHint.setOpacity(1);
@@ -230,6 +314,9 @@ public class TutorialView extends StackPane {
         gateHintPulse.play();
     }
 
+    /**
+     * Stops the hint pulse animation.
+     */
     private void stopGateHintPulse() {
         if (gateHintPulse != null) {
             gateHintPulse.stop();
@@ -240,14 +327,29 @@ public class TutorialView extends StackPane {
         }
     }
 
+    /**
+     * Returns the practice back button.
+     *
+     * @return the practice back button
+     */
     public Button getPracticeBackButton() {
         return practiceBackButton;
     }
 
+    /**
+     * Returns the HUD reference button.
+     *
+     * @return the HUD reference button
+     */
     public Button getReferenceFromPracticeButton() {
         return referenceFromPracticeButton;
     }
 
+    /**
+     * Returns the continue lesson button.
+     *
+     * @return the continue lesson button
+     */
     public Button getContinueLessonButton() {
         return continueLessonButton;
     }
@@ -255,6 +357,9 @@ public class TutorialView extends StackPane {
     /**
      * Moves keyboard focus to an invisible sink over the practice area so key events are delivered
      * reliably (buttons no longer own focus after CONTINUE).
+     */
+    /**
+     * Requests keyboard focus for the invisible practice sink.
      */
     public void requestTypingFocus() {
         if (typingFocusSink == null) {
@@ -273,6 +378,12 @@ public class TutorialView extends StackPane {
         });
     }
 
+    /**
+     * Builds the practice mode shell.
+     *
+     * @return the practice shell
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private BorderPane buildPracticeShell() {
         BorderPane bp = new BorderPane();
         bp.setStyle("-fx-background-color: transparent;");
@@ -459,6 +570,11 @@ public class TutorialView extends StackPane {
         return bp;
     }
 
+    /**
+     * Builds the tutorial top navigation bar.
+     *
+     * @return the top navigation bar
+     */
     private HBox buildTopNav() {
         HBox nav = new HBox(12);
         nav.setAlignment(Pos.CENTER_LEFT);
@@ -497,6 +613,12 @@ public class TutorialView extends StackPane {
         return nav;
     }
 
+    /**
+     * Wraps the page stack in a scroll pane.
+     *
+     * @param pageStack the page stack to wrap
+     * @return the scroll pane
+     */
     private ScrollPane wrapScroll(StackPane pageStack) {
         ScrollPane scroll = new ScrollPane(pageStack);
         scroll.setFitToWidth(true);
@@ -505,6 +627,11 @@ public class TutorialView extends StackPane {
         return scroll;
     }
 
+    /**
+     * Builds the tutorial footer row.
+     *
+     * @return the footer row
+     */
     private HBox buildFooter() {
         HBox bar = new HBox(14);
         bar.setPadding(new Insets(12, 18, 14, 18));
@@ -533,6 +660,11 @@ public class TutorialView extends StackPane {
 
     // ── Pages ─────────────────────────────────────────────────────────────────
 
+    /**
+     * Builds the typing tutorial page.
+     *
+     * @return the typing page
+     */
     private VBox buildPageTyping() {
         VBox root = pageShell(
             buildHero("⌨", "HOW TO PLAY", "Type each word before it reaches your core."),
@@ -547,6 +679,11 @@ public class TutorialView extends StackPane {
         return root;
     }
 
+    /**
+     * Builds the breach meter tutorial page.
+     *
+     * @return the breach page
+     */
     private VBox buildPageBreach() {
         VBox root = pageShell(
             buildHero("▮", "BREACH METER", "Pressure rises when you fall behind the wave."),
@@ -561,6 +698,11 @@ public class TutorialView extends StackPane {
         return root;
     }
 
+    /**
+     * Builds the health tutorial page.
+     *
+     * @return the health page
+     */
     private VBox buildPageHealth() {
         VBox root = pageShell(
             buildHero("♥", "YOUR HEALTH", "One integrity bar — don't let it hit zero."),
@@ -575,6 +717,11 @@ public class TutorialView extends StackPane {
         return root;
     }
 
+    /**
+     * Builds the scoring tutorial page.
+     *
+     * @return the score page
+     */
     private VBox buildPageScore() {
         VBox root = pageShell(
             buildHero("★", "SCORING", "Score goes up as you clear — beat your best."),
@@ -589,6 +736,12 @@ public class TutorialView extends StackPane {
         return root;
     }
 
+    /**
+     * Wraps the top content blocks for a tutorial page.
+     *
+     * @param topBits the content blocks to include
+     * @return the page shell
+     */
     private VBox pageShell(Region... topBits) {
         VBox box = new VBox(14);
         box.setPadding(new Insets(4, 6, 16, 6));
@@ -598,6 +751,14 @@ public class TutorialView extends StackPane {
         return box;
     }
 
+    /**
+     * Builds a large tutorial hero block.
+     *
+     * @param glyph the icon glyph
+     * @param title the hero title
+     * @param tagline the hero tagline
+     * @return the hero row
+     */
     private HBox buildHero(String glyph, String title, String tagline) {
         HBox row = new HBox(16);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -631,6 +792,14 @@ public class TutorialView extends StackPane {
         return row;
     }
 
+    /**
+     * Builds a tutorial tip row.
+     *
+     * @param badgeText the badge text
+     * @param headline the headline text
+     * @param line the body text
+     * @return the tip row
+     */
     private HBox tipRow(String badgeText, String headline, String line) {
         HBox row = new HBox(14);
         row.setAlignment(Pos.TOP_LEFT);
@@ -668,6 +837,15 @@ public class TutorialView extends StackPane {
     }
 
     /** Slim "fake HUD" strip for context. */
+    /**
+     * Builds the compact HUD strip for the tutorial page.
+     *
+     * @param left the left chip text
+     * @param mid the middle chip text
+     * @param right the right chip text
+     * @param extra the optional extra chip text
+     * @return the HUD strip
+     */
     private HBox miniHudStrip(String left, String mid, String right, String extra) {
         HBox strip = new HBox(8);
         strip.setAlignment(Pos.CENTER_LEFT);
@@ -685,6 +863,12 @@ public class TutorialView extends StackPane {
         return strip;
     }
 
+    /**
+     * Builds a small HUD chip.
+     *
+     * @param text the chip text
+     * @return the chip container
+     */
     private StackPane hudChip(String text) {
         Label l = new Label(text);
         l.setStyle(
@@ -698,6 +882,11 @@ public class TutorialView extends StackPane {
         return p;
     }
 
+    /**
+     * Builds the breach preview panel.
+     *
+     * @return the breach preview panel
+     */
     private VBox breachPreview() {
         VBox block = new VBox(8);
         block.setPadding(new Insets(12, 14, 12, 14));
@@ -724,6 +913,11 @@ public class TutorialView extends StackPane {
         return block;
     }
 
+    /**
+     * Builds the integrity preview panel.
+     *
+     * @return the integrity preview panel
+     */
     private VBox integrityPreview() {
         VBox block = new VBox(8);
         block.setPadding(new Insets(12, 14, 12, 14));
@@ -743,6 +937,11 @@ public class TutorialView extends StackPane {
         return block;
     }
 
+    /**
+     * Builds the score preview panel.
+     *
+     * @return the score preview panel
+     */
     private VBox scorePreview() {
         HBox row = new HBox(10);
         row.getChildren().addAll(
@@ -757,12 +956,26 @@ public class TutorialView extends StackPane {
         return wrap;
     }
 
+    /**
+     * Builds a small label/value pair for preview panels.
+     *
+     * @param k the key text
+     * @param v the value text
+     * @return the label pair container
+     */
     private VBox miniLabel(String k, String v) {
         VBox vb = new VBox(3);
         vb.getChildren().addAll(CyberTheme.metaLabel(k), CyberTheme.hudLabel(v, 12, TEXT));
         return vb;
     }
 
+    /**
+     * Builds a score chip for the score preview panel.
+     *
+     * @param title the chip title
+     * @param value the chip value
+     * @return the score chip
+     */
     private StackPane scoreChip(String title, String value) {
         VBox inner = new VBox(4, CyberTheme.metaLabel(title), CyberTheme.hudLabel(value, 14, CYAN));
         StackPane p = new StackPane(inner);
@@ -772,6 +985,12 @@ public class TutorialView extends StackPane {
         return p;
     }
 
+    /**
+     * Builds an outline-style button for tutorial navigation.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     private Button outlineButton(String text) {
         Button b = new Button(text);
         String base =
@@ -785,6 +1004,11 @@ public class TutorialView extends StackPane {
         return b;
     }
 
+    /**
+     * Animates the tutorial scanline background.
+     *
+     * @param canvas the canvas to draw on
+     */
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         Timeline scanlineAnimation = new Timeline(new KeyFrame(Duration.millis(50), event -> {

@@ -1,3 +1,10 @@
+/**
+ * Controls home-screen navigation, mission launch flow, and mission panel updates.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.controller;
 
 import java.util.List;
@@ -26,7 +33,6 @@ import javafx.scene.control.Alert.AlertType;
  * and handling main application actions.
  * </p>
  *
- * @version 1.0
  */
 public class HomeController {
 
@@ -43,18 +49,18 @@ public class HomeController {
     private boolean featuredMissionExplicitlySelected;
 
     /**
-     * Creates a new HomeController and binds view actions.
-     *
-     * @param view the Home view to control
-     * @param navigator the scene navigator for handling transitions
-     * @param playerSession current user and stats snapshot for persistence
-     * @param progressSaveService writes progress on logout
-     * @param gameplayScreen used to reset demo state before starting the standard mission
-     * @param playerDashboardController refreshes the player dashboard before navigation
-     * @param settingsController refreshes settings UI when opening the settings scene
-     * @param tutorialController hands-on tutorial and static HUD reference
-     * @param menuMusicPlayer menu / HUD music mute toggle for the home bar
-     */
+    * Creates a new HomeController and binds view actions.
+    *
+    * @param view the Home view to control
+    * @param navigator the scene navigator for handling transitions
+    * @param playerSession current user and stats snapshot for persistence
+    * @param progressSaveService writes progress on logout
+    * @param gameplayScreen used to reset demo state before starting the standard mission
+    * @param playerDashboardController refreshes the player dashboard before navigation
+    * @param settingsController refreshes settings UI when opening the settings scene
+    * @param tutorialController hands-on tutorial and static HUD reference
+    * @param menuMusicPlayer menu / HUD music mute toggle for the home bar
+    */
     public HomeController(HomeView view, SceneNavigator navigator,
                           PlayerSession playerSession, ProgressSaveService progressSaveService,
                           GameplayScreen gameplayScreen, PlayerDashboardController playerDashboardController,
@@ -76,11 +82,11 @@ public class HomeController {
     }
 
     /**
-     * Binds button actions in the home view.
-     * <p>
-     * Associates buttons with their respective handler methods for navigation and actions.
-     * </p>
-     */
+    * Binds button actions in the home view.
+    * <p>
+    * Associates buttons with their respective handler methods for navigation and actions.
+    * </p>
+    */
     private void bindActions() {
         view.getSettingsButton().setOnAction(event -> {
             settingsController.prepareForShow();
@@ -106,11 +112,11 @@ public class HomeController {
     }
 
     /**
-     * Handles start mission button action.
-     * <p>
-     * Navigates to the gameplay scene.
-     * </p>
-     */
+    * Handles start mission button action.
+    * <p>
+    * Navigates to the gameplay scene.
+    * </p>
+    */
     private void handleStartMission() {
         if (blockIfSessionPlayBlocked()) {
             return;
@@ -134,6 +140,11 @@ public class HomeController {
         navigator.goTo(SceneType.GAMEPLAY);
     }
 
+    /**
+    * Applies mission results to player session stats and persisted progress.
+    *
+    * @param result mission result payload from gameplay, or null when no result is available
+    */
     private void handleMissionResult(MissionResult result) {
         if (result == null) {
             return;
@@ -149,6 +160,10 @@ public class HomeController {
         refreshMissionHomeState();
     }
 
+    /**
+    * Refreshes all home-screen mission state, spotlight text, and profile summaries.
+    *
+    */
     private void refreshMissionHomeState() {
         int total = MissionCatalog.totalMissions();
         int done = Math.min(playerSession.getHighestCompletedMission(), total);
@@ -196,6 +211,12 @@ public class HomeController {
         refreshMissionHomeState();
     }
 
+    /**
+     * Updates the spotlight panel based on the selected mission mode.
+     *
+     * @param mode mission mode currently selected on the Home view
+     * @param mission mission definition to display when Story Ops mode is active
+     */
     private void applyModeSpotlight(MissionMode mode, MissionDefinition mission) {
         if (mode == MissionMode.ENDLESS) {
             view.updateModeSpotlight(
@@ -222,6 +243,12 @@ public class HomeController {
         );
     }
 
+    /**
+     * Converts total seconds into a two-digit minutes and seconds clock string.
+     *
+     * @param totalSeconds time value in seconds
+     * @return formatted time in mm:ss
+     */
     private static String formatClock(int totalSeconds) {
         int clamped = Math.max(0, totalSeconds);
         int minutes = clamped / 60;
@@ -229,11 +256,21 @@ public class HomeController {
         return String.format("%02d:%02d", minutes, seconds);
     }
 
+    /**
+     * Synchronizes the mute button label with current menu music state.
+     */
     private void syncMenuMusicMuteButton() {
         boolean muted = menuMusicPlayer.isMenuMuted();
         view.getMuteMenuMusicButton().setText(muted ? "UNMUTE" : "MUTE");
     }
 
+    /**
+     * Recomputes and applies visual state and clickability for each mission card.
+     *
+     * @param highestCompletedMission highest mission number completed by the player
+     * @param featuredMission mission currently featured in the tracker
+     * @param total total number of missions
+     */
     private void updateMissionCardStates(int highestCompletedMission, int featuredMission, int total) {
         for (int i = 1; i <= total; i++) {
             MissionCardState state = HomeMissionFlow.resolveMissionCardState(i, highestCompletedMission, featuredMission, total);
@@ -273,6 +310,11 @@ public class HomeController {
         navigator.goTo(SceneType.GAMEPLAY);
     }
 
+    /**
+     * Loads the standard story-mode word pool.
+     *
+     * @return immutable mission word list source from the catalog loader
+     */
     private List<String> loadMissionWordPool() {
         return MissionWordPool.loadStandardPool();
     }
@@ -327,6 +369,11 @@ public class HomeController {
         navigator.goTo(SceneType.LOGIN);
     }
 
+    /**
+     * Blocks gameplay actions when the active timed session has already expired.
+     *
+     * @return true if gameplay was blocked and a warning dialog was shown
+     */
     private boolean blockIfSessionPlayBlocked() {
         if (!navigator.isSessionPlayBlocked()) {
             return false;

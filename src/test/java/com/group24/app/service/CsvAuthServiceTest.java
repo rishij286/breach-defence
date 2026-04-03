@@ -1,3 +1,14 @@
+/**
+ * Contains unit tests for the CsvAuthService class.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Yuvraj Sharma
+ *
+ * Notes:
+ * Test cases were designed with some assistance from AI tools to identify edge cases,
+ * but all test implementations were written by the team.
+ */
 package com.group24.app.service;
 
 import java.io.IOException;
@@ -11,15 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-/**
- * Unit tests for {@link CsvAuthService}.
- * <p>
- * Uses a temporary directory for the CSV file to avoid polluting the project. Tests cover
- * team account validation, CSV user registration and login, duplicate checking, and
- * edge cases (null, empty, wrong password).
- * </p>
- */
 class CsvAuthServiceTest {
 
     /** Temporary directory for test CSV files (cleaned up after each test). */
@@ -146,6 +148,9 @@ class CsvAuthServiceTest {
         assertFalse(authService.existsByUsernameOrEmail("   "));
     }
 
+    /**
+     * Tests that appendUser writes a four-column row with an empty pin value.
+     */
     @Test
     void appendUser_writesFourColumnRow_emptyPin() throws IOException {
         authService.ensureFileExists();
@@ -156,6 +161,9 @@ class CsvAuthServiceTest {
         assertTrue(content.contains("dee"));
     }
 
+    /**
+     * Tests that the first pin update succeeds and later changes require the old pin.
+     */
     @Test
     void updateStoredPin_firstSet_thenChangeRequiresOld() throws IOException {
         authService.ensureFileExists();
@@ -169,6 +177,9 @@ class CsvAuthServiceTest {
         assertEquals("2222", authService.getStoredPin("pat"));
     }
 
+    /**
+     * Tests that team and team email identities resolve to the canonical group24 name.
+     */
     @Test
     void resolveCanonicalIdentity_teamAndEmailMapToGroup24() {
         authService.ensureFileExists();
@@ -176,6 +187,9 @@ class CsvAuthServiceTest {
         assertEquals("group24", authService.resolveCanonicalIdentity("GROUP24@GMAIL.COM"));
     }
 
+    /**
+     * Tests that a registered user resolves to the CSV username when looked up by email.
+     */
     @Test
     void resolveCanonicalIdentity_registeredUserByEmailReturnsCsvUsername() throws IOException {
         authService.ensureFileExists();
@@ -184,11 +198,17 @@ class CsvAuthServiceTest {
         assertEquals("sammy", authService.resolveCanonicalIdentity("Sammy"));
     }
 
+    /**
+     * Tests that unknown users return the trimmed input as the canonical identity.
+     */
     @Test
     void resolveCanonicalIdentity_unknownUserReturnsTrimmedInput() {
         assertEquals("nobody", authService.resolveCanonicalIdentity("  nobody  "));
     }
 
+    /**
+     * Tests that lookupProfile returns the stored row when queried by username.
+     */
     @Test
     void lookupProfile_returnsRowByUsername() throws IOException {
         authService.ensureFileExists();
@@ -199,6 +219,9 @@ class CsvAuthServiceTest {
         assertEquals("zeke", p.get().username());
     }
 
+    /**
+     * Tests that lookupProfile returns an empty result for blank or unknown inputs.
+     */
     @Test
     void lookupProfile_blankOrUnknown_empty() throws IOException {
         authService.ensureFileExists();
@@ -206,6 +229,9 @@ class CsvAuthServiceTest {
         assertTrue(authService.lookupProfile("nope").isEmpty());
     }
 
+    /**
+     * Tests that renaming a username updates the stored username column.
+     */
     @Test
     void renameUsername_successUpdatesUsernameColumn() throws IOException {
         authService.ensureFileExists();
@@ -215,6 +241,9 @@ class CsvAuthServiceTest {
         assertFalse(authService.validateUser("oldname", "pw"));
     }
 
+    /**
+     * Tests that renaming to the same username succeeds without changing the record.
+     */
     @Test
     void renameUsername_sameName_noError() throws IOException {
         authService.ensureFileExists();
@@ -222,6 +251,9 @@ class CsvAuthServiceTest {
         assertTrue(authService.renameUsername("same", "same").isEmpty());
     }
 
+    /**
+     * Tests that invalid new usernames are rejected during rename.
+     */
     @Test
     void renameUsername_invalidNewUsername_returnsMessage() throws IOException {
         authService.ensureFileExists();
@@ -229,6 +261,9 @@ class CsvAuthServiceTest {
         assertTrue(authService.renameUsername("tom", "bad name").isPresent());
     }
 
+    /**
+     * Tests that duplicate target usernames are rejected during rename.
+     */
     @Test
     void renameUsername_duplicateTarget_returnsMessage() throws IOException {
         authService.ensureFileExists();
@@ -237,6 +272,9 @@ class CsvAuthServiceTest {
         assertTrue(authService.renameUsername("alice", "bob").isPresent());
     }
 
+    /**
+     * Tests that blank rename inputs return validation messages.
+     */
     @Test
     void renameUsername_blankInputs_returnMessages() {
         authService.ensureFileExists();

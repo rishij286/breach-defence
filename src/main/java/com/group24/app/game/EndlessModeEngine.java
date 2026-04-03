@@ -1,3 +1,11 @@
+/**
+ * Endless Mode simulation: starts at low difficulty, scales every 60 seconds.
+ * Attack bar fills over time, health drains on breach, survival tracked until defeat.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Meet Brahmbatt
+ */
 package com.group24.app.game;
 
 import java.util.ArrayList;
@@ -7,10 +15,6 @@ import java.util.Random;
 import com.group24.app.model.GameplayState;
 import com.group24.app.model.PowerUpType;
 
-/**
- * Endless Mode: low starting difficulty, speed and word length scale every 60 seconds,
- * health drains on breach, survival time tracked until health reaches zero.
- */
 public final class EndlessModeEngine {
 
     private static final int MAX_HEALTH_UNITS = 3;
@@ -166,7 +170,10 @@ public final class EndlessModeEngine {
     private PowerUpType lastSpawnedPowerUpType;
 
     /**
-     * Sets how fast the attack meter fills relative to default (1.0). Clamped for stability.
+     * Sets the player attack speed multiplier for difficulty scaling.
+     * This method was implemented with assistance from Claude Haiku 4.5
+     *
+     * @param scale multiplier for attack bar fill rate (0.55-1.5); clamped for stability
      */
     public void setPlayerAttackSpeedScale(double scale) {
         if (Double.isNaN(scale) || Double.isInfinite(scale)) {
@@ -176,6 +183,9 @@ public final class EndlessModeEngine {
         this.playerAttackSpeedScale = Math.max(0.55, Math.min(1.5, scale));
     }
 
+    /**
+     * Resets all endless mode state for a new run.
+     */
     public void reset() {
         systemIntegrity = 1.0;
         attackProgress = 0;
@@ -199,6 +209,10 @@ public final class EndlessModeEngine {
         pickNewWord();
     }
 
+    /**
+     * Applies the current difficulty tier to update player word constraints and attack speed.
+     * This method was implemented with assistance from Claude Haiku 4.5
+     */
     public void applyDifficultyTier() {
         attackSpeed = (0.10 + difficultyTier * 0.028) * playerAttackSpeedScale;
         minWordLen = Math.min(4 + difficultyTier / 2, 11);
@@ -208,6 +222,11 @@ public final class EndlessModeEngine {
         }
     }
 
+    /**
+     * Returns the effective attack speed accounting for active freeze effects.
+     *
+     * @return scaled attack speed for this frame
+     */
     private double effectiveAttackSpeed() {
         double mult = activeFreezeSeconds > 1e-9 ? FREEZE_SPEED_MULTIPLIER : 1.0;
         return attackSpeed * mult;
@@ -260,46 +279,92 @@ public final class EndlessModeEngine {
         return wrongKeyFeedbackRemainingSec > 1e-9;
     }
 
+    /**
+     * Returns the survival time in seconds as an integer.
+     *
+     * @return clamped integer seconds
+     */
     public int getSurvivalSecondsInt() {
         return (int) survivalSeconds;
     }
 
+    /**
+     * Returns the exact survival time in seconds.
+     *
+     * @return survival duration
+     */
     public double getSurvivalSeconds() {
         return survivalSeconds;
     }
 
+    /**
+     * Returns the number of words successfully neutralized.
+     *
+     * @return word count
+     */
     public int getWordsNeutralized() {
         return wordsNeutralized;
     }
 
+    /**
+     * Returns the total characters typed during this run.
+     *
+     * @return character count
+     */
     public int getTotalCharactersTyped() {
         return totalCharactersTyped;
     }
 
+    /**
+     * Returns the total typing mistakes during this run.
+     *
+     * @return mistake count
+     */
     public int getTotalMistakes() {
         return totalMistakes;
     }
 
-    /** Average words per minute for this run (same formula as {@link #toGameplayState(int)}). */
+    /**
+     * Computes average words per minute for this endless run.
+     *
+     * @return WPM estimate
+     */
     public int computeRunAverageWpm() {
         int sec = getSurvivalSecondsInt();
         return sec > 0 ? (int) Math.round(wordsNeutralized * 60.0 / sec) : 0;
     }
 
+    /**
+     * Returns the current difficulty tier (increases every 60 seconds).
+     *
+     * @return difficulty tier number
+     */
     public int getDifficultyTier() {
         return difficultyTier;
     }
 
+    /**
+     * Returns the seconds until the next difficulty tier increase.
+     *
+     * @return seconds remaining
+     */
     public double getSecondsUntilNextDifficulty() {
         return Math.max(0, DIFFICULTY_INTERVAL_SEC - timeSinceDifficultyStep);
     }
 
+    /**
+     * Returns progress toward the next difficulty tier as a normalized value (0.0-1.0).
+     *
+     * @return wave progress for UI display
+     */
     public double getWaveProgressForUi() {
         return timeSinceDifficultyStep / DIFFICULTY_INTERVAL_SEC;
     }
 
     /**
-     * Estimated seconds until the current word breaches (attack bar reaches 100%).
+     * Estimates the seconds until the current word breaches the firewall.
+     *
+     * @return estimated time in seconds
      */
     public double getSecondsUntilWordBreach() {
         double eff = effectiveAttackSpeed();
@@ -310,6 +375,13 @@ public final class EndlessModeEngine {
         return Math.max(0, remaining / eff);
     }
 
+    /**
+     * Processes a typed character and updates threat state.
+     * Matching characters advance the typed index; mismatches trigger incorrect buffer and feedback.
+     *
+     * @param c character to process
+     * @return true if character was correct
+     */
     public boolean handleTypedChar(char c) {
         if (currentWord == null || currentWord.isEmpty() || isGameOver()) {
             return false;
@@ -336,6 +408,9 @@ public final class EndlessModeEngine {
         return false;
     }
 
+    /**
+     * Handles backspace input to undo incorrect letters or revert typed progress.
+     */
     public void handleBackspace() {
         wrongKeyFeedbackRemainingSec = 0;
         if (!incorrectLettersBuffer.isEmpty()) {
@@ -489,6 +564,11 @@ public final class EndlessModeEngine {
         return Math.max(1, Math.min(MAX_HEALTH_UNITS, (int) Math.ceil(systemIntegrity * MAX_HEALTH_UNITS)));
     }
 
+    /**
+     * Returns the threat level label for difficulty tier (LOW, MEDIUM, HIGH, EXTREME).
+     *
+     * @return threat level display string
+     */
     public String threatLevelLabel() {
         if (difficultyTier <= 0) {
             return "LOW";
@@ -502,6 +582,13 @@ public final class EndlessModeEngine {
         return "EXTREME";
     }
 
+    /**
+     * Converts current engine state to a GameplayState for UI rendering.
+     * This method was implemented with assistance from Claude Haiku 4.5
+     *
+     * @param bestSurvivalSecondsStored best endless run time from previous sessions
+     * @return GameplayState snapshot
+     */
     public GameplayState toGameplayState(int bestSurvivalSecondsStored) {
         double integrity = systemIntegrity;
         int sec = getSurvivalSecondsInt();

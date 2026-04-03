@@ -1,3 +1,14 @@
+/**
+ * Contains unit tests for the TutorialPracticeEngine class.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ *
+ * Notes:
+ * Test cases were designed with some assistance from AI tools to identify edge cases,
+ * but all test implementations were written by the team.
+ */
 package com.group24.app.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -9,6 +20,9 @@ import com.group24.app.model.GameplayState;
 
 class TutorialPracticeEngineTest {
 
+    /**
+     * Tests that configuring health clamps the value to at least one.
+     */
     @Test
     void configureHealthClampsToAtLeastOne() {
         TutorialPracticeEngine engine = new TutorialPracticeEngine();
@@ -19,6 +33,9 @@ class TutorialPracticeEngineTest {
         assertEquals(5, engine.getMaxHealth());
     }
 
+    /**
+     * Tests that resetting a lesson restores health and clears transient flags.
+     */
     @Test
     void resetLessonRestoresHealthAndClearsFlags() {
         TutorialPracticeEngine engine = new TutorialPracticeEngine();
@@ -30,6 +47,9 @@ class TutorialPracticeEngineTest {
         assertNotBlank(engine.getCurrentWord());
     }
 
+    /**
+     * Tests that frozen state skips tick advancement.
+     */
     @Test
     void frozenSkipsTickAdvancement() {
         TutorialPracticeEngine engine = new TutorialPracticeEngine();
@@ -41,6 +61,9 @@ class TutorialPracticeEngineTest {
         engine.setFrozen(false);
     }
 
+    /**
+     * Tests that a breach damages health and only fires the breach event once.
+     */
     @Test
     void breachDamagesHealthAndPollBreachEventFiresOnce() {
         TutorialPracticeEngine engine = new TutorialPracticeEngine();
@@ -52,6 +75,9 @@ class TutorialPracticeEngineTest {
         assertEquals(startHealth - 1, engine.getHealthUnits());
     }
 
+    /**
+     * Tests that repeated breaches end the game and stop further progress.
+     */
     @Test
     void repeatedBreachesEndGameAndTickStopsProgress() {
         TutorialPracticeEngine engine = new TutorialPracticeEngine();
@@ -64,6 +90,9 @@ class TutorialPracticeEngineTest {
         assertEquals(progressAfter, engine.toLaneState().attackProgress(), 1e-9);
     }
 
+    /**
+     * Tests that correct typing completes the word and raises the clear event once.
+     */
     @Test
     void correctTypingCompletesWordAndPollClearEvent() {
         TutorialPracticeEngine engine = new TutorialPracticeEngine();
@@ -77,6 +106,9 @@ class TutorialPracticeEngineTest {
         assertEquals(0.0, engine.toLaneState().attackProgress(), 1e-9);
     }
 
+    /**
+     * Tests that a wrong key sets feedback and progress resumes after backspace.
+     */
     @Test
     void wrongKeySetsFeedbackAndCorrectProgressResumesAfterBackspace() {
         TutorialPracticeEngine engine = new TutorialPracticeEngine();
@@ -96,6 +128,9 @@ class TutorialPracticeEngineTest {
         }
     }
 
+    /**
+     * Tests that spawning a word from the left resets progress like a new threat.
+     */
     @Test
     void spawnWordFromLeftResetsProgressLikeNewThreat() {
         TutorialPracticeEngine engine = new TutorialPracticeEngine();
@@ -106,6 +141,9 @@ class TutorialPracticeEngineTest {
         assertEquals(3, engine.getHealthUnits());
     }
 
+    /**
+     * Tests that the lane state exposes a small bounded set of chips.
+     */
     @Test
     void toLaneStateHasUpToThreeChips() {
         TutorialPracticeEngine engine = new TutorialPracticeEngine();

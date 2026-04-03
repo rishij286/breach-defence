@@ -1,12 +1,15 @@
+/**
+ * Static mission campaign and attack family definitions.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.game;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-
-/**
- * Static mission campaign and attack family definitions.
- */
 public final class MissionCatalog {
 
     private static final List<AttackType> ATTACK_TYPES = List.of(
@@ -49,14 +52,31 @@ public final class MissionCatalog {
     private MissionCatalog() {
     }
 
+    /**
+     * Returns the complete list of story missions in campaign order.
+     *
+     * @return immutable list of all missions
+     */
     public static List<MissionDefinition> allMissions() {
         return MISSIONS;
     }
 
+    /**
+     * Returns the total number of story missions.
+     *
+     * @return mission count
+     */
     public static int totalMissions() {
         return MISSIONS.size();
     }
 
+    /**
+     * Retrieves a specific mission by campaign number.
+     *
+     * @param missionNumber 1-based mission index
+     * @return the MissionDefinition for that number
+     * @throws IllegalArgumentException when mission number is out of range
+     */
     public static MissionDefinition mission(int missionNumber) {
         if (missionNumber < 1 || missionNumber > MISSIONS.size()) {
             throw new IllegalArgumentException("missionNumber out of range: " + missionNumber);
@@ -64,18 +84,33 @@ public final class MissionCatalog {
         return MISSIONS.get(missionNumber - 1);
     }
 
+    /**
+     * Returns all defined attack types across all severity levels.
+     *
+     * @return immutable list of all attack types
+     */
     public static List<AttackType> allAttackTypes() {
         return ATTACK_TYPES;
     }
 
+    /**
+     * Filters attack types by severity level.
+     *
+     * @param severity attack severity to filter by
+     * @return immutable list of matching attack types
+     */
     public static List<AttackType> attackTypesForSeverity(AttackSeverity severity) {
         return ATTACK_TYPES.stream().filter(type -> type.severity() == severity).toList();
     }
 
     /**
-     * Human-readable attack vector name for a campaign lane, chosen deterministically from
-     * {@link #attackTypesForSeverity(AttackSeverity)} so the same mission and lane always map
-     * to the same catalog entry.
+     * Generates a human-readable attack vector name for a campaign lane.
+     * This method was implemented with assistance from Claude Haiku 4.5
+     *
+     * @param missionNumber mission campaign number
+     * @param laneIndex lane position within the mission
+     * @param laneDifficulty difficulty tier for the lane
+     * @return display name chosen deterministically from the catalog
      */
     public static String attackLaneDisplayName(int missionNumber, int laneIndex, MissionDifficulty laneDifficulty) {
         Objects.requireNonNull(laneDifficulty, "laneDifficulty");
@@ -88,8 +123,10 @@ public final class MissionCatalog {
     }
 
     /**
-     * One display label per lane, derived from {@link #attackTypesForSeverity(AttackSeverity)}
-     * and each lane's {@link MissionDifficulty} (stable for a given mission layout).
+     * Generates display labels for each lane in a mission.
+     *
+     * @param mission the mission definition
+     * @return list of threat labels, one per lane
      */
     public static List<String> laneThreatLabelsForMission(MissionDefinition mission) {
         List<MissionDifficulty> diffs = mission.laneDifficulties();

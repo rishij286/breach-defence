@@ -1,11 +1,14 @@
+/**
+ * Immutable mission specification used by the mission campaign.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.game;
 
 import java.util.List;
 import java.util.Objects;
-
-/**
- * Immutable mission specification used by the mission campaign.
- */
 public record MissionDefinition(
     int missionNumber,
     String operationName,
@@ -35,10 +38,20 @@ public record MissionDefinition(
         }
     }
 
+    /**
+     * Returns the number of attack lanes in this mission.
+     *
+     * @return lane count (1-3)
+     */
     public int laneCount() {
         return laneDifficulties.size();
     }
 
+    /**
+     * Returns the difficulty tier for each lane in this mission.
+     *
+     * @return immutable list of lane difficulties
+     */
     public List<MissionDifficulty> getLaneDifficulties() {
         return laneDifficulties;
     }

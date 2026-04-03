@@ -1,3 +1,10 @@
+/**
+ * Loads the mission typing word pool from the bundled JSON resource.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Rishi Jogia
+ */
 package com.group24.app.game;
 
 import java.io.IOException;
@@ -5,10 +12,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-
-/**
- * Loads the mission typing word pool from the bundled JSON resource.
- */
 public final class MissionWordPool {
 
     private static final String RESOURCE = "/com/group24/app/data/mission_words.json";
@@ -22,7 +25,9 @@ public final class MissionWordPool {
     }
 
     /**
-     * Returns words from the bundled {@code mission_words.json} resource, or {@link #fallback()} if missing or invalid.
+     * Returns words from the bundled mission_words.json resource or fallback list.
+     *
+     * @return immutable list of mission words for the standard story mode
      */
     public static List<String> loadStandardPool() {
         try (InputStream in = MissionWordPool.class.getResourceAsStream(RESOURCE)) {
@@ -37,6 +42,14 @@ public final class MissionWordPool {
         }
     }
 
+    /**
+     * Parses words array from JSON mission_words data.
+     * This method was implemented with assistance from Claude Haiku 4.5
+     *
+     * @param json JSON string to parse
+     * @return immutable list of parsed words
+     * @throws IOException when JSON format is invalid
+     */
     static List<String> parseWordsJson(String json) throws IOException {
         int key = json.indexOf("\"words\"");
         if (key < 0) {
@@ -93,6 +106,13 @@ public final class MissionWordPool {
         return out;
     }
 
+    /**
+     * Finds the closing bracket for a JSON array starting at the given position.
+     *
+     * @param json JSON string to search
+     * @param start position of opening bracket
+     * @return position of closing bracket, or -1 if not found
+     */
     private static int findArrayEnd(String json, int start) {
         boolean inString = false;
         boolean escaped = false;
@@ -128,6 +148,12 @@ public final class MissionWordPool {
         return -1;
     }
 
+    /**
+     * Converts a JSON escape sequence character to its actual character.
+     *
+     * @param ch escaped character code
+     * @return the unescaped character
+     */
     private static char unescapeJsonChar(char ch) {
         return switch (ch) {
             case '"' -> '"';
@@ -142,6 +168,11 @@ public final class MissionWordPool {
         };
     }
 
+    /**
+     * Returns the fallback word list used when the JSON resource is unavailable.
+     *
+     * @return immutable fallback word list
+     */
     public static List<String> fallback() {
         return FALLBACK;
     }

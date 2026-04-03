@@ -1,3 +1,10 @@
+/**
+ * Home view for the Breach Defense application.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.view;
 
 import javafx.animation.Animation;
@@ -88,6 +95,9 @@ public class HomeView extends StackPane {
     private final Label[]       achievementCaptionLabels = new Label[ACHIEVEMENT_COUNT];
     private Label               achievementSummaryLabel;
 
+    /**
+     * Builds the home screen shell, mission tracker, and summary panels.
+     */
     public HomeView() {
         setStyle("-fx-background-color: " + BG + ";");
         setAlignment(Pos.TOP_CENTER);
@@ -205,11 +215,47 @@ public class HomeView extends StackPane {
     // PUBLIC API
     // ══════════════════════════════════════════════════════════════════════════
 
+    /**
+     * Sets the displayed username.
+     *
+     * @param name the username to show
+     */
     public void setUsername(String name)           { usernameLabel.setText(name); }
+
+    /**
+     * Sets the highest WPM summary value.
+     *
+     * @param wpm the highest WPM value
+     */
     public void setHighestWpm(int wpm)             { highestWpmLabel.setText(wpm + " WPM"); }
+
+    /**
+     * Sets the mission completion counter.
+     *
+     * @param done the completed mission count
+     * @param total the total mission count
+     */
     public void setMissions(int done, int total)   { missionsLabel.setText(done + "/" + total); }
+
+    /**
+     * Sets the mission title shown in the featured mission card.
+     *
+     * @param t the mission title text
+     */
     public void setMissionTitle(String t)          { missionTitleLabel.setText("OPERATION: " + t.toUpperCase()); }
+
+    /**
+     * Sets the mission description shown in the featured mission card.
+     *
+     * @param d the mission description text
+     */
     public void setMissionDesc(String d)           { missionDescLabel.setText(d); }
+
+    /**
+     * Sets the spotlight metadata shown under the featured mission.
+     *
+     * @param text the metadata text
+     */
     public void setSpotlightMeta(String text) {
         String safe = text == null ? "" : text.trim();
         spotlightMetaLabel.setText(safe.toUpperCase(Locale.ROOT));
@@ -217,17 +263,69 @@ public class HomeView extends StackPane {
         spotlightMetaLabel.setVisible(show);
         spotlightMetaLabel.setManaged(show);
     }
+    /**
+     * Sets the current WPM readout.
+     *
+     * @param wpm the current WPM value
+     */
     public void setCurrentWpm(int wpm)             { currentWpmLabel.setText(wpm + " WPM"); }
+
+    /**
+     * Sets the overall campaign progress.
+     *
+     * @param pct the completion ratio from 0.0 to 1.0
+     */
     public void setOverallProgress(double pct)     {
         double clamped = Math.max(0.0, Math.min(1.0, pct));
         overallProgress.setProgress(clamped);
         overallPctLabel.setText((int) Math.round(clamped * 100) + "%");
     }
+
+    /**
+     * Sets the best session WPM summary value.
+     *
+     * @param wpm the best session WPM value
+     */
     public void setBestSession(int wpm)            { bestSessionLabel.setText(wpm + " WPM"); }
+
+    /**
+     * Sets the average WPM summary value.
+     *
+     * @param wpm the average WPM value
+     */
     public void setAvgWpm(int wpm)                 { avgWpmLabel.setText(wpm + " WPM"); }
+
+    /**
+     * Sets the average accuracy summary value.
+     *
+     * @param pct the accuracy percentage
+     */
     public void setAccuracy(double pct)            { accuracyLabel.setText((int)pct + "%"); }
+
+    /**
+     * Sets the total time summary value.
+     *
+     * @param hrs the total time in hours
+     */
     public void setTotalTime(double hrs)           { totalTimeLabel.setText(String.format("%.1f hrs", hrs)); }
+
+    /**
+     * Sets the label used by the start mission button.
+     *
+     * @param s the button label text
+     */
     public void setStartMissionLabel(String s)     { startMissionButton.setText("▶  " + s.toUpperCase()); }
+
+    /**
+     * Updates the featured mission briefing and start button label for the selected mode.
+     *
+     * @param mode the selected mission mode
+     * @param heroTitle the featured title text
+     * @param heading the briefing heading
+     * @param description the mission description
+     * @param meta the metadata line
+     * @param buttonLabel the button label text
+     */
     public void updateModeSpotlight(
         MissionMode mode,
         String heroTitle,
@@ -251,23 +349,87 @@ public class HomeView extends StackPane {
         setStartMissionLabel(buttonLabel == null ? "PRIMARY: START MISSION" : buttonLabel);
     }
 
+    /**
+     * Returns the start mission button.
+     *
+     * @return the start mission button
+     */
     public Button getStartMissionButton()    { return startMissionButton; }
 
+    /**
+     * Returns the mission mode combo box.
+     *
+     * @return the mission mode combo box
+     */
     public ComboBox<MissionMode> getMissionModeCombo() {
         return missionModeCombo;
     }
 
+    /**
+     * Returns the selected mission mode, falling back to story ops.
+     *
+     * @return the selected mission mode
+     */
     public MissionMode getSelectedMissionMode() {
         MissionMode m = missionModeCombo.getValue();
         return m != null ? m : MissionMode.STORY_OPS;
     }
+
+    /**
+     * Returns the tutorial button.
+     *
+     * @return the tutorial button
+     */
     public Button getTutorialButton()        { return tutorialButton; }
+
+    /**
+     * Returns the help button.
+     *
+     * @return the help button
+     */
     public Button getHelpButton()            { return helpButton; }
+
+    /**
+     * Returns the credits button.
+     *
+     * @return the credits button
+     */
     public Button getCreditsButton()         { return creditsButton; }
+
+    /**
+     * Returns the logout button.
+     *
+     * @return the logout button
+     */
     public Button getLogoutButton()          { return logoutButton; }
+
+    /**
+     * Returns the settings button.
+     *
+     * @return the settings button
+     */
     public Button getSettingsButton()        { return settingsButton; }
+
+    /**
+     * Returns the profile button.
+     *
+     * @return the profile button
+     */
     public Button getProfileButton()         { return profileButton; }
+
+    /**
+     * Returns the menu music mute button.
+     *
+     * @return the mute button
+     */
     public Button getMuteMenuMusicButton()   { return muteMenuMusicButton; }
+
+    /**
+     * Returns the achievement slot at the given index.
+     *
+     * @param i the slot index
+     * @return the achievement slot pane
+     */
     public Pane   getAchievementSlot(int i)  { return achievementIconCells[i]; }
 
     /**
@@ -348,6 +510,11 @@ public class HomeView extends StackPane {
     // LAYOUT BUILDERS
     // ══════════════════════════════════════════════════════════════════════════
 
+    /**
+     * Builds the top navigation row.
+     *
+     * @return the top nav container
+     */
     private HBox buildTopNav() {
         HBox nav = new HBox(12);
         nav.setAlignment(Pos.CENTER_LEFT);
@@ -394,6 +561,11 @@ public class HomeView extends StackPane {
         return nav;
     }
 
+    /**
+     * Builds the main home screen body.
+     *
+     * @return the body container
+     */
     private VBox buildBody() {
         VBox body = new VBox(10);
         body.setPadding(new Insets(12, 14, 10, 14));
@@ -426,6 +598,11 @@ public class HomeView extends StackPane {
         return body;
     }
 
+    /**
+     * Builds the player profile summary card.
+     *
+     * @return the profile card container
+     */
     private VBox buildProfileCard() {
         VBox card = new VBox(8);
         card.setPadding(new Insets(10, 14, 10, 14));
@@ -447,6 +624,11 @@ public class HomeView extends StackPane {
         return card;
     }
 
+    /**
+     * Builds the achievements preview card.
+     *
+     * @return the achievements card container
+     */
     private VBox buildAchievementsCard() {
         VBox card = new VBox(6);
         card.setPadding(new Insets(10, 14, 10, 14));
@@ -487,6 +669,12 @@ public class HomeView extends StackPane {
         return card;
     }
 
+    /**
+     * Builds one achievement preview column.
+     *
+     * @param index the achievement slot index
+     * @return the preview column
+     */
     private VBox achievementPreviewColumn(int index) {
         VBox col = new VBox(3);
         col.setAlignment(Pos.TOP_CENTER);
@@ -499,6 +687,11 @@ public class HomeView extends StackPane {
         return col;
     }
 
+    /**
+     * Initialises one achievement preview slot.
+     *
+     * @param index the achievement slot index
+     */
     private void buildAchievementPreviewColumn(int index) {
         StackPane icon = new StackPane();
         icon.setPrefSize(36, 36);
@@ -525,16 +718,31 @@ public class HomeView extends StackPane {
         renderAchievementSlotContent(icon, null);
     }
 
+    /**
+     * Returns the locked caption style.
+     *
+     * @return the locked caption CSS style
+     */
     private static String achievementCaptionLockedStyle() {
         return "-fx-font-family: 'Courier New'; -fx-font-size: 8px; -fx-font-weight: bold;"
             + "-fx-text-fill: " + TEXT_DIM + "; -fx-letter-spacing: 0.5;";
     }
 
+    /**
+     * Returns the unlocked caption style.
+     *
+     * @return the unlocked caption CSS style
+     */
     private static String achievementCaptionUnlockedStyle() {
         return "-fx-font-family: 'Courier New'; -fx-font-size: 8px; -fx-font-weight: bold;"
             + "-fx-text-fill: " + CYAN + "; -fx-letter-spacing: 0.2;";
     }
 
+    /**
+     * Builds the featured mission card.
+     *
+     * @return the featured mission card container
+     */
     private VBox buildMissionCard() {
         VBox card = new VBox(12);
         card.setPadding(new Insets(12, 16, 14, 16));
@@ -554,6 +762,11 @@ public class HomeView extends StackPane {
         return card;
     }
 
+    /**
+     * Builds the mission mode selection card.
+     *
+     * @return the mission mode card container
+     */
     private VBox buildMissionModeCard() {
         VBox card = new VBox(8);
         card.setPadding(new Insets(12, 16, 14, 16));
@@ -574,6 +787,11 @@ public class HomeView extends StackPane {
         return card;
     }
 
+    /**
+     * Builds the mission mode combo box.
+     *
+     * @return the configured combo box
+     */
     private ComboBox<MissionMode> createMissionModeCombo() {
         ComboBox<MissionMode> combo = new ComboBox<>();
         combo.getItems().addAll(MissionMode.values());
@@ -595,6 +813,11 @@ public class HomeView extends StackPane {
         return combo;
     }
 
+    /**
+     * Applies the selected mission mode briefing copy.
+     *
+     * @param mode the selected mission mode
+     */
     private void applyMissionBriefing(MissionMode mode) {
         if (mode == null) {
             return;
@@ -611,6 +834,11 @@ public class HomeView extends StackPane {
         updateModeSpotlight(mode, mode.getOperationName(), heading, mode.getBriefing(), meta, button);
     }
 
+    /**
+     * Applies the themed style to the mission mode combo box.
+     *
+     * @param combo the combo box to style
+     */
     private void applyMissionModeComboStyle(ComboBox<MissionMode> combo) {
         combo.setStyle(
             "-fx-font-family: 'Courier New'; "
@@ -654,6 +882,11 @@ public class HomeView extends StackPane {
         });
     }
 
+    /**
+     * Builds the mission tracker panel.
+     *
+     * @return the tracker panel container
+     */
     private VBox buildTrackerPanel() {
         VBox panel = new VBox(12);
         panel.setPadding(new Insets(14, 16, 14, 16));
@@ -697,6 +930,11 @@ public class HomeView extends StackPane {
         return panel;
     }
 
+    /**
+     * Builds the footer action row.
+     *
+     * @return the footer container
+     */
     private HBox buildFooter() {
         HBox footer = new HBox(8);
         footer.setAlignment(Pos.CENTER_LEFT);
@@ -716,6 +954,12 @@ public class HomeView extends StackPane {
     // COMPONENT HELPERS
     // ══════════════════════════════════════════════════════════════════════════
 
+    /**
+     * Creates a section header label.
+     *
+     * @param text the header text
+     * @return the styled label
+     */
     private Label sectionHeader(String text) {
         Label l = new Label(text);
         l.setStyle(
@@ -725,12 +969,26 @@ public class HomeView extends StackPane {
         return l;
     }
 
+    /**
+     * Creates a themed label with the given size and colour.
+     *
+     * @param text the label text
+     * @param size the font size
+     * @param color the text colour
+     * @return the styled label
+     */
     private Label cyberLabel(String text, int size, String color) {
         Label l = new Label(text);
         l.setStyle("-fx-font-family: 'Courier New'; -fx-font-size: " + size + "px; -fx-text-fill: " + color + ";");
         return l;
     }
 
+    /**
+     * Creates a bold stat value label.
+     *
+     * @param text the label text
+     * @return the styled label
+     */
     private Label statValueLabel(String text) {
         Label l = new Label(text);
         l.setStyle(
@@ -741,6 +999,13 @@ public class HomeView extends StackPane {
         return l;
     }
 
+    /**
+     * Builds a compact two-column stat row.
+     *
+     * @param labelText the row label text
+     * @param valueLabel the value label
+     * @return the stat row container
+     */
     private HBox statRow(String labelText, Label valueLabel) {
         HBox row = new HBox();
         row.setAlignment(Pos.CENTER_LEFT);
@@ -751,6 +1016,13 @@ public class HomeView extends StackPane {
         return row;
     }
 
+    /**
+     * Builds a small stat tile for the tracker footer.
+     *
+     * @param heading the tile heading
+     * @param valueLabel the value label
+     * @return the stat tile container
+     */
     private VBox statTile(String heading, Label valueLabel) {
         VBox tile = new VBox(4);
         tile.setAlignment(Pos.CENTER);
@@ -766,6 +1038,12 @@ public class HomeView extends StackPane {
         return tile;
     }
 
+    /**
+     * Renders the contents of a home-screen achievement slot.
+     *
+     * @param slot the slot to update
+     * @param unlocked the unlocked achievement, or {@code null}
+     */
     private static void renderAchievementSlotContent(StackPane slot, Achievement unlocked) {
         slot.getChildren().clear();
         Label label = new Label();
@@ -795,6 +1073,12 @@ public class HomeView extends StackPane {
     }
 
     /** Same glyph mapping as {@link com.group24.app.view.PlayerDashboardView} achievement icons. */
+    /**
+     * Maps an achievement id to its home-screen icon glyph.
+     *
+     * @param achievementId the achievement id
+     * @return the glyph for the achievement
+     */
     private static String homeAchievementIcon(String achievementId) {
         if (achievementId == null) {
             return "\u2605";
@@ -814,6 +1098,12 @@ public class HomeView extends StackPane {
 
     // ── Buttons ────────────────────────────────────────────────────────────────
 
+    /**
+     * Builds a primary action button.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     private Button primaryButton(String text) {
         Button btn = new Button(text);
         btn.setMaxWidth(Double.MAX_VALUE);
@@ -833,6 +1123,12 @@ public class HomeView extends StackPane {
         return btn;
     }
 
+    /**
+     * Builds a secondary action button.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     private Button secondaryButton(String text) {
         Button btn = new Button(text);
         btn.setMaxWidth(Double.MAX_VALUE);
@@ -852,6 +1148,12 @@ public class HomeView extends StackPane {
         return btn;
     }
 
+    /**
+     * Builds a ghost-style button.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     private Button ghostButton(String text) {
         Button btn = new Button(text);
         String base =
@@ -870,6 +1172,12 @@ public class HomeView extends StackPane {
         return btn;
     }
 
+    /**
+     * Builds a danger-style button.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     private Button dangerButton(String text) {
         Button btn = new Button(text);
         String base =
@@ -888,6 +1196,12 @@ public class HomeView extends StackPane {
         return btn;
     }
 
+    /**
+     * Builds a small icon button.
+     *
+     * @param icon the icon text
+     * @return the styled button
+     */
     private Button iconButton(String icon) {
         Button btn = new Button(icon);
         String base =
@@ -908,6 +1222,12 @@ public class HomeView extends StackPane {
 
     // ── Progress bar ───────────────────────────────────────────────────────────
 
+    /**
+     * Builds the themed progress bar used in the mission tracker.
+     *
+     * @param progress the initial progress value
+     * @return the configured progress bar
+     */
     private ProgressBar cyberProgressBar(double progress) {
         ProgressBar pb = new ProgressBar(progress);
         pb.setMaxWidth(Double.MAX_VALUE);
@@ -948,16 +1268,31 @@ public class HomeView extends StackPane {
 
     // ── Style helpers ──────────────────────────────────────────────────────────
 
+    /**
+     * Returns the home screen panel style.
+     *
+     * @return the panel CSS style
+     */
     private String panelStyle() {
         return "-fx-background-color: " + PANEL + ";" +
                "-fx-border-color: rgba(0,255,209,0.28); -fx-border-width: 1;";
     }
 
+    /**
+     * Returns the subtle glow used by home screen panels.
+     *
+     * @return the configured drop shadow
+     */
     private DropShadow subtleGlow() {
         return new DropShadow(14, Color.web(CYAN, 0.18));
     }
 
     // ── Mini shield for nav ────────────────────────────────────────────────────
+    /**
+     * Builds the compact shield icon used in the nav bar.
+     *
+     * @return the shield pane
+     */
     private Pane buildShieldMini() {
         Pane p = new Pane();
         p.setPrefSize(26, 30);
@@ -985,6 +1320,11 @@ public class HomeView extends StackPane {
     }
 
     // ── Scanlines ──────────────────────────────────────────────────────────────
+    /**
+     * Animates the home screen scanline background.
+     *
+     * @param canvas the canvas to draw on
+     */
     private void startScanlines(Canvas canvas) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         double[] offset = {0};

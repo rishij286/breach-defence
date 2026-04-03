@@ -1,3 +1,10 @@
+/**
+ * Handles CSV based account storage and lookup.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Yuvraj Sharma
+ */
 package com.group24.app.service;
 
 import java.io.IOException;
@@ -99,6 +106,7 @@ public class CsvAuthService {
 
     /**
      * Upgrades {@code email,username,password} files to include an empty {@code pin} column.
+      *
      */
     private void migrateLegacyCsvIfNeeded() {
         try {
@@ -137,6 +145,15 @@ public class CsvAuthService {
         }
     }
 
+    /**
+     * Builds one CSV data row.
+     *
+     * @param email user email
+     * @param username user name
+     * @param password user password
+     * @param pin stored parent PIN
+     * @return one escaped CSV line
+     */
     private String dataLine(String email, String username, String password, String pin) {
         return escapeCsv(email) + "," + escapeCsv(username) + "," + escapeCsv(password) + "," + escapeCsv(pin == null ? "" : pin);
     }
@@ -186,6 +203,9 @@ public class CsvAuthService {
     /**
      * Returns the stored parent PIN for the account (plain text), or empty if unset.
      * Matches by canonical username (column 2) or email (column 1), case-insensitive.
+    *
+    * @param canonicalUsername username or email used to find the stored PIN
+    * @return the stored PIN, or an empty string when none exists
      */
     public String getStoredPin(String canonicalUsername) {
         if (canonicalUsername == null || canonicalUsername.isBlank()) {
@@ -218,6 +238,9 @@ public class CsvAuthService {
      * Sets or updates the parent PIN. If no PIN is stored yet, {@code oldPin} is ignored.
      * If a PIN exists, {@code oldPin} must match it (after trim).
      *
+        * @param canonicalUsername username or email used to find the account row
+        * @param oldPin current PIN value, if one already exists
+        * @param newPin new PIN to store
      * @return false if user not found, new PIN blank, or existing PIN mismatch
      */
     public boolean updateStoredPin(String canonicalUsername, String oldPin, String newPin) {
@@ -274,6 +297,8 @@ public class CsvAuthService {
      * Renames the username column for the row matching {@code currentUsername} (username or email),
      * preserving email, password, and PIN.
      *
+        * @param currentUsername username or email used to find the row
+        * @param newUsername replacement username
      * @return empty if successful, or a user-facing error message
      */
     public Optional<String> renameUsername(String currentUsername, String newUsername) {
@@ -433,44 +458,11 @@ public class CsvAuthService {
 
     /**
      * Resolves a stable identity key for persistence.
-     * Prefers username from CSV so login by email and username map to the same progress file.
-     */
-    /**
-     * Looks up the CSV row for the given canonical username (column 2), case-insensitive.
+     * Prefers the stored username so login by email and username map to the same progress file.
      *
-     * @param canonicalUsername stable username from {@link #resolveCanonicalIdentity(String)}
-     * @return email and username from the file, or empty if not found
+     * @param usernameOrEmail username or email entered by the user
+     * @return the canonical username, or the input when no stored row is found
      */
-    public Optional<CsvUserProfile> lookupProfile(String canonicalUsername) {
-        if (canonicalUsername == null || canonicalUsername.isBlank()) {
-            return Optional.empty();
-        }
-        String key = canonicalUsername.trim().toLowerCase();
-        try {
-            Path pathToRead = csvPath.toAbsolutePath().normalize();
-            if (!Files.exists(pathToRead)) {
-                return Optional.empty();
-            }
-            List<String> lines = Files.readAllLines(pathToRead, StandardCharsets.UTF_8);
-            if (lines.size() < 2) {
-                return Optional.empty();
-            }
-            for (int i = 1; i < lines.size(); i++) {
-                String[] parts = parseCsvLine(lines.get(i));
-                if (parts.length >= 2) {
-                    String email = parts[0].trim();
-                    String username = parts[1].trim();
-                    if (username.toLowerCase().equals(key)) {
-                        return Optional.of(new CsvUserProfile(email, username));
-                    }
-                }
-            }
-        } catch (IOException ignored) {
-            return Optional.empty();
-        }
-        return Optional.empty();
-    }
-
     public String resolveCanonicalIdentity(String usernameOrEmail) {
         if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
             return "";
@@ -507,10 +499,46 @@ public class CsvAuthService {
     }
 
     /**
-     * Resolves the account email for a username/email identity.
+     * Looks up the CSV row for the given canonical username (column 2), case-insensitive.
+     *
+     * @param canonicalUsername stable username from {@link #resolveCanonicalIdentity(String)}
+     * @return email and username from the file, or empty if not found
+     */
+    public Optional<CsvUserProfile> lookupProfile(String canonicalUsername) {
+        if (canonicalUsername == null || canonicalUsername.isBlank()) {
+            return Optional.empty();
+        }
+        String key = canonicalUsername.trim().toLowerCase();
+        try {
+            Path pathToRead = csvPath.toAbsolutePath().normalize();
+            if (!Files.exists(pathToRead)) {
+                return Optional.empty();
+            }
+            List<String> lines = Files.readAllLines(pathToRead, StandardCharsets.UTF_8);
+            if (lines.size() < 2) {
+                return Optional.empty();
+            }
+            for (int i = 1; i < lines.size(); i++) {
+                String[] parts = parseCsvLine(lines.get(i));
+                if (parts.length >= 2) {
+                    String email = parts[0].trim();
+                    String username = parts[1].trim();
+                    if (username.toLowerCase().equals(key)) {
+                        return Optional.of(new CsvUserProfile(email, username));
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            return Optional.empty();
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Resolves the account email for a username or email identity.
      *
      * @param usernameOrEmail username or email entered by the user
-     * @return the persisted email address when found; otherwise the original identity if it already looks like an email
+     * @return the stored email address, or the original identity when it already looks like an email
      */
     public String resolveEmail(String usernameOrEmail) {
         if (usernameOrEmail == null || usernameOrEmail.isBlank()) {
@@ -544,9 +572,9 @@ public class CsvAuthService {
     }
 
     /**
-     * Escapes a value for safe inclusion in a CSV field (handles commas, quotes, newlines).
+     * Escapes a value for safe inclusion in a CSV field.
      *
-     * @param value the string to escape
+     * @param value string to escape
      * @return escaped string suitable for a CSV column
      */
     private String escapeCsv(String value) {

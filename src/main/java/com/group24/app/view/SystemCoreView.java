@@ -1,3 +1,10 @@
+/**
+ * Defended system panel shown beside the gameplay lanes.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Rishi Jogia
+ */
 package com.group24.app.view;
 
 import com.group24.app.model.GameplayState;
@@ -25,6 +32,9 @@ import javafx.scene.shape.Rectangle;
 public class SystemCoreView extends VBox {
     private final Label integrityValueLabel;
 
+    /**
+     * Builds the system core panel and its decorative server rack.
+     */
     public SystemCoreView() {
         setSpacing(10);
         setPadding(new Insets(14, 14, 14, 14));
@@ -43,6 +53,11 @@ public class SystemCoreView extends VBox {
         getChildren().add(buildServerRack());
     }
 
+    /**
+     * Updates the integrity readout from the current gameplay state.
+     *
+     * @param state the gameplay state to display
+     */
     public void applyState(GameplayState state) {
         if (state == null) {
             return;
@@ -51,6 +66,12 @@ public class SystemCoreView extends VBox {
         integrityValueLabel.setText("INTEGRITY " + pct + "%");
     }
 
+    /**
+     * Builds the decorative rack stack shown inside the system panel.
+     *
+     * @return the rack stack pane
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private StackPane buildServerRack() {
         StackPane stack = new StackPane();
         stack.setAlignment(Pos.CENTER);
@@ -136,6 +157,15 @@ public class SystemCoreView extends VBox {
         return stack;
     }
 
+    /**
+     * Adds corner tick marks to the rack frame.
+     *
+     * @param pane the target pane
+     * @param x the frame x coordinate
+     * @param y the frame y coordinate
+     * @param w the frame width
+     * @param h the frame height
+     */
     private static void addCornerTicks(Pane pane, double x, double y, double w, double h) {
         double len = 14;
         double t = 1;
@@ -151,6 +181,17 @@ public class SystemCoreView extends VBox {
             line(x + w, y + h, x + w - len, y + h, t, c), line(x + w, y + h, x + w, y + h - len, t, c));
     }
 
+    /**
+     * Creates a line with the supplied stroke settings.
+     *
+     * @param x1 the start x coordinate
+     * @param y1 the start y coordinate
+     * @param x2 the end x coordinate
+     * @param y2 the end y coordinate
+     * @param w the stroke width
+     * @param stroke the stroke colour
+     * @return the configured line
+     */
     private static Line line(double x1, double y1, double x2, double y2, double w, Color stroke) {
         Line l = new Line(x1, y1, x2, y2);
         l.setStroke(stroke);
@@ -158,6 +199,14 @@ public class SystemCoreView extends VBox {
         return l;
     }
 
+    /**
+     * Adds the decorative finger notches down the side rail.
+     *
+     * @param pane the target pane
+     * @param centerX the notch center x coordinate
+     * @param startY the first notch y coordinate
+     * @param totalSpan the vertical space covered by the notches
+     */
     private static void addFingerNotches(Pane pane, double centerX, double startY, double totalSpan) {
         double step = totalSpan / 3.5;
         for (int i = 0; i < 3; i++) {
@@ -171,6 +220,17 @@ public class SystemCoreView extends VBox {
         }
     }
 
+    /**
+     * Adds one rack unit with vents and indicator lights.
+     *
+     * @param pane the target pane
+     * @param x the unit x coordinate
+     * @param y the unit y coordinate
+     * @param w the unit width
+     * @param h the unit height
+     * @param tier the rack tier label
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private static void addRackUnit(Pane pane, double x, double y, double w, double h, String tier) {
         Rectangle shell = roundedRect(x, y, w, h, 8);
         shell.setFill(
@@ -231,6 +291,15 @@ public class SystemCoreView extends VBox {
         }
     }
 
+    /**
+     * Adds a glowing indicator LED.
+     *
+     * @param pane the target pane
+     * @param cx the center x coordinate
+     * @param cy the center y coordinate
+     * @param fill the LED colour
+     * @param opacity the LED opacity
+     */
     private static void addLed(Pane pane, double cx, double cy, Color fill, double opacity) {
         Color core = fill.deriveColor(0, 1, 1, opacity);
         Circle bulb = new Circle(cx, cy, 4.2, core);
@@ -240,6 +309,15 @@ public class SystemCoreView extends VBox {
         pane.getChildren().add(bulb);
     }
 
+    /**
+     * Adds the I/O panel near the base of the rack.
+     *
+     * @param pane the target pane
+     * @param x the panel x coordinate
+     * @param y the panel y coordinate
+     * @param w the panel width
+     * @param h the panel height
+     */
     private static void addIoPanel(Pane pane, double x, double y, double w, double h) {
         Rectangle back = roundedRect(x, y, w, h, 6);
         back.setFill(Color.web("#0c131c"));
@@ -268,6 +346,16 @@ public class SystemCoreView extends VBox {
         }
     }
 
+    /**
+     * Creates a rounded rectangle with the supplied dimensions.
+     *
+     * @param x the x coordinate
+     * @param y the y coordinate
+     * @param width the rectangle width
+     * @param height the rectangle height
+     * @param radius the corner radius
+     * @return the configured rectangle
+     */
     private static Rectangle roundedRect(double x, double y, double width, double height, double radius) {
         Rectangle r = new Rectangle(x, y, width, height);
         r.setArcWidth(radius * 2);

@@ -1,3 +1,14 @@
+/**
+ * Contains unit tests for the UiSettingsService class.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ *
+ * Notes:
+ * Test cases were designed with some assistance from AI tools to identify edge cases,
+ * but all test implementations were written by the team.
+ */
 package com.group24.app.service;
 
 import java.nio.file.Path;
@@ -12,6 +23,9 @@ class UiSettingsServiceTest {
     @TempDir
     Path tempDir;
 
+    /**
+     * Tests that UI settings save and load as a round trip without changing values.
+     */
     @Test
     void saveAndLoad_roundTrip() {
         UiSettingsService svc = new UiSettingsService(tempDir);
@@ -51,6 +65,9 @@ class UiSettingsServiceTest {
         assertEquals("F6", out.powerUpKey3());
     }
 
+    /**
+     * Tests that deleting saved UI settings removes the file and returns defaults.
+     */
     @Test
     void delete_removesFile() {
         UiSettingsService svc = new UiSettingsService(tempDir);

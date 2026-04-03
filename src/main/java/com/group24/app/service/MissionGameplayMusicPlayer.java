@@ -1,3 +1,10 @@
+/**
+ * Plays the mission gameplay background music.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ */
 package com.group24.app.service;
 
 import java.net.URL;
@@ -7,8 +14,7 @@ import javafx.scene.media.MediaPlayer;
 import javafx.util.Duration;
 
 /**
- * Background loop for story / mission gameplay (any mission level). Loads
- * {@code dash-of-the-dead.mp3} from the classpath; if missing, all calls no-op.
+ * Controls the mission gameplay music track.
  */
 public class MissionGameplayMusicPlayer {
 
@@ -16,6 +22,9 @@ public class MissionGameplayMusicPlayer {
 
     private final MediaPlayer mediaPlayer;
 
+    /**
+     * Creates a player for the mission gameplay music track.
+     */
     public MissionGameplayMusicPlayer() {
         MediaPlayer player = null;
         URL audioUrl = getClass().getResource(AUDIO_RESOURCE_PATH);
@@ -37,6 +46,9 @@ public class MissionGameplayMusicPlayer {
         this.mediaPlayer = player;
     }
 
+    /**
+     * Starts or resumes playback.
+     */
     public void play() {
         if (mediaPlayer == null) {
             return;
@@ -48,6 +60,9 @@ public class MissionGameplayMusicPlayer {
         mediaPlayer.play();
     }
 
+    /**
+     * Pauses playback without resetting the track position.
+     */
     public void pause() {
         if (mediaPlayer == null) {
             return;
@@ -55,6 +70,9 @@ public class MissionGameplayMusicPlayer {
         mediaPlayer.pause();
     }
 
+    /**
+     * Stops playback and resets the track state.
+     */
     public void stop() {
         if (mediaPlayer == null) {
             return;
@@ -62,6 +80,9 @@ public class MissionGameplayMusicPlayer {
         mediaPlayer.stop();
     }
 
+    /**
+     * Releases the media resources used by this player.
+     */
     public void dispose() {
         if (mediaPlayer != null) {
             mediaPlayer.dispose();

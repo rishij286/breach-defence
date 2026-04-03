@@ -1,3 +1,10 @@
+/**
+ * Player dashboard view for stats, profile settings, and achievements.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Tejveer Saluja
+ */
 package com.group24.app.view;
 
 import java.time.Instant;
@@ -12,12 +19,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import javafx.application.Platform;
-
 import com.group24.app.game.Achievement;
 import com.group24.app.service.PlayerSession;
 import com.group24.app.service.ProgressSaveService;
 
+import javafx.application.Platform;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -87,6 +93,9 @@ public class PlayerDashboardView extends StackPane {
     private Runnable wpmHistoryChartRedraw;
     private List<ProgressSaveService.WpmHistoryPoint> wpmChartSeries = List.of();
 
+    /**
+     * Builds the dashboard shell, summary cards, and profile panel.
+     */
     public PlayerDashboardView() {
         setStyle("-fx-background-color: " + BG + ";");
         setPadding(new Insets(8));
@@ -110,6 +119,11 @@ public class PlayerDashboardView extends StackPane {
         getChildren().add(shell);
     }
 
+    /**
+     * Builds the dashboard top navigation bar.
+     *
+     * @return the top navigation bar
+     */
     private HBox buildTopNav() {
         HBox top = new HBox(10);
         top.setAlignment(Pos.CENTER_LEFT);
@@ -139,6 +153,12 @@ public class PlayerDashboardView extends StackPane {
         return top;
     }
 
+    /**
+     * Builds the main dashboard content area.
+     *
+     * @return the main content container
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private HBox buildMainContent() {
         HBox root = new HBox(8);
         root.setAlignment(Pos.TOP_LEFT);
@@ -220,6 +240,12 @@ public class PlayerDashboardView extends StackPane {
         return root;
     }
 
+    /**
+     * Builds the profile and quick-stats panel.
+     *
+     * @return the profile settings panel
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private VBox buildProfileSettingsPanel() {
         VBox profilePanel = panel(10, 10);
         profilePanel.setPrefWidth(320);
@@ -267,10 +293,26 @@ public class PlayerDashboardView extends StackPane {
         return profilePanel;
     }
 
+    /**
+     * Builds a stat card from a raw string value.
+     *
+     * @param title the card title
+     * @param value the displayed value
+     * @param sub the supporting caption
+     * @return the stat card
+     */
     private VBox statCard(String title, String value, String sub) {
         return statCard(title, createStatValueLabel(value), sub);
     }
 
+    /**
+     * Builds a stat card from a prebuilt value label.
+     *
+     * @param title the card title
+     * @param valueLabel the displayed value label
+     * @param sub the supporting caption
+     * @return the stat card
+     */
     private VBox statCard(String title, Label valueLabel, String sub) {
         VBox card = panel(4, 7);
         card.setMaxWidth(Double.MAX_VALUE);
@@ -283,6 +325,12 @@ public class PlayerDashboardView extends StackPane {
         return card;
     }
 
+    /**
+     * Creates the main stat value label.
+     *
+     * @param value the label text
+     * @return the styled label
+     */
     private Label createStatValueLabel(String value) {
         Label valueLabel = new Label(value);
         valueLabel.setStyle(
@@ -294,6 +342,14 @@ public class PlayerDashboardView extends StackPane {
         return valueLabel;
     }
 
+    /**
+     * Builds a stat card using an existing value label.
+     *
+     * @param title the card title
+     * @param valueLabel the displayed value label
+     * @param sub the supporting caption
+     * @return the stat card
+     */
     private VBox statCardWithLabel(String title, Label valueLabel, String sub) {
         VBox card = panel(4, 7);
         card.setMaxWidth(Double.MAX_VALUE);
@@ -302,6 +358,13 @@ public class PlayerDashboardView extends StackPane {
         return card;
     }
 
+    /**
+     * Builds a profile row that ends with a label value.
+     *
+     * @param left the row label
+     * @param rightLabel the right-side value label
+     * @return the row container
+     */
     private HBox infoRowWithLabel(String left, Label rightLabel) {
         HBox row = new HBox();
         row.setAlignment(Pos.CENTER_LEFT);
@@ -315,6 +378,7 @@ public class PlayerDashboardView extends StackPane {
     /**
      * Refreshes dashboard stats, profile fields (from session + {@code users.csv} email), and last-save time from progress.
      */
+    // This method was implemented with assistance from Claude Haiku 4.5
     public void refresh(PlayerSession session, ProgressSaveService.ProgressSnapshot progress) {
         if (session == null) {
             return;
@@ -356,6 +420,12 @@ public class PlayerDashboardView extends StackPane {
         refreshAchievementGrid(session);
     }
 
+    /**
+     * Refreshes the achievement grid from the current player session.
+     *
+     * @param session the player session to render
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private void refreshAchievementGrid(PlayerSession session) {
         if (achievementGrid == null || achievementUnlockedSummaryLabel == null || session == null) {
             return;
@@ -376,6 +446,12 @@ public class PlayerDashboardView extends StackPane {
         achievementUnlockedSummaryLabel.setText(unlockedCount + " / 8 unlocked");
     }
 
+    /**
+     * Formats a progress timestamp for display.
+     *
+     * @param epochMs the timestamp in milliseconds
+     * @return the formatted timestamp
+     */
     private static String formatProgressTimestamp(long epochMs) {
         if (epochMs <= 0) {
             return "Never";
@@ -384,6 +460,11 @@ public class PlayerDashboardView extends StackPane {
             .format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()));
     }
 
+    /**
+     * Builds the WPM history chart panel.
+     *
+     * @return the chart wrapper
+     */
     private VBox progressChart() {
         VBox wrapper = panel(4, 6);
         wrapper.setMaxWidth(Double.MAX_VALUE);
@@ -415,6 +496,11 @@ public class PlayerDashboardView extends StackPane {
         return wrapper;
     }
 
+    /**
+     * Updates the chart axis labels from the supplied history points.
+     *
+     * @param points the WPM history points to label
+     */
     private void updateWpmHistoryAxisLabels(List<ProgressSaveService.WpmHistoryPoint> points) {
         if (wpmHistoryAxisRow == null) {
             return;
@@ -430,6 +516,12 @@ public class PlayerDashboardView extends StackPane {
         }
     }
 
+    /**
+     * Builds the WPM history axis labels.
+     *
+     * @param points the WPM history points
+     * @return the axis labels
+     */
     private static String[] buildWpmHistoryAxisLabels(List<ProgressSaveService.WpmHistoryPoint> points) {
         String[] out = new String[7];
         Arrays.fill(out, "—");
@@ -457,6 +549,12 @@ public class PlayerDashboardView extends StackPane {
         return out;
     }
 
+    /**
+     * Draws the WPM history chart.
+     *
+     * @param chart the chart pane
+     */
+    // This method was implemented with assistance from Claude Haiku 4.5
     private void drawProgressChart(Pane chart) {
         double w = chart.getWidth();
         double h = chart.getHeight();
@@ -533,10 +631,27 @@ public class PlayerDashboardView extends StackPane {
         }
     }
 
+    /**
+     * Clamps a value into the given range.
+     *
+     * @param v the value to clamp
+     * @param lo the lower bound
+     * @param hi the upper bound
+     * @return the clamped value
+     */
     private static double clamp(double v, double lo, double hi) {
         return Math.max(lo, Math.min(hi, v));
     }
 
+    /**
+     * Builds a single achievement card.
+     *
+     * @param unlocked {@code true} when the achievement is unlocked
+     * @param achievementId the achievement id
+     * @param title the achievement title
+     * @param subtitle the achievement subtitle
+     * @return the achievement card
+     */
     private VBox achievementCard(boolean unlocked, String achievementId, String title, String subtitle) {
         VBox card = new VBox(4);
         card.setAlignment(Pos.CENTER);
@@ -582,6 +697,13 @@ public class PlayerDashboardView extends StackPane {
         return card;
     }
 
+    /**
+     * Returns the achievement icon for the dashboard.
+     *
+     * @param achievementId the achievement id
+     * @param unlocked {@code true} when the achievement is unlocked
+     * @return the icon glyph
+     */
     private String achievementIcon(String achievementId, boolean unlocked) {
         if (!unlocked) {
             return "🔒";
@@ -602,6 +724,13 @@ public class PlayerDashboardView extends StackPane {
         };
     }
 
+    /**
+     * Builds a read-only profile field row.
+     *
+     * @param labelText the row label
+     * @param valueLabel the value label
+     * @return the field container
+     */
     private VBox profileReadOnlyField(String labelText, Label valueLabel) {
         VBox box = new VBox(5);
         Label label = profileCaptionLabel(labelText);
@@ -617,6 +746,11 @@ public class PlayerDashboardView extends StackPane {
         return box;
     }
 
+    /**
+     * Applies the primary value styling used in profile fields.
+     *
+     * @param valueLabel the label to style
+     */
     private static void styleProfilePrimaryValue(Label valueLabel) {
         valueLabel.setStyle(
             "-fx-font-family: 'Courier New';" +
@@ -625,6 +759,11 @@ public class PlayerDashboardView extends StackPane {
         );
     }
 
+    /**
+     * Applies the muted metadata styling used in profile fields.
+     *
+     * @param valueLabel the label to style
+     */
     private static void styleProfileMetaValue(Label valueLabel) {
         valueLabel.setStyle(
             "-fx-font-family: 'Courier New';" +
@@ -634,6 +773,13 @@ public class PlayerDashboardView extends StackPane {
         );
     }
 
+    /**
+     * Builds a plain profile info row.
+     *
+     * @param left the row label
+     * @param right the row value
+     * @return the info row container
+     */
     private HBox infoRow(String left, String right) {
         HBox row = new HBox();
         row.setAlignment(Pos.CENTER_LEFT);
@@ -652,6 +798,13 @@ public class PlayerDashboardView extends StackPane {
         return row;
     }
 
+    /**
+     * Builds a standard dashboard panel container.
+     *
+     * @param spacing the child spacing
+     * @param padding the panel padding
+     * @return the panel container
+     */
     private VBox panel(double spacing, double padding) {
         VBox box = new VBox(spacing);
         box.setPadding(new Insets(padding));
@@ -663,6 +816,12 @@ public class PlayerDashboardView extends StackPane {
         return box;
     }
 
+    /**
+     * Creates a section title label.
+     *
+     * @param text the title text
+     * @return the styled label
+     */
     private Label sectionTitle(String text) {
         Label label = new Label(text);
         label.setStyle(
@@ -674,6 +833,12 @@ public class PlayerDashboardView extends StackPane {
         return label;
     }
 
+    /**
+     * Creates a smaller stat caption label.
+     *
+     * @param text the caption text
+     * @return the styled label
+     */
     private Label statCaptionLabel(String text) {
         Label label = new Label(text);
         label.setStyle(
@@ -684,6 +849,12 @@ public class PlayerDashboardView extends StackPane {
         return label;
     }
 
+    /**
+     * Creates a caption label for profile rows.
+     *
+     * @param text the caption text
+     * @return the styled label
+     */
     private Label profileCaptionLabel(String text) {
         Label label = new Label(text);
         label.setStyle(
@@ -694,6 +865,12 @@ public class PlayerDashboardView extends StackPane {
         return label;
     }
 
+    /**
+     * Creates a dimmed label for secondary dashboard text.
+     *
+     * @param text the label text
+     * @return the styled label
+     */
     private Label dimLabel(String text) {
         Label label = new Label(text);
         label.setStyle(
@@ -704,12 +881,24 @@ public class PlayerDashboardView extends StackPane {
         return label;
     }
 
+    /**
+     * Creates a top navigation button.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     private Button topNavButton(String text) {
         Button button = new Button(text);
         button.setStyle(TOP_NAV_BUTTON_STYLE);
         return button;
     }
 
+    /**
+     * Creates a danger button for logout.
+     *
+     * @param text the button text
+     * @return the styled button
+     */
     private Button dangerButton(String text) {
         Button button = new Button(text);
         button.setStyle(
@@ -738,6 +927,11 @@ public class PlayerDashboardView extends StackPane {
         return logoutButton;
     }
 
+    /**
+     * Builds the compact shield icon used in the top nav.
+     *
+     * @return the shield pane
+     */
     private Pane buildShieldMini() {
         Pane p = new Pane();
         p.setPrefSize(26, 30);

@@ -1,18 +1,31 @@
+/**
+ * Contains unit tests for the PlayerSession class.
+ *
+ * Course: CS2212B Winter 2026
+ * Project: Breach Defense
+ * @author Vinesh Ranganathan
+ *
+ * Notes:
+ * Test cases were designed with some assistance from AI tools to identify edge cases,
+ * but all test implementations were written by the team.
+ */
 package com.group24.app.service;
 
 import java.util.List;
 
-import com.group24.app.game.MissionResult;
-import com.group24.app.model.GameplayState;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
+import com.group24.app.game.MissionResult;
+import com.group24.app.model.GameplayState;
+
 class PlayerSessionTest {
 
+    /**
+     * Tests that setting the logged-in user trims values and resets progress fields.
+     */
     @Test
     void setLoggedInUserTrimsAndResetsAllProgressFields() {
         PlayerSession s = new PlayerSession();
@@ -32,6 +45,9 @@ class PlayerSessionTest {
         assertEquals(0, s.getLifetimeMissionsPlayed());
     }
 
+    /**
+     * Tests that clearing the logged-in user clears identity fields but keeps gameplay numbers.
+     */
     @Test
     void clearLoggedInUserClearsIdentityAndAchievementsButNotGameplayNumbers() {
         PlayerSession s = new PlayerSession();
@@ -48,6 +64,9 @@ class PlayerSessionTest {
         assertEquals(1, s.getHighestCompletedMission());
     }
 
+    /**
+     * Tests that logged-in email and progress stem values trim correctly and blank input becomes empty.
+     */
     @Test
     void loggedInEmailAndProgressStemTrimAndBlankBecomesEmpty() {
         PlayerSession s = new PlayerSession();
@@ -61,6 +80,9 @@ class PlayerSessionTest {
         assertEquals(null, s.getProgressStorageStem());
     }
 
+    /**
+     * Tests that the session time limit falls back to defaults for null or blank values.
+     */
     @Test
     void sessionTimeLimitDefaultsWhenNullOrBlank() {
         PlayerSession s = new PlayerSession();
@@ -72,6 +94,9 @@ class PlayerSessionTest {
         assertEquals("45 minutes", s.getSessionTimeLimit());
     }
 
+    /**
+     * Tests that replacing the logged-in username is a no-op when the input is invalid.
+     */
     @Test
     void replaceLoggedInUsernameNoOpWhenInvalid() {
         PlayerSession s = new PlayerSession();
@@ -83,6 +108,9 @@ class PlayerSessionTest {
         assertEquals("newName", s.getLoggedInUser());
     }
 
+    /**
+     * Tests that recording a null gameplay snapshot does not change session stats.
+     */
     @Test
     void recordGameplaySnapshotIgnoresNull() {
         PlayerSession s = new PlayerSession();
@@ -91,6 +119,9 @@ class PlayerSessionTest {
         assertEquals(0, s.getLastScore());
     }
 
+    /**
+     * Tests that recording a gameplay snapshot copies the expected HUD fields.
+     */
     @Test
     void recordGameplaySnapshotCopiesHudFields() {
         PlayerSession s = new PlayerSession();
@@ -113,6 +144,9 @@ class PlayerSessionTest {
         assertEquals(900, s.getLastHighScore());
     }
 
+    /**
+     * Tests that survival seconds only update when the new value is better.
+     */
     @Test
     void recordBestSurvivalSecondsIfBetterAndSetBestSurvivalSeconds() {
         PlayerSession s = new PlayerSession();
@@ -125,6 +159,9 @@ class PlayerSessionTest {
         assertEquals(0, s.getBestSurvivalSeconds());
     }
 
+    /**
+     * Tests that the current mission number clamps to at least one.
+     */
     @Test
     void currentMissionNumberClampsToAtLeastOne() {
         PlayerSession s = new PlayerSession();
@@ -134,6 +171,9 @@ class PlayerSessionTest {
         assertEquals(7, s.getCurrentMissionNumber());
     }
 
+    /**
+     * Tests that mission success caps the next unlocked mission by the total mission count.
+     */
     @Test
     void recordMissionSuccessCapsNextUnlockedByTotalMissions() {
         PlayerSession s = new PlayerSession();
@@ -143,6 +183,9 @@ class PlayerSessionTest {
         assertEquals(10, s.getCurrentMissionNumber());
     }
 
+    /**
+     * Tests that the next unlocked mission never exceeds the total available missions.
+     */
     @Test
     void getNextUnlockedMissionNeverExceedsTotal() {
         PlayerSession s = new PlayerSession();
@@ -151,6 +194,9 @@ class PlayerSessionTest {
         assertEquals(5, s.getNextUnlockedMission(5));
     }
 
+    /**
+     * Tests that unlocking an unknown achievement id is ignored.
+     */
     @Test
     void unlockAchievementIgnoresUnknownIds() {
         PlayerSession s = new PlayerSession();
@@ -161,6 +207,9 @@ class PlayerSessionTest {
         assertEquals(List.of("first_defense"), s.getUnlockedAchievementIds());
     }
 
+    /**
+     * Tests that accumulated mission and endless run stats ignore null inputs.
+     */
     @Test
     void accumulateMissionStatsAndEndlessRunStatsIgnoreNull() {
         PlayerSession s = new PlayerSession();
@@ -169,6 +218,9 @@ class PlayerSessionTest {
         assertEquals(1, s.getLifetimeMissionsPlayed());
     }
 
+    /**
+     * Tests that applying loaded progress ignores null input.
+     */
     @Test
     void applyLoadedProgressIgnoresNull() {
         PlayerSession s = new PlayerSession();
@@ -178,6 +230,9 @@ class PlayerSessionTest {
         assertEquals(3, s.getHighestCompletedMission());
     }
 
+    /**
+     * Tests that refreshing achievements from stats unlocks the first defense achievement when mission stats are complete.
+     */
     @Test
     void refreshAchievementsFromStatsUnlocksFirstDefenseWhenMissionComplete() {
         PlayerSession s = new PlayerSession();
